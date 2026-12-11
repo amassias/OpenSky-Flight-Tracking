@@ -5,10 +5,11 @@ on:
     branches: [main]
   pull_request:
 
-# A newer push makes the older run pointless.
+# A newer push to a pull request makes the older run pointless. Every commit on main
+# keeps its own run: cancelling them left most commits without any result.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   python:
