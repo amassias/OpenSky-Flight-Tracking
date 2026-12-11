@@ -1,0 +1,53 @@
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { TrackPoint } from "../../../shared/types";
+import { setReplaySpeed, startReplay, stopReplay, useReplay } from "../replay";
+import { ReplayControls } from "./ReplayControls";
+
+const path: TrackPoint[] = [[1000, 48, 2, 1000, 90, false], [1100, 48.1, 2.1, 3000, 90, false]];
+
+function Probe() { const state = useReplay(); return <div data-testid="state">{state.active ? `on ${Math.round(state.time)} ${state.playing ? "playing" : "paused"}` : "off"}</div>; }
+
+afterEach(() => act(() => stopReplay()));
+
+describe("ReplayControls", () => {
+  it("offers nothing for a trace with fewer than two points", () => {
+    const { container } = render(<ReplayControls path={[path[0]]} icao24="abc" />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("starts at the first recorded point, pauses, scrubs and closes", async () => {
+    render(<><ReplayControls path={path} icao24="abc" /><Probe /></>);
+    await userEvent.click(screen.getByRole("button", { name: "Replay this flight" }));
+    expect(screen.getByTestId("state").textContent).toMatch(/^on 100\d playing|^on 1000 playing/);
+    await userEvent.click(screen.getByRole("button", { name: "Pause" }));
+    expect(screen.getByTestId("state").textContent).toContain("paused");
+    expect(screen.getByRole("status").textContent).toContain("UTC");
+    await userEvent.click(screen.getByRole("button", { name: "Close replay" }));
+    expect(screen.getByTestId("state").textContent).toBe("off");
+    expect(screen.getByRole("button", { name: "Replay this flight" })).toBeInTheDocument();
+  });
+
+  it("advances the clock while playing, at the chosen speed", async () => {
+    vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"] });
+    try {
+      render(<><ReplayControls path={path} icao24="abc" /><Probe /></>);
+      act(() => { startReplay(1000); setReplaySpeed(60); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+      const time = Number(/on (\d+)/.exec(screen.getByTestId("state").textContent ?? "")?.[1]);
+      expect(time).toBeGreaterThan(1010);
+      expect(time).toBeLessThanOrEqual(1100);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("stops the replay when the component goes away", async () => {
+    const { unmount } = render(<><ReplayControls path={path} icao24="abc" /><Probe /></>);
+    await userEvent.click(screen.getByRole("button", { name: "Replay this flight" }));
+    unmount();
+    render(<Probe />);
+    expect(screen.getByTestId("state").textContent).toBe("off");
+  });
+});

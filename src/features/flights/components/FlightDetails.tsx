@@ -17,6 +17,7 @@ import { AircraftCabin } from "./AircraftCabin";
 import { aircraftModel, aircraftManufacturer } from "../../../shared/aircraftIdentity";
 import { aircraftIconKind } from "../../../shared/utils";
 import { AltitudeChart } from "./AltitudeChart";
+import { ReplayControls } from "./ReplayControls";
 import { hasExportableTrace, traceFileName, traceToCsv, traceToGpx, type TraceFormat } from "../traceExport";
 
 interface FlightDetailsProps {
@@ -395,6 +396,7 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
       {(path.some(point => point[3] != null && Number.isFinite(point[3])) || Boolean(trackError)) && flight.data_source !== "scheduled" && <Section title="Altitude profile" aside={trackLoading ? "Updating…" : undefined} open>
         {path.some(point => point[3] != null && Number.isFinite(point[3])) ? <>
           <AltitudeChart points={path} />
+          <ReplayControls path={path} icao24={flight.icao24} />
           {hasExportableTrace(track) && <div className="trace-export" role="group" aria-label={t("trace.exportAria")}>
             <span>{t("trace.export")}</span>
             {(["gpx", "csv"] as const).map((format) => (

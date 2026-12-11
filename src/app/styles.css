@@ -1179,3 +1179,13 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
 .view-summary dt { opacity: 0.7; }
 .view-summary dd { margin: 0; text-align: right; }
 .flight-bearing { opacity: 0.8; }
+
+.replay-controls { margin-top: 0.5rem; display: grid; gap: 0.4rem; font-size: 0.75rem; }
+.replay-row { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.replay-speed { display: inline-flex; align-items: center; gap: 0.3rem; }
+.replay-controls input[type="range"] { width: 100%; }
+.replay-readout { margin: 0; }
+.replay-gap { opacity: 0.75; }
+.replay-marker-wrap { pointer-events: none; }
+.replay-dot { display: grid; place-items: center; width: 28px; height: 28px; color: var(--accent, #2f81f7); filter: drop-shadow(0 0 3px rgba(0,0,0,.6)); }
+.replay-dot svg { width: 22px; height: 22px; }

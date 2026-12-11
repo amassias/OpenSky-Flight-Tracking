@@ -1,0 +1,67 @@
+import { useEffect, useMemo } from "react";
+import type { TrackPoint } from "../../../shared/types";
+import { useT } from "../../../shared/i18n";
+import { formatAltitude } from "../../../shared/utils";
+import { useUnits } from "../../../shared/units";
+import { REPLAY_SPEEDS, getReplay, replayBounds, replayPoints, sampleReplay, setReplayPlaying, setReplaySpeed, setReplayTime, startReplay, stopReplay, useReplay, type ReplaySpeed } from "../replay";
+
+const utcTime = (seconds: number) => new Date(seconds * 1000).toISOString().slice(11, 19);
+
+/** Plays the recorded trace back on the map: play or pause, speed, and a slider through the recording. */
+export function ReplayControls({ path, icao24 }: { path: TrackPoint[]; icao24: string }) {
+  useUnits();
+  const t = useT();
+  const replay = useReplay();
+  const points = useMemo(() => replayPoints(path), [path]);
+  const bounds = useMemo(() => replayBounds(points), [points]);
+  const end = bounds?.end ?? 0;
+
+  // Another aircraft, or leaving the panel, ends the replay.
+  useEffect(() => () => stopReplay(), [icao24]);
+
+  useEffect(() => {
+    if (!replay.active || !replay.playing || !bounds) return;
+    let frame = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      // Read the clock from the store: a scrub or a speed change may have moved it since the last frame.
+      const current = getReplay();
+      const next = Math.min(end, current.time + ((now - last) / 1000) * current.speed);
+      last = now;
+      setReplayTime(next);
+      if (next >= end) { setReplayPlaying(false); return; }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [replay.active, replay.playing, bounds, end]);
+
+  if (!bounds) return null;
+  if (!replay.active) {
+    return <div className="replay-controls"><button type="button" className="text-button" onClick={() => startReplay(bounds.start)}>{t("replay.start")}</button></div>;
+  }
+  const sample = sampleReplay(points, replay.time);
+  const atEnd = replay.time >= end;
+  return (
+    <div className="replay-controls active" role="group" aria-label={t("replay.group")}>
+      <div className="replay-row">
+        <button type="button" className="text-button" onClick={() => {
+          if (atEnd) { setReplayTime(bounds.start); setReplayPlaying(true); } else setReplayPlaying(!replay.playing);
+        }}>{atEnd ? t("replay.again") : replay.playing ? t("replay.pause") : t("replay.play")}</button>
+        <label className="replay-speed">
+          <span>{t("replay.speed")}</span>
+          <select value={replay.speed} onChange={(event) => setReplaySpeed(Number(event.target.value) as ReplaySpeed)}>
+            {REPLAY_SPEEDS.map((speed) => <option key={speed} value={speed}>×{speed}</option>)}
+          </select>
+        </label>
+        <button type="button" className="text-button" onClick={stopReplay}>{t("replay.stop")}</button>
+      </div>
+      <input type="range" aria-label={t("replay.position")} min={bounds.start} max={end} step={1} value={Math.round(replay.time)}
+        onChange={(event) => { setReplayPlaying(false); setReplayTime(Number(event.target.value)); }} />
+      <p className="replay-readout mono" role="status">
+        {utcTime(replay.time)} UTC · {sample?.onGround ? t("list.onGround") : sample?.altitude != null ? formatAltitude(sample.altitude) : "—"}
+        {sample?.inGap && <span className="replay-gap"> · {t("replay.gap")}</span>}
+      </p>
+    </div>
+  );
+}
