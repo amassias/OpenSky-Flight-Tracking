@@ -7,6 +7,7 @@ import type { Airport, Flight, TrackResponse } from "../../../shared/types";
 import { bearingDeg, compassPoint, distanceKm, emergencyInfo, flightNumberForCallsign, formatAltitude, formatDuration, formatSpeed, formatTime, routeProgress, statusLabel, verticalTrend } from "../../../shared/utils";
 import { distanceText, useUnits, verticalRateText } from "../../../shared/units";
 import { PositionObservation } from "../../../shared/components/PositionObservation";
+import { useT } from "../../../shared/i18n";
 import { AirframeHistory } from "./AirframeHistory";
 import { hasAirframeRecord } from "../airframe";
 import { useAirframeHistory } from "../hooks/useAirframeHistory";
@@ -229,6 +230,7 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
   const offline = !routeLoading && flight.latitude == null && flight.longitude == null && !hasRoute && !flight.on_ground;
 
   const hasProfile = Boolean(flight.registration || flight.aircraft_type || flight.aircraft_description || flight.aircraft_owner || flight.aircraft_year);
+  const t = useT();
   const heading = flight.true_track ?? flight.nav_heading ?? null;
 
   return (
@@ -391,8 +393,8 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
       {(path.some(point => point[3] != null && Number.isFinite(point[3])) || Boolean(trackError)) && flight.data_source !== "scheduled" && <Section title="Altitude profile" aside={trackLoading ? "Updating…" : undefined} open>
         {path.some(point => point[3] != null && Number.isFinite(point[3])) ? <>
           <AltitudeChart points={path} />
-          {hasExportableTrace(track) && <div className="trace-export" role="group" aria-label="Export recorded trace">
-            <span>Export trace</span>
+          {hasExportableTrace(track) && <div className="trace-export" role="group" aria-label={t("trace.exportAria")}>
+            <span>{t("trace.export")}</span>
             {(["gpx", "csv"] as const).map((format) => (
               <button key={format} type="button" className="text-button" onClick={() => downloadTrace(track, flight.callsign?.trim() || flight.icao24, format)}>{format.toUpperCase()}</button>
             ))}

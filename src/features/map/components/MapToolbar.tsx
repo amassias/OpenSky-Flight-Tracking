@@ -3,6 +3,7 @@ import { ChevronDown, Filter, Gauge } from "../../../shared/components/icons";
 import { ALTITUDE_FILTER_MAX_FT, NO_FILTERS, activeFilterCount, type MapFilters } from "../mapFilters";
 import { usePersistentState } from "../../../shared/hooks/usePersistentState";
 import { BUILT_IN_PRESETS, removePreset, sameFilters, savePreset, type FilterPreset } from "../mapFilterPresets";
+import { getLanguage, setLanguage, useT, type Language } from "../../../shared/i18n";
 import { setUnits, useUnits, type UnitSystem } from "../../../shared/units";
 
 interface MapToolbarProps {
@@ -63,6 +64,8 @@ function Switch({ label, hint, checked, onChange }: { label: string; hint?: stri
   );
 }
 
+const PRESET_KEYS: Record<string, "preset.cruising" | "preset.below10k"> = { "builtin-cruise": "preset.cruising", "builtin-low": "preset.below10k" };
+
 function altitudeLabel(feet: number | null, fallback: string, units: UnitSystem) {
   if (feet == null) return fallback;
   return units === "metric" ? `${Math.round(feet * 0.3048).toLocaleString("en-US")} m` : `${feet.toLocaleString("en-US")} ft`;
@@ -70,6 +73,7 @@ function altitudeLabel(feet: number | null, fallback: string, units: UnitSystem)
 
 export function MapToolbar({ filters, onFiltersChange, labelsEnabled, onLabelsChange, trailsEnabled = false, onTrailsChange, airportsEnabled, onAirportsChange, favoritesOnly, favoriteCount, onFavoritesOnlyChange }: MapToolbarProps) {
   const units = useUnits();
+  const t = useT();
   const minimum = filters.minAltitudeFt ?? 0;
   const maximum = filters.maxAltitudeFt ?? ALTITUDE_FILTER_MAX_FT;
   const count = activeFilterCount(filters);
@@ -79,44 +83,44 @@ export function MapToolbar({ filters, onFiltersChange, labelsEnabled, onLabelsCh
   const presets = [...BUILT_IN_PRESETS, ...savedPresets];
 
   return (
-    <div className="map-toolbar" role="toolbar" aria-label="Map options">
-      <Popover label="Filters" icon={<Filter size={14} aria-hidden="true" />} badge={count || undefined}>
-        <div className="popover-field filter-presets" role="group" aria-label="Filter presets">
-          <span>Presets</span>
+    <div className="map-toolbar" role="toolbar" aria-label={t("toolbar.aria")}>
+      <Popover label={t("toolbar.filters")} icon={<Filter size={14} aria-hidden="true" />} badge={count || undefined}>
+        <div className="popover-field filter-presets" role="group" aria-label={t("toolbar.presets")}>
+          <span>{t("toolbar.presets")}</span>
           <div className="preset-chips">
             {presets.map((preset) => (
               <span key={preset.id} className="preset-chip">
-                <button type="button" aria-pressed={sameFilters(filters, preset.filters)} onClick={() => onFiltersChange(sameFilters(filters, preset.filters) ? NO_FILTERS : preset.filters)}>{preset.name}</button>
-                {!preset.builtIn && <button type="button" className="preset-remove" aria-label={`Delete preset ${preset.name}`} onClick={() => setSavedPresets((current) => removePreset(current, preset.id))}>×</button>}
+                <button type="button" aria-pressed={sameFilters(filters, preset.filters)} onClick={() => onFiltersChange(sameFilters(filters, preset.filters) ? NO_FILTERS : preset.filters)}>{PRESET_KEYS[preset.id] ? t(PRESET_KEYS[preset.id]) : preset.name}</button>
+                {!preset.builtIn && <button type="button" className="preset-remove" aria-label={t("toolbar.deletePreset", { name: preset.name })} onClick={() => setSavedPresets((current) => removePreset(current, preset.id))}>×</button>}
               </span>
             ))}
           </div>
           <form className="preset-save" onSubmit={(event) => { event.preventDefault(); setSavedPresets((current) => savePreset(current, presetName, filters)); setPresetName(""); }}>
-            <input type="text" aria-label="Preset name" placeholder="Name this filter" maxLength={24} value={presetName} onChange={(event) => setPresetName(event.target.value)} />
-            <button type="submit" className="text-button" disabled={!presetName.trim() || count === 0}>Save</button>
+            <input type="text" aria-label={t("toolbar.presetName")} placeholder={t("toolbar.presetNamePlaceholder")} maxLength={24} value={presetName} onChange={(event) => setPresetName(event.target.value)} />
+            <button type="submit" className="text-button" disabled={!presetName.trim() || count === 0}>{t("toolbar.save")}</button>
           </form>
         </div>
         <label className="popover-field">
-          <span>Airline, type or registration</span>
-          <input type="search" value={filters.query} placeholder="e.g. Air France, A320, F-HBQE" onChange={(event) => update({ query: event.target.value })} />
+          <span>{t("toolbar.queryLabel")}</span>
+          <input type="search" value={filters.query} placeholder={t("toolbar.queryPlaceholder")} onChange={(event) => update({ query: event.target.value })} />
         </label>
         <div className="popover-field">
-          <span>Altitude <b className="mono">{altitudeLabel(filters.minAltitudeFt, "Ground", units)} – {altitudeLabel(filters.maxAltitudeFt, "Any", units)}</b></span>
+          <span>{t("toolbar.altitude")} <b className="mono">{altitudeLabel(filters.minAltitudeFt, t("toolbar.ground"), units)} – {altitudeLabel(filters.maxAltitudeFt, t("toolbar.any"), units)}</b></span>
           <div className="range-pair">
-            <input type="range" aria-label="Minimum altitude" min={0} max={ALTITUDE_FILTER_MAX_FT} step={1000} value={minimum}
+            <input type="range" aria-label={t("toolbar.minAltitude")} min={0} max={ALTITUDE_FILTER_MAX_FT} step={1000} value={minimum}
               onChange={(event) => { const value = Number(event.target.value); update({ minAltitudeFt: value <= 0 ? null : Math.min(value, maximum) }); }} />
-            <input type="range" aria-label="Maximum altitude" min={0} max={ALTITUDE_FILTER_MAX_FT} step={1000} value={maximum}
+            <input type="range" aria-label={t("toolbar.maxAltitude")} min={0} max={ALTITUDE_FILTER_MAX_FT} step={1000} value={maximum}
               onChange={(event) => { const value = Number(event.target.value); update({ maxAltitudeFt: value >= ALTITUDE_FILTER_MAX_FT ? null : Math.max(value, minimum) }); }} />
           </div>
         </div>
-        <Switch label="Hide aircraft on the ground" checked={filters.hideGround} onChange={(hideGround) => update({ hideGround })} />
-        <button type="button" className="popover-reset" disabled={count === 0} onClick={() => onFiltersChange(NO_FILTERS)}>Reset filters</button>
+        <Switch label={t("toolbar.hideGround")} checked={filters.hideGround} onChange={(hideGround) => update({ hideGround })} />
+        <button type="button" className="popover-reset" disabled={count === 0} onClick={() => onFiltersChange(NO_FILTERS)}>{t("toolbar.reset")}</button>
       </Popover>
 
-      <Popover label="Display" icon={<Gauge size={14} aria-hidden="true" />}>
+      <Popover label={t("toolbar.display")} icon={<Gauge size={14} aria-hidden="true" />}>
         <div className="popover-field">
-          <span>Units</span>
-          <div className="segmented" role="group" aria-label="Units">
+          <span>{t("toolbar.units")}</span>
+          <div className="segmented" role="group" aria-label={t("toolbar.units")}>
             {(["aviation", "metric"] as const).map((option) => (
               <button key={option} type="button" className={units === option ? "active" : ""} aria-pressed={units === option} onClick={() => setUnits(option)}>
                 {option === "aviation" ? "ft · kt" : "m · km/h"}
@@ -124,10 +128,18 @@ export function MapToolbar({ filters, onFiltersChange, labelsEnabled, onLabelsCh
             ))}
           </div>
         </div>
-        <Switch label="Aircraft labels" hint="Zoom in for callsigns, airline logos, then altitude and speed" checked={labelsEnabled} onChange={onLabelsChange} />
-        {onTrailsChange && <Switch label="Aircraft trails" hint="Where each aircraft has been since you opened the page" checked={trailsEnabled} onChange={onTrailsChange} />}
-        <Switch label="Favourite airports only" hint={favoriteCount ? `${favoriteCount} saved · applies to map markers` : "No favourites yet. Save an airport using the heart in airport search."} checked={favoritesOnly} onChange={onFavoritesOnlyChange} />
-        <Switch label="Airport markers" hint="Click one to open its departures and arrivals" checked={airportsEnabled} onChange={onAirportsChange} />
+        <div className="popover-field">
+          <span>{t("toolbar.language")}</span>
+          <div className="segmented" role="group" aria-label={t("toolbar.language")}>
+            {(["en", "fr"] as Language[]).map((option) => (
+              <button key={option} type="button" className={getLanguage() === option ? "active" : ""} aria-pressed={getLanguage() === option} onClick={() => setLanguage(option)}>{option === "en" ? "English" : "Français"}</button>
+            ))}
+          </div>
+        </div>
+        <Switch label={t("toolbar.labels")} hint={t("toolbar.labelsHint")} checked={labelsEnabled} onChange={onLabelsChange} />
+        {onTrailsChange && <Switch label={t("toolbar.trails")} hint={t("toolbar.trailsHint")} checked={trailsEnabled} onChange={onTrailsChange} />}
+        <Switch label={t("toolbar.favOnly")} hint={favoriteCount ? t("toolbar.favSaved", { count: favoriteCount }) : t("toolbar.favNone")} checked={favoritesOnly} onChange={onFavoritesOnlyChange} />
+        <Switch label={t("toolbar.airportMarkers")} hint={t("toolbar.airportMarkersHint")} checked={airportsEnabled} onChange={onAirportsChange} />
       </Popover>
     </div>
   );

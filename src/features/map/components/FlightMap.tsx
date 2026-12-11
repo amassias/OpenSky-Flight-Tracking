@@ -5,6 +5,7 @@ import { AircraftHoverStore } from "../aircraftHover";
 import { mapColors } from "../mapColors";
 import { AircraftGlLayer } from "./AircraftGlLayer";
 import { MapCanvas } from "./MapCanvas";
+import { useT } from "../../../shared/i18n";
 import { useMapHandle, type MapHandle } from "../mapHandle";
 import { focusLabels, labelLevelForZoom, placeLabels, type FocusReason, type LabelLevel } from "../mapLabels";
 import { headingProjection } from "../headingProjection";
@@ -1135,6 +1136,7 @@ export function FlightMap({
   }, [bounds, onViewportCenter]);
   // Bounds the camera reports are widened and snapped before they become a request.
   const handleVisible = useCallback((visible: Bounds) => handleBounds(quantizeBounds(expandBounds(visible), 0.25), visible), [handleBounds]);
+  const t = useT();
   const [mapUnavailable, setMapUnavailable] = useState(false);
   const handleMapUnavailable = useCallback(() => {
     setMapUnavailable(true);
@@ -1312,16 +1314,16 @@ export function FlightMap({
         {userLocation && <UserLocationMarker location={userLocation} theme={theme} />}
       </MapCanvas>
       {contextLost && !mapUnavailable && <div className="map-unavailable" role="alert">
-        <strong>The map lost its graphics context</strong>
-        <span>It usually comes back on its own. Your selection and view are kept. If the map stays blank, rebuild it.</span>
-        <div><button type="button" className="text-button" onClick={restartMap}>Rebuild map</button></div>
+        <strong>{t("map.contextLostTitle")}</strong>
+        <span>{t("map.contextLostBody")}</span>
+        <div><button type="button" className="text-button" onClick={restartMap}>{t("map.rebuild")}</button></div>
       </div>}
       {mapUnavailable && <div className="map-unavailable" role="alert">
-        <strong>The map could not start</strong>
-        <span>This browser could not create a WebGL context. You can still search for a flight or open an airport board.</span>
+        <strong>{t("map.unavailableTitle")}</strong>
+        <span>{t("map.unavailableBody")}</span>
         <div>
-          <button type="button" className="text-button" onClick={onSearchFlights}>Search flights</button>
-          <button type="button" className="text-button" onClick={onBrowseAirports}>Browse airports</button>
+          <button type="button" className="text-button" onClick={onSearchFlights}>{t("map.searchFlights")}</button>
+          <button type="button" className="text-button" onClick={onBrowseAirports}>{t("map.browseAirports")}</button>
         </div>
       </div>}
 

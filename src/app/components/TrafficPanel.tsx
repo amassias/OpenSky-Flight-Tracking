@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
+import { useT } from "../../shared/i18n";
 import { ChevronDown } from "../../shared/components/icons";
 
 export type TrafficTab = "live" | "airport" | "alerts";
@@ -17,11 +18,12 @@ interface TrafficPanelProps {
 
 export function TrafficPanel({ tab, onTabChange, onClose, liveCount, airportLabel, live, airport, alerts }: TrafficPanelProps) {
   const reducedMotion = useReducedMotion();
+  const t = useT();
   return (
-    <aside className="traffic-panel" id="flight-results" tabIndex={-1} aria-label="Traffic">
+    <aside className="traffic-panel" id="flight-results" tabIndex={-1} aria-label={t("traffic.aria")}>
       <header className="traffic-header">
-        <div className="tabs" role="tablist" aria-label="Traffic views">
-          {([["live", "In view", liveCount ? String(liveCount) : null], ["airport", "Airport", airportLabel], ["alerts", "Alerts", null]] as const).map(([id, label, count]) => (
+        <div className="tabs" role="tablist" aria-label={t("traffic.views")}>
+          {([["live", t("traffic.inView"), liveCount ? String(liveCount) : null], ["airport", t("traffic.airport"), airportLabel], ["alerts", t("traffic.alerts"), null]] as const).map(([id, label, count]) => (
             <button key={id} type="button" role="tab" id={`traffic-tab-${id}`} tabIndex={tab === id ? 0 : -1} aria-selected={tab === id} aria-controls={`traffic-pane-${id}`} className={tab === id ? "active" : ""} onClick={() => onTabChange(id)} onKeyDown={event => {
               const ids: TrafficTab[] = ["live", "airport", "alerts"];
               const index = ids.indexOf(id);
@@ -34,7 +36,7 @@ export function TrafficPanel({ tab, onTabChange, onClose, liveCount, airportLabe
             </button>
           ))}
         </div>
-        <button type="button" className="icon-button" onClick={onClose} aria-label="Collapse traffic panel" title="Collapse panel"><ChevronDown size={16} className="collapse-chevron" /></button>
+        <button type="button" className="icon-button" onClick={onClose} aria-label={t("traffic.collapse")} title={t("traffic.collapseTitle")}><ChevronDown size={16} className="collapse-chevron" /></button>
       </header>
       <div className="traffic-pane" role="tabpanel" id={`traffic-pane-${tab}`} aria-labelledby={`traffic-tab-${tab}`}>
         {tab === "live" ? live : tab === "airport" ? airport : alerts}

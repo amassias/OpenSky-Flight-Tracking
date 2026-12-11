@@ -3,6 +3,7 @@ import { useNow } from "../../shared/hooks/useNow";
 import { Moon, Plane, Sun } from "../../shared/components/icons";
 import { CircleHelp, KeyboardIcon } from "../../shared/components/customIcons";
 import type { HealthResponse, MapTheme } from "../../shared/types";
+import { useT } from "../../shared/i18n";
 import type { LiveCause } from "../../features/map/liveStatus";
 
 interface TopbarProps {
@@ -41,14 +42,15 @@ function useOnline() {
 
 export function Topbar({ health, healthPending, healthFailed, livePaused, liveCause, theme, search, onToggleTheme, onShowTour, onShowShortcuts }: TopbarProps) {
   const online = useOnline();
+  const t = useT();
   const liveAvailable = online && (health?.live_available ?? health?.credentials_configured);
-  const channel = !online ? "Offline"
-    : healthPending ? "Connecting"
-    : healthFailed ? "Unavailable"
-    : !liveAvailable ? "History only"
-    : livePaused ? "Paused"
-    : liveCause ? "Delayed"
-    : "Live";
+  const channel = !online ? "offline"
+    : healthPending ? "connecting"
+    : healthFailed ? "unavailable"
+    : !liveAvailable ? "historyOnly"
+    : livePaused ? "paused"
+    : liveCause ? "delayed"
+    : "live";
   return (
     <header className="topbar">
       <div className="brand">
@@ -59,18 +61,18 @@ export function Topbar({ health, healthPending, healthFailed, livePaused, liveCa
       <div className="topbar-search">{search}</div>
 
       <div className="topbar-actions">
-        <div className="topbar-status" aria-label="Connection status">
-          <span className={`system-dot ${channel === "Live" ? "online" : "warning"}`} />
-          <span className="topbar-channel">{channel}</span>
+        <div className="topbar-status" aria-label={t("topbar.connectionStatus")}>
+          <span className={`system-dot ${channel === "live" ? "online" : "warning"}`} />
+          <span className="topbar-channel">{t(`topbar.${channel}`)}</span>
           <span className="separator" />
           <UtcClock />
         </div>
-        {onShowShortcuts && <button className="icon-button topbar-shortcuts" type="button" onClick={onShowShortcuts} aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)" aria-keyshortcuts="?"><KeyboardIcon size={17} /></button>}
-        {onShowTour && <button className="icon-button" type="button" onClick={onShowTour} aria-label="Show the tour" title="Show the tour"><CircleHelp size={17} /></button>}
+        {onShowShortcuts && <button className="icon-button topbar-shortcuts" type="button" onClick={onShowShortcuts} aria-label={t("topbar.shortcuts")} title={t("topbar.shortcutsHint")} aria-keyshortcuts="?"><KeyboardIcon size={17} /></button>}
+        {onShowTour && <button className="icon-button" type="button" onClick={onShowTour} aria-label={t("topbar.tour")} title={t("topbar.tour")}><CircleHelp size={17} /></button>}
         <button className="icon-button" type="button" onClick={(event) => {
           const box = event.currentTarget.getBoundingClientRect();
           onToggleTheme({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
-        }} aria-label={`Use ${theme === "dark" ? "light" : "dark"} map`} title={`Use ${theme === "dark" ? "light" : "dark"} map (T)`}>
+        }} aria-label={t(theme === "dark" ? "topbar.useLightMap" : "topbar.useDarkMap")} title={t(theme === "dark" ? "topbar.useLightMapKey" : "topbar.useDarkMapKey")}>
           {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
         </button>
       </div>

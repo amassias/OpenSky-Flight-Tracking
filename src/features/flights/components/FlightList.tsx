@@ -7,6 +7,7 @@ import { bearingDeg, compassPoint, callsignsForFlightNumber, distanceKm, flightN
 import { useNowSeconds } from "../../map/aircraftMotion";
 import { positionAge, positionAgeLabel } from "../flightTelemetry";
 import { distanceText, useUnits } from "../../../shared/units";
+import { useT } from "../../../shared/i18n";
 import { viewStats } from "../viewStats";
 import { aircraftModel } from "../../../shared/aircraftIdentity";
 
@@ -46,17 +47,18 @@ interface FlightCardProps {
 
 function ViewSummary({ flights }: { flights: Flight[] }) {
   useUnits();
+  const t = useT();
   const stats = useMemo(() => viewStats(flights), [flights]);
   const ranking = (items: Array<{ name: string; count: number }>) => items.map((item) => `${item.name} ${item.count}`).join(" · ");
   return (
     <details className="view-summary">
-      <summary>View summary · {stats.total} aircraft</summary>
+      <summary>{t("list.summary", { count: stats.total })}</summary>
       <dl>
-        <div><dt>Airborne</dt><dd className="mono">{stats.airborne}</dd></div>
-        <div><dt>On ground</dt><dd className="mono">{stats.onGround}</dd></div>
-        <div><dt>Mean altitude</dt><dd className="mono">{stats.meanAltitude != null ? formatAltitude(stats.meanAltitude) : "—"}</dd></div>
-        {stats.airlines.length > 0 && <div><dt>Top operators</dt><dd>{ranking(stats.airlines)}</dd></div>}
-        {stats.types.length > 0 && <div><dt>Top types</dt><dd>{ranking(stats.types)}</dd></div>}
+        <div><dt>{t("list.airborne")}</dt><dd className="mono">{stats.airborne}</dd></div>
+        <div><dt>{t("list.onGround")}</dt><dd className="mono">{stats.onGround}</dd></div>
+        <div><dt>{t("list.meanAltitude")}</dt><dd className="mono">{stats.meanAltitude != null ? formatAltitude(stats.meanAltitude) : "—"}</dd></div>
+        {stats.airlines.length > 0 && <div><dt>{t("list.topOperators")}</dt><dd>{ranking(stats.airlines)}</dd></div>}
+        {stats.types.length > 0 && <div><dt>{t("list.topTypes")}</dt><dd>{ranking(stats.types)}</dd></div>}
       </dl>
     </details>
   );
@@ -64,6 +66,7 @@ function ViewSummary({ flights }: { flights: Flight[] }) {
 
 const FlightCard = memo(function FlightCard({ flight, selected, onSelect, onPreview, now, from }: FlightCardProps) {
   useUnits();
+  const t = useT();
   const where = from && flight.latitude != null && flight.longitude != null
     ? `${distanceText(distanceKm(from, [flight.latitude, flight.longitude]))} ${compassPoint(bearingDeg(from, [flight.latitude, flight.longitude]))}`
     : null;
@@ -108,7 +111,7 @@ const FlightCard = memo(function FlightCard({ flight, selected, onSelect, onPrev
             ? <span className="flight-emergency"><TriangleAlert size={11} aria-hidden="true" /> {emergency.code} · {emergency.label}</span>
             : <span className={`flight-status-label status-text-${statusKey}`}>{status}</span>}
           {now != null && (age == null || age > 60) && <span className={`flight-position-age freshness-${freshness}`} title="Age of the last received coordinates; Airborne describes the last reported state">{positionAgeLabel(age)}</span>}
-          {where && <span className="flight-bearing mono" title="Distance and direction from the map centre">{where}</span>}
+          {where && <span className="flight-bearing mono" title={t("list.fromCentre")}>{where}</span>}
           {time != null && <span className="flight-time">{formatTime(time)} UTC</span>}
           <span className="flight-measures">
             <span className="flight-altitude">{formatAltitude(flight.baro_altitude ?? flight.geo_altitude)}</span>
@@ -146,6 +149,7 @@ export function FlightList({
   const referencePoint = frozenReference ? frozenReference.point : liveReferencePoint;
   const freezeOrder = () => setFrozenReference((current) => current ?? { point: liveReferencePoint });
   const releaseOrder = () => setFrozenReference(null);
+  const t = useT();
   const [query, setQuery] = useState("");
   const live = variant === "live";
   const now = useNowSeconds(live);
@@ -241,8 +245,8 @@ export function FlightList({
       <div className="list-toolbar">
         <label className="compact-search">
           <Search size={15} aria-hidden="true" />
-          <span className="sr-only">Filter flights</span>
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Filter this list" title="Search callsign, airline, registration, aircraft type or route; combine terms to narrow results" />
+          <span className="sr-only">{t("list.filterLabel")}</span>
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("list.filterPlaceholder")} title="Search callsign, airline, registration, aircraft type or route; combine terms to narrow results" />
         </label>
         <label className="select-control" title="Filter by status">
           <Filter size={14} aria-hidden="true" />
