@@ -213,6 +213,7 @@ function areMarkersEqual(
     && a.velocity === b.velocity
     && a.category === b.category
     && a.aircraft_category === b.aircraft_category
+    && a.military === b.military
     && a.aircraft_type === b.aircraft_type
     && a.aircraft_description === b.aircraft_description
     && a.squawk === b.squawk

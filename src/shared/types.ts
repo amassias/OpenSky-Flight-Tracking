@@ -130,6 +130,8 @@ export interface Flight {
   aircraft_year?: string | number | null;
   aircraft_category?: string | number | null;
   emergency?: string | null;
+  /** True when the aircraft database marks the airframe as military. Absent means not flagged, not civil. */
+  military?: boolean | null;
   nav_qnh?: number | null;
   nav_altitude_mcp?: number | null;
   nav_heading?: number | null;
@@ -248,6 +250,8 @@ export interface FlightInfoResponse {
   aircraft_year?: string | number | null;
   aircraft_category?: string | number | null;
   emergency?: string | null;
+  /** True when the aircraft database marks the airframe as military. Absent means not flagged, not civil. */
+  military?: boolean | null;
   nav_qnh?: number | null;
   nav_altitude_mcp?: number | null;
   nav_heading?: number | null;

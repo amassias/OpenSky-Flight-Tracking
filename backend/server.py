@@ -1300,7 +1300,7 @@ class FlightServerHandler(http.server.SimpleHTTPRequestHandler):
             )
             for key in (
                 "registration", "aircraft_type", "aircraft_description", "aircraft_owner",
-                "aircraft_year", "aircraft_category", "emergency", "nav_qnh",
+                "aircraft_year", "aircraft_category", "emergency", "military", "nav_qnh",
                 "nav_altitude_mcp", "nav_heading", "nav_modes", "messages", "rssi",
                 "seen_seconds", "seen_position_seconds", "nic", "rc", "nac_p", "nac_v",
                 "sil", "sil_type", "source", "squawk", "category", "last_contact", "time_position",

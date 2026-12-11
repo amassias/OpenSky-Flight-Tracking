@@ -951,3 +951,17 @@ def test_viewport_merge_keeps_absolute_fix_times_across_differently_aged_provide
     assert rows["abc001"][3] == now - 5
     assert rows["abc001"][5] == 2.3
     assert rows["abc002"][3] == now - 60
+
+
+def test_public_adsb_row_flags_only_the_military_bit():
+    def details(db_flags):
+        aircraft = {"hex": "AE1234", "lat": 1.0, "lon": 2.0, "alt_baro": 5000, "seen": 1}
+        if db_flags is not None:
+            aircraft["dbFlags"] = db_flags
+        return OpenSkyClient._public_adsb_row(aircraft, 1_000)[18]
+
+    assert details(1).get("military") is True
+    assert details(3).get("military") is True      # military + interesting
+    assert "military" not in details(8)             # LADD alone is not military
+    assert "military" not in details(None)
+    assert "military" not in details(True)          # a boolean is not a flag word

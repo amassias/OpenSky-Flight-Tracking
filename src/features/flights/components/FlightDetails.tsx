@@ -232,7 +232,7 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
   // route unless it happens to be flying: say so instead of "Resolving…".
   const offline = !routeLoading && flight.latitude == null && flight.longitude == null && !hasRoute && !flight.on_ground;
 
-  const hasProfile = Boolean(flight.registration || flight.aircraft_type || flight.aircraft_description || flight.aircraft_owner || flight.aircraft_year);
+  const hasProfile = Boolean(flight.military || flight.registration || flight.aircraft_type || flight.aircraft_description || flight.aircraft_owner || flight.aircraft_year);
   const t = useT();
   const heading = flight.true_track ?? flight.nav_heading ?? null;
 
@@ -380,6 +380,7 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
       {hasProfile && <Section title={t("details.aircraft")}>
         <div className="aircraft-profile-grid">
           {flight.registration && <div><span>Registration</span><strong className="mono">{flight.registration}{flight.registration_source === "schedule" ? " (scheduled)" : ""}</strong></div>}
+          {flight.military && <div><span>{t("details.militaryLabel")}</span><strong>{t("details.military")}</strong></div>}
           {flight.aircraft_type && <div><span>Type code</span><strong className="mono">{flight.aircraft_type}</strong></div>}
           {flight.aircraft_description && <div className="aircraft-profile-wide"><span>Aircraft</span><strong>{flight.aircraft_description}</strong></div>}
           {aircraftManufacturer(flight.aircraft_description) && <div><span>Manufacturer</span><strong>{aircraftManufacturer(flight.aircraft_description)}</strong></div>}

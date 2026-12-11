@@ -36,6 +36,11 @@ LOCAL_FEED_REFRESH_SECONDS = 8
 LOCAL_CELL_DEGREES = 0.05
 
 
+def _is_military(db_flags: Any) -> bool:
+    """True when bit 1 of a readsb `dbFlags` value is set (the military flag)."""
+    return isinstance(db_flags, int) and not isinstance(db_flags, bool) and bool(db_flags & 1)
+
+
 class OpenSkyAPIError(Exception):
     """API-level error with optional status code and metadata."""
 
@@ -433,6 +438,9 @@ class OpenSkyClient:
             "aircraft_year": aircraft.get("year"),
             "aircraft_category": aircraft.get("category"),
             "emergency": aircraft.get("emergency"),
+            # Only bit 1 of the database flags (military). The other bits mark
+            # privacy-listed or "interesting" airframes and are deliberately ignored.
+            "military": True if _is_military(aircraft.get("dbFlags")) else None,
             "nav_qnh": aircraft.get("nav_qnh"),
             "nav_altitude_mcp": aircraft.get("nav_altitude_mcp"),
             "nav_heading": aircraft.get("nav_heading"),

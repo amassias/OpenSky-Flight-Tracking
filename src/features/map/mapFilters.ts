@@ -4,6 +4,8 @@ import { callsignsForFlightNumber, emergencyInfo } from "../../shared/utils";
 export interface MapFilters {
   /** Hide aircraft reported on the ground. */
   hideGround: boolean;
+  /** Keep only aircraft the database flags as military (emergencies stay visible). */
+  militaryOnly?: boolean;
   /** Altitude window in feet; null bounds are open. */
   minAltitudeFt: number | null;
   maxAltitudeFt: number | null;
@@ -11,12 +13,13 @@ export interface MapFilters {
   query: string;
 }
 
-export const NO_FILTERS: MapFilters = { hideGround: false, minAltitudeFt: null, maxAltitudeFt: null, query: "" };
+export const NO_FILTERS: MapFilters = { hideGround: false, militaryOnly: false, minAltitudeFt: null, maxAltitudeFt: null, query: "" };
 
 export const ALTITUDE_FILTER_MAX_FT = 45_000;
 
 export function activeFilterCount(filters: MapFilters): number {
   return Number(filters.hideGround)
+    + Number(Boolean(filters.militaryOnly))
     + Number(filters.minAltitudeFt != null || filters.maxAltitudeFt != null)
     + Number(filters.query.trim() !== "");
 }
@@ -36,6 +39,7 @@ export function matchesFilters(aircraft: Flight, filters: MapFilters, query: Com
   // A declared emergency is never filtered out of sight.
   if (emergencyInfo(aircraft)) return true;
   if (filters.hideGround && aircraft.on_ground) return false;
+  if (filters.militaryOnly && !aircraft.military) return false;
   if (filters.minAltitudeFt != null || filters.maxAltitudeFt != null) {
     const meters = aircraft.baro_altitude ?? aircraft.geo_altitude;
     // Without a reported altitude the aircraft cannot be placed in a band.

@@ -48,3 +48,19 @@ describe("flight numbers in the filter", () => {
     expect(filterAircraft(flights, { ...NO_FILTERS, query: "AF1234" }).map((flight) => flight.callsign)).toEqual(["AFR1234"]);
   });
 });
+
+describe("military filter", () => {
+  const mixed = [
+    { icao24: "a", callsign: "RCH1", military: true },
+    { icao24: "b", callsign: "AFR1" },
+    { icao24: "c", callsign: "SQK", squawk: "7700" },
+  ] as Flight[];
+
+  it("keeps flagged aircraft and never hides a declared emergency", () => {
+    expect(filterAircraft(mixed, { ...NO_FILTERS, militaryOnly: true }).map((flight) => flight.icao24)).toEqual(["a", "c"]);
+  });
+
+  it("counts as an active filter", () => {
+    expect(activeFilterCount({ ...NO_FILTERS, militaryOnly: true })).toBe(1);
+  });
+});

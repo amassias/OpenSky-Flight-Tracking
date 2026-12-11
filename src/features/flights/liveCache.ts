@@ -61,6 +61,7 @@ export function preserveAirframeAppearance(incoming: LiveAircraft, known?: LiveA
     registration: incoming.registration || known.registration,
     category: incoming.category ?? known.category,
     aircraft_category: incoming.aircraft_category ?? known.aircraft_category,
+    military: incoming.military ?? known.military,
   };
 }
 

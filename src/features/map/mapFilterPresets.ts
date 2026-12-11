@@ -15,10 +15,11 @@ export const BUILT_IN_PRESETS: readonly FilterPreset[] = [
   { id: "builtin-747", name: "Boeing 747", builtIn: true, filters: { ...NO_FILTERS, query: "B74" } },
   { id: "builtin-cruise", name: "Cruising", builtIn: true, filters: { ...NO_FILTERS, hideGround: true, minAltitudeFt: 30_000 } },
   { id: "builtin-low", name: "Below 10,000 ft", builtIn: true, filters: { ...NO_FILTERS, hideGround: true, maxAltitudeFt: 10_000 } },
+  { id: "builtin-military", name: "Military", builtIn: true, filters: { ...NO_FILTERS, militaryOnly: true } },
 ];
 
 export function sameFilters(a: MapFilters, b: MapFilters): boolean {
-  return a.hideGround === b.hideGround && a.minAltitudeFt === b.minAltitudeFt && a.maxAltitudeFt === b.maxAltitudeFt
+  return a.hideGround === b.hideGround && Boolean(a.militaryOnly) === Boolean(b.militaryOnly) && a.minAltitudeFt === b.minAltitudeFt && a.maxAltitudeFt === b.maxAltitudeFt
     && a.query.trim().toLowerCase() === b.query.trim().toLowerCase();
 }
 

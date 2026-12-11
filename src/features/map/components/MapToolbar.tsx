@@ -65,7 +65,7 @@ function Switch({ label, hint, checked, onChange }: { label: string; hint?: stri
   );
 }
 
-const PRESET_KEYS: Record<string, "preset.cruising" | "preset.below10k"> = { "builtin-cruise": "preset.cruising", "builtin-low": "preset.below10k" };
+const PRESET_KEYS: Record<string, "preset.cruising" | "preset.below10k" | "preset.military"> = { "builtin-cruise": "preset.cruising", "builtin-low": "preset.below10k", "builtin-military": "preset.military" };
 
 function altitudeLabel(feet: number | null, fallback: string, units: UnitSystem) {
   if (feet == null) return fallback;
@@ -116,6 +116,7 @@ export function MapToolbar({ filters, onFiltersChange, labelsEnabled, onLabelsCh
           </div>
         </div>
         <Switch label={t("toolbar.hideGround")} checked={filters.hideGround} onChange={(hideGround) => update({ hideGround })} />
+        <Switch label={t("toolbar.militaryOnly")} checked={Boolean(filters.militaryOnly)} onChange={(militaryOnly) => update({ militaryOnly })} />
         <button type="button" className="popover-reset" disabled={count === 0} onClick={() => onFiltersChange(NO_FILTERS)}>{t("toolbar.reset")}</button>
       </Popover>
 
