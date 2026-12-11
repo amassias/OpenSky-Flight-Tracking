@@ -1048,6 +1048,9 @@ interface FlightMapProps {
   onSelectAirport?: (airport: Airport) => void;
   onLiveSnapshot?: (data: LiveFlightsResponse, airportIcao: string | null) => void;
   /** Why the live feed is degraded, so the list can name the real cause. */
+  onMapUnavailable?: () => void;
+  onSearchFlights?: () => void;
+  onBrowseAirports?: () => void;
   onLiveCause?: (cause: LiveCause | null) => void;
   onViewportCenter?: (center: [number, number]) => void;
   /** A shared map position to open on instead of the home airport. */
@@ -1084,6 +1087,9 @@ export function FlightMap({
   onSelectAirport,
   onLiveSnapshot,
   onLiveCause,
+  onMapUnavailable,
+  onSearchFlights,
+  onBrowseAirports,
   onViewportCenter,
   initialView = null,
   onViewChange,
@@ -1130,7 +1136,10 @@ export function FlightMap({
   // Bounds the camera reports are widened and snapped before they become a request.
   const handleVisible = useCallback((visible: Bounds) => handleBounds(quantizeBounds(expandBounds(visible), 0.25), visible), [handleBounds]);
   const [mapUnavailable, setMapUnavailable] = useState(false);
-  const handleMapUnavailable = useCallback(() => setMapUnavailable(true), []);
+  const handleMapUnavailable = useCallback(() => {
+    setMapUnavailable(true);
+    onMapUnavailable?.();
+  }, [onMapUnavailable]);
   const [locateRequest, setLocateRequest] = useState(0);
   const [fitRequest, setFitRequest] = useState(0);
   // Follow keeps the selected aircraft centred as it moves, like FR24's
@@ -1290,6 +1299,10 @@ export function FlightMap({
       {mapUnavailable && <div className="map-unavailable" role="alert">
         <strong>The map could not start</strong>
         <span>This browser could not create a WebGL context. You can still search for a flight or open an airport board.</span>
+        <div>
+          <button type="button" className="text-button" onClick={onSearchFlights}>Search flights</button>
+          <button type="button" className="text-button" onClick={onBrowseAirports}>Browse airports</button>
+        </div>
       </div>}
 
       <AircraftHoverPreview store={hoverStore} />

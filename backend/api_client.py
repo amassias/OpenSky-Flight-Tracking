@@ -1340,21 +1340,29 @@ class OpenSkyClient:
 
     def _get_published_global_states(self, url: str) -> Dict[str, Any]:
         """Read the world snapshot a scheduled workflow publishes (no OpenSky call from Vercel)."""
-        try:
-            response = self.session.get(url, timeout=10)
-            response.raise_for_status()
-            result = response.json()
-        except (requests.RequestException, ValueError) as exc:
-            raise OpenSkyAPIError(f"Published global snapshot unavailable: {exc}", status_code=502) from exc
-        if not isinstance(result, dict) or not isinstance(result.get("states"), list):
-            raise OpenSkyAPIError("Published global snapshot has an unexpected shape.", status_code=502)
-        taken_at = result.get("time")
-        if not isinstance(taken_at, (int, float)) or time.time() - taken_at > PUBLISHED_SNAPSHOT_MAX_AGE_SECONDS:
+        def read(**kwargs):
+            try:
+                response = self.session.get(url, timeout=10, **kwargs)
+                response.raise_for_status()
+                result = response.json()
+            except (requests.RequestException, ValueError) as exc:
+                raise OpenSkyAPIError(f"Published global snapshot unavailable: {exc}", status_code=502) from exc
+            if not isinstance(result, dict) or not isinstance(result.get("states"), list):
+                raise OpenSkyAPIError("Published global snapshot has an unexpected shape.", status_code=502)
+            return result
+
+        def recent(result):
+            taken_at = result.get("time")
+            return type(taken_at) in (int, float) and -60 <= time.time() - taken_at <= PUBLISHED_SNAPSHOT_MAX_AGE_SECONDS
+
+        result = read()
+        if not recent(result) and url == PUBLISHED_SNAPSHOT_URL:
+            # A mutable branch URL can still serve the previous publication.
+            # Share the retry URL across instances for one minute.
+            result = read(params={"refresh": int(time.time()) // 60})
+        if not recent(result):
             raise OpenSkyAPIError("The published global snapshot is too old to show as current.", status_code=503)
-        result = dict(result)
-        result["provider"] = "opensky-published"
-        result["credit_cost"] = 0
-        return result
+        return {**result, "provider": "opensky-published", "credit_cost": 0}
 
     def get_global_states(self) -> Dict[str, Any]:
         """Fetch every aircraft in the world with one unbounded OpenSky call.

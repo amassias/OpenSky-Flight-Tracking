@@ -272,12 +272,15 @@ test("switching units updates the readouts", async ({ page }) => {
 test("replaces the flight drawer cleanly when another aircraft is selected", async ({ page, isMobile }) => {
   test.skip(isMobile, "Desktop flight transitions are the focus of this change.");
   await page.route("**/api/live-flights**", (route) => route.fulfill({ json: {
-    success: true, time: 1_752_000_000, count: 2,
+    success: true, time: Math.floor(Date.now() / 1000), count: 2,
     states: [
       { icao24: "39abcd", callsign: "AFR123", latitude: 49.1, longitude: 2.7, baro_altitude: 8400, velocity: 220, on_ground: false },
       { icao24: "39abce", callsign: "EZY456", latitude: 49.2, longitude: 2.8, baro_altitude: 10000, velocity: 240, on_ground: false },
     ],
   } }));
+  await page.route(/\/api\/flight-info\?[^#]*icao24=39abce/, route => route.fulfill({
+    json: { success: true, icao24: "39abce", callsign: "EZY456" },
+  }));
   await page.reload();
   await openTrafficPanel(page);
   const board = page.getByRole("region", { name: "Flight results", exact: true });
@@ -286,7 +289,8 @@ test("replaces the flight drawer cleanly when another aircraft is selected", asy
   await expect(drawer.getByRole("heading", { name: "AFR123" })).toBeVisible();
   await page.getByRole("button", { name: "Follow selected aircraft" }).click();
   await expect(page.getByRole("button", { name: "Stop following aircraft" })).toHaveAttribute("aria-pressed", "true");
-  await board.getByRole("button", { name: /EZY456/ }).click();
+  // Follow mode can reorder the distance-sorted rows while the camera settles.
+  await board.getByRole("button", { name: /EZY456/ }).press("Enter");
   await expect(drawer).toHaveCount(1);
   await expect(drawer.getByRole("heading", { name: "EZY456" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Follow selected aircraft" })).toHaveAttribute("aria-pressed", "false");

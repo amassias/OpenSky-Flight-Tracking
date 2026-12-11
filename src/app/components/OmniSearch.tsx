@@ -1,3 +1,5 @@
+import { positionAge, positionAgeLabel } from "../../features/flights/flightTelemetry";
+import { useNowSeconds } from "../../features/map/aircraftMotion";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Database, MapPin, Plane, Search, X } from "../../shared/components/icons";
@@ -49,6 +51,7 @@ export function OmniSearch({ aircraft, recent, popular, focusRequest = 0, onSele
   const [query, setQuery] = useState("");
   const [debounced, setDebounced] = useState("");
   const [open, setOpen] = useState(false);
+  const now = useNowSeconds(open);
   const [active, setActive] = useState(0);
   const lastFocusRequest = useRef(focusRequest);
 
@@ -190,7 +193,9 @@ export function OmniSearch({ aircraft, recent, popular, focusRequest = 0, onSele
         // with no relatedTarget and closes the list before click fires.
         <div className="omni-results" id={listboxId} role="listbox" onMouseDown={(event) => event.preventDefault()}>
           {showAircraftGroup && <div className="omni-group">{globalAircraft.data ? "Live aircraft" : "Aircraft on the map"}</div>}
-          {options.map((option, index) => (
+          {options.map((option, index) => {
+            const age = option.kind === "aircraft" ? positionAge(option.flight, now) : null;
+            return (
             <div key={option.id}>
               {option.kind === "airframe" && index === aircraftCount && <div className="omni-group">Airframe by registration</div>}
               {option.kind === "airport" && index === airportStart && showAirportGroup && (
@@ -212,7 +217,7 @@ export function OmniSearch({ aircraft, recent, popular, focusRequest = 0, onSele
                       <strong className="mono">{option.flight.callsign || option.flight.icao24.toUpperCase()}</strong>
                       <small>{[flightNumberForCallsign(option.flight.callsign), option.flight.airline_name, option.flight.aircraft_type, option.flight.registration].filter(Boolean).join(" · ") || "Aircraft"}</small>
                     </span>
-                    <span className="omni-tag">Show</span>
+                    <span className="omni-tag">{age == null || age > 60 ? positionAgeLabel(age) : "Show"}</span>
                   </>
                 ) : option.kind === "airframe" ? (
                   <>
@@ -235,7 +240,8 @@ export function OmniSearch({ aircraft, recent, popular, focusRequest = 0, onSele
                 )}
               </button>
             </div>
-          ))}
+            );
+          })}
           {searching && options.length === 0 && <p className="omni-empty">Searching…</p>}
           {empty && <p className="omni-empty">No live aircraft or airport matches “{trimmed}”.</p>}
           {globalAircraft.isError && <p className="omni-empty" role="alert">Worldwide aircraft lookup is unavailable right now. Aircraft on the map can still be searched.</p>}

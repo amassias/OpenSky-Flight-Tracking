@@ -138,6 +138,16 @@ export function App() {
   const restoredAirport = useRef(false);
   const restoredFlight = useRef(false);
 
+  const [mapUnavailable, setMapUnavailable] = useState(false);
+  const markMapUnavailable = useCallback(() => setMapUnavailable(true), []);
+  const focusSearch = () => setSearchFocusRequest(value => value + 1);
+  const browseAirports = () => {
+    setMapExpanded(false);
+    setTrafficOpen(true);
+    setTab("airport");
+    requestAnimationFrame(() => document.getElementById("traffic-tab-airport")?.focus());
+  };
+
   const [liveCause, setLiveCause] = useState<LiveCause | null>(null);
   const handleLiveSnapshot = useCallback((data: LiveFlightsResponse, airportIcao: string | null) => {
     setLiveFallbackSnapshot({ data, airportIcao });
@@ -688,6 +698,9 @@ export function App() {
           onSelectAirport={openAirport}
           onLiveSnapshot={handleLiveSnapshot}
           onLiveCause={setLiveCause}
+          onMapUnavailable={markMapUnavailable}
+          onSearchFlights={focusSearch}
+          onBrowseAirports={browseAirports}
           onViewportCenter={setMapCenter}
         />
 
@@ -781,7 +794,13 @@ export function App() {
                     <GlobalAlerts onSelect={selectFlight} />
                   </>
                 )}
-                live={(
+                live={mapUnavailable ? (
+                  <div className="data-notice-inline">
+                    The map is unavailable. Use search or browse airports to find traffic.
+                    <button type="button" onClick={focusSearch}>Search flights</button>
+                    <button type="button" onClick={browseAirports}>Browse airports</button>
+                  </div>
+                ) : (
                   <>
                     <div className="stats-row">
                       <div><strong className="mono">{liveSummary.total}</strong><span>In view</span></div>

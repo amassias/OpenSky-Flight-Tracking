@@ -52,6 +52,13 @@ test('a map startup failure leaves airport search available', async ({ page }) =
   await page.goto('/?at=49,2.5,9');
   await expect(page.getByText('The map could not start')).toBeVisible();
   await expect(page.locator('.map-status')).toHaveCount(0);
+  const error = page.locator('.map-unavailable');
+  const search = page.getByRole('combobox', { name: 'Search flights and airports' });
+  await error.getByRole('button', { name: 'Search flights' }).click();
+  await expect(search).toBeFocused();
+  await search.press('Escape');
+  await error.getByRole('button', { name: 'Browse airports' }).click();
+  await expect(page.getByRole('tab', { name: /Airport/ })).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('combobox', { name: 'Search flights and airports' }).fill('CDG');
   await page.getByRole('option', { name: /Paris Charles de Gaulle/ }).click();
   await expect(page.getByRole('heading', { name: /CDG Paris/ })).toBeVisible();

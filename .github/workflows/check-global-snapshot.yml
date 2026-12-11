@@ -1,0 +1,35 @@
+name: Check global snapshot freshness
+
+on:
+  schedule:
+    - cron: "11,41 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check that production serves a recent world snapshot
+        run: |
+          python3 - <<'PY'
+          import json
+          import time
+          from urllib.request import urlopen
+
+          url = "https://opensky-flight-tracking.vercel.app/api/global-snapshot"
+          try:
+              with urlopen(url, timeout=20) as response:
+                  snapshot = json.load(response)
+              timestamp = snapshot.get("time")
+              if not snapshot.get("success") or not isinstance(timestamp, int) or not snapshot.get("count"):
+                  raise ValueError("the response has no usable world snapshot")
+              age = int(time.time() - timestamp)
+              if not -60 <= age < 30 * 60:
+                  raise ValueError(f"the world snapshot is {age} seconds old")
+          except (ValueError, OSError) as exc:
+              raise SystemExit(f"::error::Global snapshot check failed: {exc}") from exc
+          print(f"Global snapshot: {snapshot['count']} aircraft, {age} seconds old.")
+          PY

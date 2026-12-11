@@ -796,6 +796,20 @@ def test_a_stale_published_snapshot_is_refused_instead_of_shown_as_current(monke
     assert error.value.status_code == 503
 
 
+def test_default_snapshot_rechecks_a_stale_github_cache_entry(monkeypatch):
+    client = _published_client(monkeypatch)
+    monkeypatch.delenv("SKYTRACE_GLOBAL_SNAPSHOT_URL")
+    now = int(time.time())
+    client.session.get.side_effect = [
+        _json_response({"time": now - 3600, "states": [["obsolete"]]}),
+        _json_response({"time": now - 30, "states": [["current"]]}),
+    ]
+
+    assert client.get_global_states()["states"] == [["current"]]
+    assert client.session.get.call_count == 2
+    assert client.session.get.call_args.kwargs["params"]["refresh"] >= now // 60
+
+
 def test_the_published_snapshot_is_used_on_vercel_without_any_configuration(monkeypatch):
     monkeypatch.setenv("VERCEL", "1")
     monkeypatch.delenv("SKYTRACE_GLOBAL_SNAPSHOT_URL", raising=False)

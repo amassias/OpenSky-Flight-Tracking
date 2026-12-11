@@ -27,6 +27,15 @@ function renderSearch(props: Partial<React.ComponentProps<typeof OmniSearch>> = 
 }
 
 describe("OmniSearch", () => {
+  it("keeps an older observation selectable and shows its age in search", async () => {
+    const delayed = { ...aircraft[0], time_position: Math.floor(Date.now() / 1000) - 125 };
+    const { input, onSelectAircraft } = renderSearch({ aircraft: [delayed] });
+    await userEvent.type(input, "AFR123");
+    const option = await screen.findByRole("option", { name: /AFR123.*Seen 2m/ });
+    await userEvent.click(option);
+    expect(onSelectAircraft).toHaveBeenCalledWith(delayed);
+  });
+
   it("finds an aircraft by the flight number printed on a ticket", async () => {
     const { input, onSelectAircraft } = renderSearch();
     await userEvent.type(input, "AF123{Enter}");
