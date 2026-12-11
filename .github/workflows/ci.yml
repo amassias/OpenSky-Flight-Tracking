@@ -72,4 +72,10 @@ jobs:
       - name: Install system dependencies only
         run: npx playwright install-deps ${{ matrix.project == 'webkit-mobile' && 'webkit' || matrix.project }}
         if: steps.browsers.outputs.cache-hit == 'true'
+      - name: Install a virtual display and software OpenGL for Firefox
+        if: matrix.project == 'firefox'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0
       - run: npx playwright test --project=${{ matrix.project }}
+        if: matrix.project != 'firefox'
+      - run: xvfb-run -a npx playwright test --project=firefox
+        if: matrix.project == 'firefox'

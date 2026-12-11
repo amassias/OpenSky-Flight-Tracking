@@ -23,9 +23,9 @@ export default defineConfig({
       name: "firefox",
       use: {
         ...devices["Desktop Firefox"],
-        // Headless Firefox on a CI runner has no GPU: let it fall back to software WebGL,
-        // which the map needs. Without it no aircraft marker is ever drawn.
-        launchOptions: { firefoxUserPrefs: { "webgl.force-enabled": true, "webgl.disabled": false, "webgl.enable-webgl2": true, "webgl.disable-fail-if-major-performance-caveat": true } },
+        // Headless Firefox has no WebGL on a CI runner (measured: no context under any preference),
+        // and the map needs one. CI runs it headed under xvfb, where Mesa provides software WebGL.
+        headless: !process.env.CI,
       },
     },
     { name: "webkit-mobile", use: { ...devices["iPhone 13"] } },
