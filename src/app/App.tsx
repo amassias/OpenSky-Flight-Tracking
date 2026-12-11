@@ -783,6 +783,7 @@ export function App() {
               onShare={shareView}
               watched={isWatched(watchlist, detailsFlight.icao24)}
               onToggleWatch={() => toggleWatched(detailsFlight)}
+              onFilterOperator={(operator) => { setFilters({ ...filters, query: operator }); setTab("live"); }}
               observer={userPosition}
             />
             </PanelBoundary>

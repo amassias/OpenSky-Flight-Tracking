@@ -11,17 +11,24 @@ const flight = {
   status: "airborne", on_ground: false, primary_time: 0, data_source: "live-nearby",
 } as Flight;
 
-function renderDetails(overrides: Partial<Flight> = {}, observer: [number, number] | null = null, track?: TrackResponse, photo?: AircraftPhoto) {
+function renderDetails(overrides: Partial<Flight> = {}, observer: [number, number] | null = null, track?: TrackResponse, photo?: AircraftPhoto, onFilterOperator?: (operator: string) => void) {
   vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response(JSON.stringify({ success: false }), { status: 404 }))));
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <FlightDetails flight={{ ...flight, ...overrides }} track={track} photo={photo} trackLoading={false} onRetryTrack={vi.fn()} onClose={vi.fn()} onShare={vi.fn()} observer={observer} />
+      <FlightDetails flight={{ ...flight, ...overrides }} track={track} photo={photo} trackLoading={false} onRetryTrack={vi.fn()} onClose={vi.fn()} onShare={vi.fn()} observer={observer} onFilterOperator={onFilterOperator} />
     </QueryClientProvider>,
   );
 }
 
 describe("FlightDetails", () => {
+  it("limits the view to the operator when asked", async () => {
+    const onFilterOperator = vi.fn();
+    renderDetails({}, null, undefined, undefined, onFilterOperator);
+    await userEvent.click(screen.getByRole("button", { name: "Show this operator in view" }));
+    expect(onFilterOperator).toHaveBeenCalledWith("Air France");
+  });
+
   it("loads the aircraft photo lazily and decodes it asynchronously", () => {
     renderDetails({}, null, undefined, { src: "https://t.plnspttrs.net/a.jpg", width: 400, height: 250, link: "https://www.planespotters.net/p", photographer: "Jane" } as AircraftPhoto);
     const img = screen.getByRole("img", { name: /photo by Jane/ });

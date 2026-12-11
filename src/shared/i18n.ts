@@ -101,6 +101,7 @@ const en = {
   "watch.notifyOn": "On: alerts for aircraft in view while this page is open",
   "watch.notifyOff": "Off: alerts appear only inside the page",
   "watch.notifyBlocked": "Blocked by the browser. Allow notifications for this site to turn them on.",
+  "details.filterOperator": "Show this operator in view",
   "trace.export": "Export trace",
   "trace.exportAria": "Export recorded trace",
 } as const;
@@ -202,6 +203,7 @@ const fr: Record<TranslationKey, string> = {
   "watch.notifyOn": "Activées : alertes pour les avions en vue tant que cette page est ouverte",
   "watch.notifyOff": "Désactivées : les alertes n’apparaissent que dans la page",
   "watch.notifyBlocked": "Bloquées par le navigateur. Autorisez les notifications pour ce site pour les activer.",
+  "details.filterOperator": "Voir cet opérateur à l’écran",
   "trace.export": "Exporter la trace",
   "trace.exportAria": "Exporter la trace enregistrée",
 };

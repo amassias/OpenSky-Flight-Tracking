@@ -41,6 +41,8 @@ interface FlightDetailsProps {
   /** Whether this airframe is on the visitor's watchlist. */
   watched?: boolean;
   onToggleWatch?: () => void;
+  /** Limits the map and the list to one operator. */
+  onFilterOperator?: (operator: string) => void;
   /** The visitor's position, when shared, for "distance from you". */
   observer?: [number, number] | null;
 }
@@ -167,7 +169,7 @@ function Section({ title, aside, open = false, children }: { title: string; asid
   );
 }
 
-export function FlightDetails({ flight: liveFlight, track, trackLoading, trackError, routeLoading = false, photo, photoLoading = false, photoError = false, airports, onRetryTrack, onClose, onBack, expanded = false, onToggleExpanded, backLabel = "Back to traffic", onShare, watched = false, onToggleWatch, observer = null }: FlightDetailsProps) {
+export function FlightDetails({ flight: liveFlight, track, trackLoading, trackError, routeLoading = false, photo, photoLoading = false, photoError = false, airports, onRetryTrack, onClose, onBack, expanded = false, onToggleExpanded, backLabel = "Back to traffic", onShare, watched = false, onToggleWatch, onFilterOperator, observer = null }: FlightDetailsProps) {
   useUnits();
   const flightNumber = flightNumberForCallsign(liveFlight.callsign);
   const aircraftPosition: [number, number] | null = liveFlight.latitude != null && liveFlight.longitude != null ? [liveFlight.latitude, liveFlight.longitude] : null;
@@ -380,7 +382,7 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
           {flight.aircraft_type && <div><span>Type code</span><strong className="mono">{flight.aircraft_type}</strong></div>}
           {flight.aircraft_description && <div className="aircraft-profile-wide"><span>Aircraft</span><strong>{flight.aircraft_description}</strong></div>}
           {aircraftManufacturer(flight.aircraft_description) && <div><span>Manufacturer</span><strong>{aircraftManufacturer(flight.aircraft_description)}</strong></div>}
-          {(flight.airline_name || flight.aircraft_owner) && <div className="aircraft-profile-wide"><span>{flight.airline_name ? "Operator" : "Registered owner"}</span><strong>{flight.airline_name || flight.aircraft_owner}</strong></div>}
+          {(flight.airline_name || flight.aircraft_owner) && <div className="aircraft-profile-wide"><span>{flight.airline_name ? "Operator" : "Registered owner"}</span><strong>{flight.airline_name || flight.aircraft_owner}</strong>{flight.airline_name && onFilterOperator && <button type="button" className="text-button" onClick={() => onFilterOperator(flight.airline_name!)}>{t("details.filterOperator")}</button>}</div>}
           {flight.aircraft_year && <div><span>Build year</span><strong className="mono">{flight.aircraft_year}</strong>{Number(flight.aircraft_year) >= 1900 && Number(flight.aircraft_year) <= new Date().getUTCFullYear() && <small>About {new Date().getUTCFullYear() - Number(flight.aircraft_year)} years old</small>}</div>}
           {aircraftIconKind(flight) !== "unknown" && <div><span>Category</span><strong>{({ helicopter: "Helicopter", glider: "Glider", balloon: "Balloon / airship", small: "Light aircraft", turboprop: "Turboprop", regional: "Regional jet", airliner: "Narrow-body jet", heavy: "Wide-body / heavy", unknown: "" })[aircraftIconKind(flight)]}</strong></div>}
         </div>
