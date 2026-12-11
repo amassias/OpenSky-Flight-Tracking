@@ -11,3 +11,4 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps firefox
       - run: node scripts/probe-firefox-webgl.mjs
+      - run: sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 mesa-utils >/dev/null && HEADFUL=1 xvfb-run -a node scripts/probe-firefox-webgl.mjs

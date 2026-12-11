@@ -9,7 +9,7 @@ const sets = {
   "force+sw+nocaveat": { "webgl.force-enabled": true, "gfx.webrender.software": true, "webgl.disable-fail-if-major-performance-caveat": true, "layers.acceleration.disabled": true },
 };
 for (const [name, prefs] of Object.entries(sets)) {
-  const browser = await firefox.launch({ firefoxUserPrefs: prefs });
+  const browser = await firefox.launch({ headless: process.env.HEADFUL !== "1", firefoxUserPrefs: prefs });
   const page = await browser.newPage();
   await page.goto("about:blank");
   const result = await page.evaluate(() => {
