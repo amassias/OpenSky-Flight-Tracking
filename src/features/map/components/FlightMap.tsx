@@ -7,6 +7,7 @@ import { AircraftGlLayer } from "./AircraftGlLayer";
 import { MapCanvas } from "./MapCanvas";
 import { RadarLayer } from "./RadarLayer";
 import { ReplayMarker } from "./ReplayMarker";
+import { FrameListener } from "./FrameListener";
 import { useT } from "../../../shared/i18n";
 import { useMapHandle, type MapHandle } from "../mapHandle";
 import { focusLabels, labelLevelForZoom, placeLabels, type FocusReason, type LabelLevel } from "../mapLabels";
@@ -1295,6 +1296,7 @@ export function FlightMap({
         onUnavailable={handleMapUnavailable} onReady={setHandle}
         onContextLost={() => setContextLost(true)} onContextRestored={() => setContextLost(false)}>
         <RadarLayer />
+        <FrameListener />
         <ReplayMarker path={track?.track.path} />
         <BoundsReporter onBounds={handleVisible} />
         <MapViewClasses labelsEnabled={labelsEnabled} />

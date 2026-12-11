@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { onFrameRequest } from "../../map/mapCommands";
 import { WatchList } from "./WatchList";
 import type { LiveAircraft } from "../../../shared/types";
 
@@ -26,5 +27,19 @@ describe("WatchList", () => {
     render(<WatchList entries={[{ icao24: "aaaaaa", label: "N1" }]} live={[]} onOpen={vi.fn()} onRemove={onRemove} />);
     await userEvent.click(screen.getByRole("button", { name: "Stop watching N1" }));
     expect(onRemove).toHaveBeenCalledOnce();
+  });
+
+  it("frames only the watched aircraft that are in view, and only when there are several", async () => {
+    const listener = vi.fn();
+    const off = onFrameRequest(listener);
+    const entries = [{ icao24: "aaa111", label: "AFR1" }, { icao24: "bbb222", label: "EZY2" }, { icao24: "ccc333", label: "BAW3" }];
+    const live = [{ icao24: "aaa111", latitude: 48, longitude: 2 }, { icao24: "bbb222", latitude: 50, longitude: 4 }] as LiveAircraft[];
+    const { unmount } = render(<WatchList entries={entries} live={live} onOpen={vi.fn()} onRemove={vi.fn()} />);
+    await userEvent.click(screen.getByRole("button", { name: "Frame watched aircraft in view" }));
+    expect(listener).toHaveBeenCalledWith({ points: [[48, 2], [50, 4]] });
+    unmount();
+    render(<WatchList entries={entries} live={live.slice(0, 1)} onOpen={vi.fn()} onRemove={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "Frame watched aircraft in view" })).toBeNull();
+    off();
   });
 });

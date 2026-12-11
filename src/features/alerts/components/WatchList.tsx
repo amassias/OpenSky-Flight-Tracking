@@ -2,6 +2,7 @@ import { watchStatuses, type WatchEntry } from "../watchlist";
 import { formatAltitude } from "../../../shared/utils";
 import type { LiveAircraft } from "../../../shared/types";
 import { X } from "../../../shared/components/icons";
+import { requestFrame } from "../../map/mapCommands";
 import { useT } from "../../../shared/i18n";
 
 interface WatchListProps {
@@ -27,6 +28,11 @@ export function WatchList({ entries, live, onOpen, onRemove, notify }: WatchList
           <i aria-hidden="true" />
         </label>
       </div>}
+      {statuses.filter(({ live: aircraft }) => aircraft?.latitude != null && aircraft?.longitude != null).length > 1 && (
+        <button type="button" className="text-button watch-frame" onClick={() => requestFrame({
+          points: statuses.flatMap(({ live: aircraft }) => aircraft && aircraft.latitude != null && aircraft.longitude != null ? [[aircraft.latitude, aircraft.longitude] as [number, number]] : []),
+        })}>{t("watch.frame")}</button>
+      )}
       {statuses.map(({ entry, live: aircraft }) => (
         <div className="watch-row" key={entry.icao24}>
           <button type="button" className="watch-open" onClick={() => onOpen(entry, aircraft)}>

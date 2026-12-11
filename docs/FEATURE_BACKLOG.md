@@ -72,7 +72,8 @@ Rédigé le 2026-12-11 à partir de `main` (commit `31d8cd5`), du README, de `PR
 | F12 | Fait. |
 | F13 | Partiel : filtre par opérateur depuis la fiche, pas de page compagnie ni type. |
 | F03 | Fait : lecture de la trace enregistrée (×1 à ×300), trous de plus de 5 minutes signalés. |
-| F09 à F11, F14 à F23 | Non commencés. F09, F10, F17 attendent une source de données et une licence validées. |
+| F15 | Partiel : un bouton cadre d'un coup tous les avions suivis visibles dans la vue. Pas de suivi caméra continu de plusieurs avions. |
+| F09 à F11, F14, F16 à F23 | Non commencés. F09, F10, F17 attendent une source de données et une licence validées. |
 
 ## Ordre proposé
 

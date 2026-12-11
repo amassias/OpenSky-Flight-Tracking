@@ -195,6 +195,7 @@ export const en = {
   "details.altitudeProfile": "Altitude profile",
   "details.updating": "Updating…",
   "details.signal": "Signal and navigation",
+  "watch.frame": "Frame watched aircraft in view",
   "trace.export": "Export trace",
   "trace.exportAria": "Export recorded trace",
 } as const;

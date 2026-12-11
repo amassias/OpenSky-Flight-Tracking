@@ -190,6 +190,7 @@ export const fr: Record<TranslationKey, string> = {
   "details.altitudeProfile": "Profil d’altitude",
   "details.updating": "Mise à jour…",
   "details.signal": "Signal et navigation",
+  "watch.frame": "Cadrer les avions suivis en vue",
   "trace.export": "Exporter la trace",
   "trace.exportAria": "Exporter la trace enregistrée",
 };
