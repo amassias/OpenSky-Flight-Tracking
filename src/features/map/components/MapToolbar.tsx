@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, Filter, Gauge } from "../../../shared/components/icons";
 import { ALTITUDE_FILTER_MAX_FT, NO_FILTERS, activeFilterCount, type MapFilters } from "../mapFilters";
+import { usePersistentState } from "../../../shared/hooks/usePersistentState";
+import { BUILT_IN_PRESETS, removePreset, sameFilters, savePreset, type FilterPreset } from "../mapFilterPresets";
 import { setUnits, useUnits, type UnitSystem } from "../../../shared/units";
 
 interface MapToolbarProps {
@@ -72,10 +74,28 @@ export function MapToolbar({ filters, onFiltersChange, labelsEnabled, onLabelsCh
   const maximum = filters.maxAltitudeFt ?? ALTITUDE_FILTER_MAX_FT;
   const count = activeFilterCount(filters);
   const update = (patch: Partial<MapFilters>) => onFiltersChange({ ...filters, ...patch });
+  const [savedPresets, setSavedPresets] = usePersistentState<FilterPreset[]>("skytrace-filter-presets", []);
+  const [presetName, setPresetName] = useState("");
+  const presets = [...BUILT_IN_PRESETS, ...savedPresets];
 
   return (
     <div className="map-toolbar" role="toolbar" aria-label="Map options">
       <Popover label="Filters" icon={<Filter size={14} aria-hidden="true" />} badge={count || undefined}>
+        <div className="popover-field filter-presets" role="group" aria-label="Filter presets">
+          <span>Presets</span>
+          <div className="preset-chips">
+            {presets.map((preset) => (
+              <span key={preset.id} className="preset-chip">
+                <button type="button" aria-pressed={sameFilters(filters, preset.filters)} onClick={() => onFiltersChange(sameFilters(filters, preset.filters) ? NO_FILTERS : preset.filters)}>{preset.name}</button>
+                {!preset.builtIn && <button type="button" className="preset-remove" aria-label={`Delete preset ${preset.name}`} onClick={() => setSavedPresets((current) => removePreset(current, preset.id))}>×</button>}
+              </span>
+            ))}
+          </div>
+          <form className="preset-save" onSubmit={(event) => { event.preventDefault(); setSavedPresets((current) => savePreset(current, presetName, filters)); setPresetName(""); }}>
+            <input type="text" aria-label="Preset name" placeholder="Name this filter" maxLength={24} value={presetName} onChange={(event) => setPresetName(event.target.value)} />
+            <button type="submit" className="text-button" disabled={!presetName.trim() || count === 0}>Save</button>
+          </form>
+        </div>
         <label className="popover-field">
           <span>Airline, type or registration</span>
           <input type="search" value={filters.query} placeholder="e.g. Air France, A320, F-HBQE" onChange={(event) => update({ query: event.target.value })} />

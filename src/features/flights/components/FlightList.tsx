@@ -3,10 +3,11 @@ import { listEmptyMessage } from "../../map/liveStatus";
 import { ArrowDownUp, Filter, Plane, Search, TrendDown, TrendUp, TriangleAlert } from "../../../shared/components/icons";
 import { usePersistentState } from "../../../shared/hooks/usePersistentState";
 import type { Flight } from "../../../shared/types";
-import { callsignsForFlightNumber, distanceKm, flightNumberForCallsign, emergencyInfo, flightId, formatAltitude, formatSpeed, formatTime, routeLabel, statusLabel, verticalTrend } from "../../../shared/utils";
+import { bearingDeg, compassPoint, callsignsForFlightNumber, distanceKm, flightNumberForCallsign, emergencyInfo, flightId, formatAltitude, formatSpeed, formatTime, routeLabel, statusLabel, verticalTrend } from "../../../shared/utils";
 import { useNowSeconds } from "../../map/aircraftMotion";
 import { positionAge, positionAgeLabel } from "../flightTelemetry";
-import { useUnits } from "../../../shared/units";
+import { distanceText, useUnits } from "../../../shared/units";
+import { viewStats } from "../viewStats";
 import { aircraftModel } from "../../../shared/aircraftIdentity";
 
 /** Cards rendered per step: a zoomed-out map can hold thousands of aircraft. */
@@ -39,10 +40,33 @@ interface FlightCardProps {
   onSelect: (flight: Flight) => void;
   onPreview?: (flight: Flight | null) => void;
   now?: number;
+  /** Where distance and direction are measured from; set only when the board is sorted by distance. */
+  from?: [number, number] | null;
 }
 
-const FlightCard = memo(function FlightCard({ flight, selected, onSelect, onPreview, now }: FlightCardProps) {
+function ViewSummary({ flights }: { flights: Flight[] }) {
   useUnits();
+  const stats = useMemo(() => viewStats(flights), [flights]);
+  const ranking = (items: Array<{ name: string; count: number }>) => items.map((item) => `${item.name} ${item.count}`).join(" · ");
+  return (
+    <details className="view-summary">
+      <summary>View summary · {stats.total} aircraft</summary>
+      <dl>
+        <div><dt>Airborne</dt><dd className="mono">{stats.airborne}</dd></div>
+        <div><dt>On ground</dt><dd className="mono">{stats.onGround}</dd></div>
+        <div><dt>Mean altitude</dt><dd className="mono">{stats.meanAltitude != null ? formatAltitude(stats.meanAltitude) : "—"}</dd></div>
+        {stats.airlines.length > 0 && <div><dt>Top operators</dt><dd>{ranking(stats.airlines)}</dd></div>}
+        {stats.types.length > 0 && <div><dt>Top types</dt><dd>{ranking(stats.types)}</dd></div>}
+      </dl>
+    </details>
+  );
+}
+
+const FlightCard = memo(function FlightCard({ flight, selected, onSelect, onPreview, now, from }: FlightCardProps) {
+  useUnits();
+  const where = from && flight.latitude != null && flight.longitude != null
+    ? `${distanceText(distanceKm(from, [flight.latitude, flight.longitude]))} ${compassPoint(bearingDeg(from, [flight.latitude, flight.longitude]))}`
+    : null;
   const age = now == null ? null : positionAge(flight, now);
   const freshness = age == null ? "unknown" : age > 60 ? "delayed" : "recent";
   const status = statusLabel(flight.status, flight.on_ground);
@@ -84,6 +108,7 @@ const FlightCard = memo(function FlightCard({ flight, selected, onSelect, onPrev
             ? <span className="flight-emergency"><TriangleAlert size={11} aria-hidden="true" /> {emergency.code} · {emergency.label}</span>
             : <span className={`flight-status-label status-text-${statusKey}`}>{status}</span>}
           {now != null && (age == null || age > 60) && <span className={`flight-position-age freshness-${freshness}`} title="Age of the last received coordinates; Airborne describes the last reported state">{positionAgeLabel(age)}</span>}
+          {where && <span className="flight-bearing mono" title="Distance and direction from the map centre">{where}</span>}
           {time != null && <span className="flight-time">{formatTime(time)} UTC</span>}
           <span className="flight-measures">
             <span className="flight-altitude">{formatAltitude(flight.baro_altitude ?? flight.geo_altitude)}</span>
@@ -251,6 +276,7 @@ export function FlightList({
         </div>
       )}
 
+      {live && flights.length > 0 && <ViewSummary flights={flights} />}
       <div className="flight-list" aria-busy={loading} onKeyDown={moveFocus}
         onPointerEnter={(event) => { if (event.pointerType === "mouse") freezeOrder(); }}
         onPointerLeave={(event) => { if (event.pointerType === "mouse") releaseOrder(); }}
@@ -302,6 +328,7 @@ export function FlightList({
             selected={selectedFlight ? flightId(selectedFlight) === flightId(flight) : false}
             onSelect={onSelect}
             onPreview={onPreview}
+            from={live && sort === "distance_asc" ? referencePoint : null}
           />
         ))}
         {hasMore && (

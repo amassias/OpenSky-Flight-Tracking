@@ -54,6 +54,14 @@ describe("FlightList live board", () => {
     expect(screen.getByRole("combobox", { name: /sort order/i })).toHaveValue("distance_asc");
   });
 
+  it("shows distance and direction on a distance-sorted board and a collapsed view summary", async () => {
+    window.localStorage.clear();
+    renderBoard();
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: /sort order/i }), "distance_asc");
+    expect(screen.getAllByTitle("Distance and direction from the map centre").length).toBe(3);
+    expect(screen.getByText("View summary · 3 aircraft")).toBeInTheDocument();
+  });
+
   it("keeps the pressed order while the camera moves, then re-sorts on release (issue #31)", async () => {
     window.localStorage.clear();
     const props = { flights: live.filter((f) => f.icao24 !== "sos001"), selectedFlight: null, loading: false, hasSearched: true, onSelect: vi.fn(), onRetry: vi.fn() };

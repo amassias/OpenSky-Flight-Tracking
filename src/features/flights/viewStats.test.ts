@@ -1,0 +1,25 @@
+import { describe, expect, it } from "vitest";
+import type { Flight } from "../../shared/types";
+import { viewStats } from "./viewStats";
+
+const f = (patch: Partial<Flight>) => ({ icao24: "x", ...patch }) as Flight;
+
+describe("viewStats", () => {
+  it("counts states, averages airborne altitude and ranks known operators and types", () => {
+    const stats = viewStats([
+      f({ on_ground: false, baro_altitude: 10000, airline_name: "Air France", aircraft_type: "A320" }),
+      f({ on_ground: false, baro_altitude: 12000, airline_name: "Air France", aircraft_type: "A320" }),
+      f({ on_ground: false, geo_altitude: 5000, airline_name: "easyJet", aircraft_type: "A319" }),
+      f({ on_ground: true, baro_altitude: 0 }),
+      f({ on_ground: null }),
+    ]);
+    expect(stats).toMatchObject({ total: 5, airborne: 3, onGround: 1 });
+    expect(stats.meanAltitude).toBeCloseTo(9000);
+    expect(stats.airlines[0]).toEqual({ name: "Air France", count: 2 });
+    expect(stats.types.map((type) => type.name)).toEqual(["A320", "A319"]);
+  });
+
+  it("returns an empty summary without inventing an altitude", () => {
+    expect(viewStats([])).toEqual({ total: 0, airborne: 0, onGround: 0, meanAltitude: null, airlines: [], types: [] });
+  });
+});
