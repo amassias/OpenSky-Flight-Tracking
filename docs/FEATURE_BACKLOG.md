@@ -73,7 +73,10 @@ Rédigé le 2026-12-11 à partir de `main` (commit `31d8cd5`), du README, de `PR
 | F13 | Partiel : filtre par opérateur depuis la fiche, pas de page compagnie ni type. |
 | F03 | Fait : lecture de la trace enregistrée (×1 à ×300), trous de plus de 5 minutes signalés. |
 | F15 | Partiel : un bouton cadre d'un coup tous les avions suivis visibles dans la vue. Pas de suivi caméra continu de plusieurs avions. |
-| F09 à F11, F14, F16 à F23 | Non commencés. F09, F10, F17 attendent une source de données et une licence validées. |
+| F17 | Sources validées : drapeau militaire `dbFlags` bit 1 confirmé sur adsb.lol et adsb.fi, à faire passer par le backend. Voir `docs/audits/2026-12-11-feature-sources.md`. |
+| F10 | Sources validées : NASA GIBS (daté, dernière image du 2026-11-02) et relief AWS ; OpenTopoMap et Esri écartés. |
+| F09 | Bloqué : licence OpenAIP non confirmée (probablement non commerciale), FAA limité aux États-Unis. |
+| F11, F14, F16, F18 à F23 | Non commencés. |
 
 ## Ordre proposé
 
