@@ -5,6 +5,7 @@ import { AircraftHoverStore } from "../aircraftHover";
 import { mapColors } from "../mapColors";
 import { AircraftGlLayer } from "./AircraftGlLayer";
 import { MapCanvas } from "./MapCanvas";
+import { RadarLayer } from "./RadarLayer";
 import { useT } from "../../../shared/i18n";
 import { useMapHandle, type MapHandle } from "../mapHandle";
 import { focusLabels, labelLevelForZoom, placeLabels, type FocusReason, type LabelLevel } from "../mapLabels";
@@ -1292,6 +1293,7 @@ export function FlightMap({
         initialView={restartView ?? (initialView ? { center: [initialView.latitude, initialView.longitude], zoom: initialView.zoom } : undefined)}
         onUnavailable={handleMapUnavailable} onReady={setHandle}
         onContextLost={() => setContextLost(true)} onContextRestored={() => setContextLost(false)}>
+        <RadarLayer />
         <BoundsReporter onBounds={handleVisible} />
         <MapViewClasses labelsEnabled={labelsEnabled} />
         <MapController

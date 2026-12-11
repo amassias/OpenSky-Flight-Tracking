@@ -3,6 +3,7 @@ import { ChevronDown, Filter, Gauge } from "../../../shared/components/icons";
 import { ALTITUDE_FILTER_MAX_FT, NO_FILTERS, activeFilterCount, type MapFilters } from "../mapFilters";
 import { usePersistentState } from "../../../shared/hooks/usePersistentState";
 import { BUILT_IN_PRESETS, removePreset, sameFilters, savePreset, type FilterPreset } from "../mapFilterPresets";
+import { setRadarEnabled, useRadar } from "../radar";
 import { getLanguage, setLanguage, useT, type Language } from "../../../shared/i18n";
 import { setUnits, useUnits, type UnitSystem } from "../../../shared/units";
 
@@ -74,6 +75,7 @@ function altitudeLabel(feet: number | null, fallback: string, units: UnitSystem)
 export function MapToolbar({ filters, onFiltersChange, labelsEnabled, onLabelsChange, trailsEnabled = false, onTrailsChange, airportsEnabled, onAirportsChange, favoritesOnly, favoriteCount, onFavoritesOnlyChange }: MapToolbarProps) {
   const units = useUnits();
   const t = useT();
+  const radar = useRadar();
   const minimum = filters.minAltitudeFt ?? 0;
   const maximum = filters.maxAltitudeFt ?? ALTITUDE_FILTER_MAX_FT;
   const count = activeFilterCount(filters);
@@ -136,6 +138,7 @@ export function MapToolbar({ filters, onFiltersChange, labelsEnabled, onLabelsCh
             ))}
           </div>
         </div>
+        <Switch label={t("toolbar.radar")} hint={radar.enabled ? (radar.frameTime ? t("toolbar.radarFrame", { time: new Date(radar.frameTime * 1000).toISOString().slice(11, 16) }) : t("toolbar.radarNone")) : t("toolbar.radarHint")} checked={radar.enabled} onChange={setRadarEnabled} />
         <Switch label={t("toolbar.labels")} hint={t("toolbar.labelsHint")} checked={labelsEnabled} onChange={onLabelsChange} />
         {onTrailsChange && <Switch label={t("toolbar.trails")} hint={t("toolbar.trailsHint")} checked={trailsEnabled} onChange={onTrailsChange} />}
         <Switch label={t("toolbar.favOnly")} hint={favoriteCount ? t("toolbar.favSaved", { count: favoriteCount }) : t("toolbar.favNone")} checked={favoritesOnly} onChange={onFavoritesOnlyChange} />
