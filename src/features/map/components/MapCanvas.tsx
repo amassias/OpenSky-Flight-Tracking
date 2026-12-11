@@ -16,6 +16,10 @@ interface MapCanvasProps {
   /** WebGL or the library could not start: the map cannot be drawn. */
   onUnavailable: () => void;
   onReady?: (handle: MapHandle | null) => void;
+  /** The browser took the WebGL context away mid-session; the map may come back by itself. */
+  onContextLost?: () => void;
+  /** The browser gave the WebGL context back. */
+  onContextRestored?: () => void;
   children?: ReactNode;
 }
 
@@ -24,17 +28,18 @@ interface MapCanvasProps {
  * after the first paint, and its layers, markers and controls mount as children
  * once the style is ready.
  */
-export function MapCanvas({ theme, initialView, onUnavailable, onReady, children }: MapCanvasProps) {
+export function MapCanvas({ theme, initialView, onUnavailable, onReady, onContextLost, onContextRestored, children }: MapCanvasProps) {
   const container = useRef<HTMLDivElement>(null);
   const [handle, setHandle] = useState<MapHandle | null>(null);
-  const latest = useRef({ theme, initialView, onUnavailable, onReady });
-  latest.current = { theme, initialView, onUnavailable, onReady };
+  const latest = useRef({ theme, initialView, onUnavailable, onReady, onContextLost, onContextRestored });
+  latest.current = { theme, initialView, onUnavailable, onReady, onContextLost, onContextRestored };
 
   useEffect(() => {
     const host = container.current;
     if (!host) return;
     let cancelled = false;
     let created: GlMap | null = null;
+    let releaseContextListeners: (() => void) | null = null;
     if (!webglAvailable()) { latest.current.onUnavailable(); return; }
 
     loadMapLibre().then((gl) => {
@@ -66,6 +71,16 @@ export function MapCanvas({ theme, initialView, onUnavailable, onReady, children
       map.touchZoomRotate.disableRotation();
       map.addControl(new gl.AttributionControl({ compact: false }), "bottom-right");
       map.getCanvas().dataset.aircraftRenderer = "maplibre-gl";
+      // preventDefault on "lost" is what lets the browser restore the context later.
+      const canvas = map.getCanvas();
+      const handleLost = (event: Event) => { event.preventDefault(); latest.current.onContextLost?.(); };
+      const handleRestored = () => { map.triggerRepaint(); latest.current.onContextRestored?.(); };
+      canvas.addEventListener("webglcontextlost", handleLost);
+      canvas.addEventListener("webglcontextrestored", handleRestored);
+      releaseContextListeners = () => {
+        canvas.removeEventListener("webglcontextlost", handleLost);
+        canvas.removeEventListener("webglcontextrestored", handleRestored);
+      };
       map.on("error", (event) => { if (/webgl/i.test(String(event.error?.message))) latest.current.onUnavailable(); });
       map.once("load", () => {
         if (cancelled) return;
@@ -81,6 +96,8 @@ export function MapCanvas({ theme, initialView, onUnavailable, onReady, children
       cancelled = true;
       setHandle(null);
       latest.current.onReady?.(null);
+      releaseContextListeners?.();
+      releaseContextListeners = null;
       created?.remove();
       created = null;
     };

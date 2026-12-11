@@ -111,9 +111,16 @@ export function FlightList({
   onSelect,
   onPreview,
   onRetry,
-  referencePoint = null,
+  referencePoint: liveReferencePoint = null,
   emptyMessage,
 }: FlightListProps) {
+  // Following an aircraft moves the camera continuously. While a pointer or the keyboard is on
+  // the list, keep the distance order it was pressed with: a row that slides away between
+  // press and release would otherwise hand the click to another aircraft (issue #31).
+  const [frozenReference, setFrozenReference] = useState<{ point: [number, number] | null } | null>(null);
+  const referencePoint = frozenReference ? frozenReference.point : liveReferencePoint;
+  const freezeOrder = () => setFrozenReference((current) => current ?? { point: liveReferencePoint });
+  const releaseOrder = () => setFrozenReference(null);
   const [query, setQuery] = useState("");
   const live = variant === "live";
   const now = useNowSeconds(live);
@@ -244,7 +251,14 @@ export function FlightList({
         </div>
       )}
 
-      <div className="flight-list" aria-busy={loading} onKeyDown={moveFocus}>
+      <div className="flight-list" aria-busy={loading} onKeyDown={moveFocus}
+        onPointerEnter={(event) => { if (event.pointerType === "mouse") freezeOrder(); }}
+        onPointerLeave={(event) => { if (event.pointerType === "mouse") releaseOrder(); }}
+        onPointerDown={freezeOrder}
+        onPointerUp={(event) => { if (event.pointerType !== "mouse") window.setTimeout(releaseOrder, 400); }}
+        onPointerCancel={releaseOrder}
+        onFocus={freezeOrder}
+        onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) releaseOrder(); }}>
         {loading && flights.length === 0 && <div className="movement-loading" role="status">
           <span className="movement-loading-radar" aria-hidden="true"><span /></span>
           <div><strong>Loading airport movements</strong><span>Checking recorded flights and the latest available traffic…</span></div>

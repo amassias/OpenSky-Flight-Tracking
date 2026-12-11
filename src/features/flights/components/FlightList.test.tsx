@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { FlightList } from "./FlightList";
@@ -52,6 +52,23 @@ describe("FlightList live board", () => {
     unmount();
     renderBoard();
     expect(screen.getByRole("combobox", { name: /sort order/i })).toHaveValue("distance_asc");
+  });
+
+  it("keeps the pressed order while the camera moves, then re-sorts on release (issue #31)", async () => {
+    window.localStorage.clear();
+    const props = { flights: live.filter((f) => f.icao24 !== "sos001"), selectedFlight: null, loading: false, hasSearched: true, onSelect: vi.fn(), onRetry: vi.fn() };
+    const { rerender } = render(<FlightList {...props} referencePoint={[49.0097, 2.5479]} />);
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: /sort order/i }), "distance_asc");
+    const order = () => screen.getAllByRole("button", { pressed: false }).map((card) => card.textContent ?? "").map((text) => text.match(/FAR1|NEAR1/)?.[0]).filter(Boolean);
+    expect(order()).toEqual(["NEAR1", "FAR1"]);
+
+    const list = document.querySelector(".flight-list")!;
+    fireEvent.pointerDown(list, { pointerType: "touch" });
+    rerender(<FlightList {...props} referencePoint={[52, 2]} />);
+    expect(order()).toEqual(["NEAR1", "FAR1"]);
+
+    fireEvent.pointerCancel(list, { pointerType: "touch" });
+    expect(order()).toEqual(["FAR1", "NEAR1"]);
   });
 
   it("names the airframe and shows climb/descent when the operator is unknown", () => {

@@ -1140,6 +1140,19 @@ export function FlightMap({
     setMapUnavailable(true);
     onMapUnavailable?.();
   }, [onMapUnavailable]);
+  // A context lost mid-session usually comes back; if it does not, the user can rebuild the map.
+  const [contextLost, setContextLost] = useState(false);
+  const [mapEpoch, setMapEpoch] = useState(0);
+  const [restartView, setRestartView] = useState<{ center: [number, number]; zoom: number } | null>(null);
+  const restartMap = useCallback(() => {
+    const current = handle?.map;
+    if (current) {
+      const center = current.getCenter();
+      setRestartView({ center: [center.lat, center.lng], zoom: fromGlZoom(current.getZoom()) });
+    }
+    setContextLost(false);
+    setMapEpoch((value) => value + 1);
+  }, [handle]);
   const [locateRequest, setLocateRequest] = useState(0);
   const [fitRequest, setFitRequest] = useState(0);
   // Follow keeps the selected aircraft centred as it moves, like FR24's
@@ -1273,8 +1286,10 @@ export function FlightMap({
 
   return (
     <section className="map-surface" aria-label="Live flight map" inert={readingDetails && isMobile}>
-      <MapCanvas theme={theme} initialView={initialView ? { center: [initialView.latitude, initialView.longitude], zoom: initialView.zoom } : undefined}
-        onUnavailable={handleMapUnavailable} onReady={setHandle}>
+      <MapCanvas key={mapEpoch} theme={theme}
+        initialView={restartView ?? (initialView ? { center: [initialView.latitude, initialView.longitude], zoom: initialView.zoom } : undefined)}
+        onUnavailable={handleMapUnavailable} onReady={setHandle}
+        onContextLost={() => setContextLost(true)} onContextRestored={() => setContextLost(false)}>
         <BoundsReporter onBounds={handleVisible} />
         <MapViewClasses labelsEnabled={labelsEnabled} />
         <MapController
@@ -1296,6 +1311,11 @@ export function FlightMap({
           labelsEnabled={labelsEnabled} dense={denseTraffic} theme={theme} onSelect={selectFlightAndCloseHover} hoverStore={hoverStore} />
         {userLocation && <UserLocationMarker location={userLocation} theme={theme} />}
       </MapCanvas>
+      {contextLost && !mapUnavailable && <div className="map-unavailable" role="alert">
+        <strong>The map lost its graphics context</strong>
+        <span>It usually comes back on its own. Your selection and view are kept. If the map stays blank, rebuild it.</span>
+        <div><button type="button" className="text-button" onClick={restartMap}>Rebuild map</button></div>
+      </div>}
       {mapUnavailable && <div className="map-unavailable" role="alert">
         <strong>The map could not start</strong>
         <span>This browser could not create a WebGL context. You can still search for a flight or open an airport board.</span>
