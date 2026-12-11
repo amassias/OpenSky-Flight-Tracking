@@ -1,0 +1,72 @@
+# Backlog fonctionnalités SkyTrace
+
+Rédigé le 2026-12-11 à partir de `main` (commit `31d8cd5`), du README, de `PRODUCT.md`, de l'audit comparatif du 2026-10-14 et des issues ouvertes. Ce fichier ne remplace pas les [issues GitHub](https://github.com/amassias/OpenSky-Flight-Tracking/issues), qui restent le suivi officiel : chaque item retenu doit y devenir une issue.
+
+**Lecture des colonnes.** Valeur : intérêt pour un passionné ou un voyageur curieux. Effort : S (≤ 1 jour), M (2 à 4 jours), L (> 1 semaine). Données : « à valider » veut dire que la source gratuite, sa licence et ses limites n'ont pas encore été vérifiées. Le principe produit reste : chaque donnée doit dire si elle est live, enregistrée, estimée ou absente.
+
+## Déjà ouvert (dette et fiabilité)
+
+À traiter avant d'empiler des fonctionnalités, car ils touchent la fiabilité de la carte.
+
+| Issue | Sujet |
+| --- | --- |
+| #27 | Superviser la publication de l'instantané mondial |
+| #30 | Récupérer la carte après une perte du contexte WebGL |
+| #31 | Stabiliser la sélection dans la liste pendant le suivi d'un vol |
+| #3 (B29) | Compléter le catalogue des compagnies (Volotea, City Airlines, non-IATA) |
+| #4 (B41) | Captures de régression visuelle avec vraies tuiles |
+| #5 (B51) | Rafraîchir `aircraft-history` et `faa-registry` automatiquement |
+| #6 (B65) | LCP de la carte (choix de la source de tuiles) |
+| #7 à #9 (B66 à B68) | Refonte de `server.py`, `api_client.py`, `App.tsx` |
+| #10 (B69) | Content-Security-Policy en mode bloquant |
+
+## P1 : prochaine vague
+
+| ID | Fonctionnalité | Valeur | Effort | Données | Critère d'acceptation |
+| --- | --- | --- | --- | --- | --- |
+| F01 | **Interface en français** (i18n FR/EN, choix mémorisé, langue du navigateur par défaut) | Haute | M | aucune | Tous les textes passent par un dictionnaire. Aucun texte en dur ne reste dans les composants. Les tests e2e tournent dans les deux langues. |
+| F02 | **Superposition météo sur la carte** (radar de précipitations, nuages) avec bouton et légende | Haute | M | à valider (tuiles radar gratuites) | Calque activable depuis Display, horodatage visible, désactivé par défaut, sans effet sur le LCP. |
+| F03 | **Replay d'un vol terminé** : relire la trace d'un vol récent avec curseur de temps et vitesse x1/x10/x60 | Haute | L | traces déjà utilisées (TheAirTraffic, ADSB.lol) | Lecture, pause, saut au point. La source et l'heure UTC du dernier point restent affichées. |
+| F04 | **Alertes sur la watchlist** : atterrissage, décollage, changement de squawk, vol qui entre dans la vue (notifications navigateur, sans compte) | Haute | M | live existant | L'utilisateur choisit les événements par avion. Aucune donnée n'est envoyée au serveur au-delà des requêtes live. |
+| F05 | **Mode « au-dessus de moi »** : liste triée par distance et direction, cap relatif (« au nord-est, 8 km, 3 200 m »), rafraîchie avec la position | Haute | S | géolocalisation déjà en place | Fonctionne hors permission en retombant sur le centre de la carte, avec libellé explicite. |
+| F06 | **Export de trace** (GPX, KML, CSV) d'un vol sélectionné | Moyenne | S | traces existantes | Le fichier contient la source, l'heure du dernier point et la mention des points estimés exclus. |
+| F07 | **Filtres enregistrables et par flotte** : préréglages nommés (« A380 », « hélicoptères », « sous 3 000 m »), filtre par compagnie depuis la fiche | Haute | S | catalogues existants | Un préréglage se partage par URL et se restaure au rechargement. |
+| F08 | **PWA installable** : manifeste, icônes, dernier instantané disponible hors ligne avec bandeau « données du <heure> » | Moyenne | M | aucune | Lighthouse PWA vert. Le mode hors ligne n'affiche jamais un avion comme live. |
+
+## P2 : ensuite
+
+| ID | Fonctionnalité | Valeur | Effort | Données |
+| --- | --- | --- | --- | --- |
+| F09 | **Espaces aériens et zones** (FIR, TMA, zones réglementées) en calque | Moyenne | L | à valider |
+| F10 | **Fonds de carte alternatifs** : satellite, relief, carte aéronautique | Moyenne | M | à valider (licences) |
+| F11 | **Carte de densité du trafic** (heatmap sur les dernières 24 h, par zone) | Moyenne | L | historique à construire |
+| F12 | **Statistiques de la vue** : compagnies et types dominants, altitude moyenne, nombre d'avions par catégorie | Moyenne | S | live existant |
+| F13 | **Fiche compagnie et fiche type** : flotte observée en ce moment, logo, lien vers les avions visibles | Moyenne | M | catalogues existants |
+| F14 | **Fiche aéroport enrichie** : retards historiques, piste en service observée, trafic par heure sur 24 h | Moyenne | M | OpenSky, METAR |
+| F15 | **Suivi de plusieurs avions à la fois** (cadrage automatique sur le groupe) | Moyenne | M | live existant |
+| F16 | **Image de partage** (carte OpenGraph d'un vol : route, altitude, photo avec crédit) | Moyenne | M | photos existantes |
+| F17 | **Repères de rareté** : avions militaires, gouvernementaux, cargos spéciaux, appareils peu fréquents, avec badge et filtre | Moyenne | M | à valider (listes publiques) |
+| F18 | **Historique des urgences** (7500, 7600, 7700) des dernières 24 h avec position et issue | Basse | M | à construire |
+
+## P3 : idées à instruire
+
+| ID | Idée | Frein principal |
+| --- | --- | --- |
+| F19 | Vue 3D inclinée avec relief et altitude réelle | Coût GPU sur mobile |
+| F20 | Widget intégrable (iframe ou composant) pour un aéroport ou une zone | Quotas des fournisseurs |
+| F21 | API publique documentée en lecture seule | Licences des sources, coût serveur |
+| F22 | Mode « sortie aéroport » : balisage de pistes et de taxiways pour le suivi au sol | Source de données de surface |
+| F23 | Comparaison de deux vols (profils d'altitude superposés) | Intérêt réel à confirmer |
+
+## Ordre proposé
+
+1. Fiabilité : #30, #31, #27.
+2. Gains rapides : F05, F06, F07, F12.
+3. Visibilité du produit : F01, F02, F04.
+4. Chantiers lourds : F03, puis F08.
+
+## Pour chaque item retenu
+
+- Vérifier la source de données, sa licence et ses limites avant d'écrire du code, comme dans les audits `docs/audits/`.
+- Écrire l'issue avec le critère d'acceptation ci-dessus et le plan de test (Vitest, pytest, Playwright).
+- Garder l'état de fraîcheur visible dans l'interface : live, enregistré, estimé ou indisponible.
