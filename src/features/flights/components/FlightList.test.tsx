@@ -56,8 +56,7 @@ describe("FlightList live board", () => {
 
   it("shows distance and direction on a distance-sorted board and a collapsed view summary", async () => {
     window.localStorage.clear();
-    renderBoard();
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: /sort order/i }), "distance_asc");
+    render(<FlightList flights={live} variant="live" selectedFlight={null} loading={false} hasSearched onSelect={vi.fn()} onRetry={vi.fn()} referencePoint={[49.0097, 2.5479]} />);
     expect(screen.getAllByTitle("Distance and direction from the map centre").length).toBe(3);
     expect(screen.getByText("View summary · 3 aircraft")).toBeInTheDocument();
   });
