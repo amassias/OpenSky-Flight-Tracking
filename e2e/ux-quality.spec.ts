@@ -22,15 +22,18 @@ test.beforeEach(async ({page}) => {
 
 test('explicitly selecting the home airport recentres after an off-map aircraft', async ({page}) => {
   const search=page.getByRole('combobox',{name:'Search flights and airports'});
+  const airportPin = page.getByRole('button', { name: 'CDG', exact: true });
+  await expect(airportPin).toBeInViewport();
   await search.fill('TST123');
   await page.getByRole('option',{name:/TST123/}).click();
   await expect(page.getByRole('heading',{name:'TST123'})).toBeVisible();
+  // Wait for the camera to reveal the aircraft in Texas before closing the drawer.
+  await expect(page.locator('.maplibregl-marker').filter({ hasText: 'TST123' })).toBeInViewport();
   await page.getByRole('button',{name:'Close flight details'}).click();
-  // The Paris pin leaves the rendered viewport while the camera is in Texas.
-  await expect(page.getByRole('button',{name:'CDG',exact:true})).not.toBeVisible();
+  await expect(airportPin).not.toBeInViewport();
   await search.fill('CDG');
   await page.getByRole('option',{name:/Paris Charles de Gaulle/}).click();
-  await expect(page.getByRole('button',{name:'CDG',exact:true})).toBeVisible();
+  await expect(airportPin).toBeInViewport();
   await expect(page.getByRole('heading',{name:/CDG Paris/})).toBeVisible();
 });
 
