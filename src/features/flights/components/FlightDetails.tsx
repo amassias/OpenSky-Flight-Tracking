@@ -16,6 +16,7 @@ import { AircraftCabin } from "./AircraftCabin";
 import { aircraftModel, aircraftManufacturer } from "../../../shared/aircraftIdentity";
 import { aircraftIconKind } from "../../../shared/utils";
 import { AltitudeChart } from "./AltitudeChart";
+import { hasExportableTrace, traceFileName, traceToCsv, traceToGpx, type TraceFormat } from "../traceExport";
 
 interface FlightDetailsProps {
   flight: Flight;
@@ -112,6 +113,16 @@ function RouteProgressBar({ progress, pending }: { progress: number | null; pend
 }
 
 /** The airframe hex as a button that puts it on the clipboard. */
+function downloadTrace(track: TrackResponse | undefined, name: string, format: TraceFormat) {
+  const body = format === "gpx" ? traceToGpx(track, name) : traceToCsv(track);
+  const url = URL.createObjectURL(new Blob([body], { type: format === "gpx" ? "application/gpx+xml" : "text/csv" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = traceFileName(name, format);
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 function CopyHex({ icao24 }: { icao24: string }) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -380,6 +391,12 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
       {(path.some(point => point[3] != null && Number.isFinite(point[3])) || Boolean(trackError)) && flight.data_source !== "scheduled" && <Section title="Altitude profile" aside={trackLoading ? "Updating…" : undefined} open>
         {path.some(point => point[3] != null && Number.isFinite(point[3])) ? <>
           <AltitudeChart points={path} />
+          {hasExportableTrace(track) && <div className="trace-export" role="group" aria-label="Export recorded trace">
+            <span>Export trace</span>
+            {(["gpx", "csv"] as const).map((format) => (
+              <button key={format} type="button" className="text-button" onClick={() => downloadTrace(track, flight.callsign?.trim() || flight.icao24, format)}>{format.toUpperCase()}</button>
+            ))}
+          </div>}
           {traceSource && <p className="conditions-note trace-provenance"><a href={traceSource.url} target="_blank" rel="noreferrer">{traceSource.name}</a></p>}
           {trackError && <div className="track-refresh-notice"><p>Updates delayed</p><button type="button" className="text-button" onClick={onRetryTrack}>Retry track</button></div>}
         </> : <div className="track-refresh-notice" role="status"><p className="track-error" title={trackError}>Track unavailable</p><button className="text-button" type="button" onClick={onRetryTrack}>Retry track</button></div>}

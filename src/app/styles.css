@@ -1160,3 +1160,6 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
 .flight-map.aircraft-gl-hover .maplibregl-canvas-container.maplibregl-interactive { cursor: pointer; }
 .map-unavailable { position: absolute; inset: 0; z-index: 3; display: grid; align-content: center; justify-items: center; gap: 6px; padding: 24px; color: var(--text); text-align: center; background: var(--bg); }
 .map-unavailable span { max-width: 44ch; color: var(--muted); }
+
+.trace-export { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; font-size: 0.75rem; color: var(--text-muted, inherit); }
+.trace-export .text-button { min-height: 2rem; padding-inline: 0.5rem; }
