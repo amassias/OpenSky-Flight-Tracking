@@ -5,6 +5,8 @@ import { RunwayIcon, WindArrow } from "../../../shared/components/customIcons";
 import { api, readableApiError } from "../../../shared/api";
 import { PHASE_LABEL, boardRowToFlight, localTime, mergeSchedule, minutesUntil, relativeAge, runwayLength, scheduleEntryToFlight, scheduledOnlyFlight, sunTimes, surfaceName, utcOffsetLabel, visibilityText, type ScheduleEntry, type ScheduleTone } from "../airportLive";
 import { WeatherGuide } from "./WeatherGuide";
+import { observedRunways } from "../airportTraffic";
+import { useT } from "../../../shared/i18n";
 import { useNow } from "../../../shared/hooks/useNow";
 import type { Airport, AirportConditionsResponse, BoardFlight, Flight, FlightMode, LiveAircraft } from "../../../shared/types";
 import { formatAltitude, formatSpeed } from "../../../shared/utils";
@@ -27,8 +29,9 @@ function delayHeadline(delay: NonNullable<AirportConditionsResponse["delays"]>[n
 }
 
 /** Local clock, sun times and the latest weather, runways and delays for one airport. */
-export function AirportConditions({ airport }: { airport: Airport }) {
+export function AirportConditions({ airport, liveAircraft = NO_AIRCRAFT }: { airport: Airport; liveAircraft?: readonly LiveAircraft[] }) {
   const units = useUnits();
+  const t = useT();
   const now = useNow(30_000);
   const conditions = useQuery({
     queryKey: ["airport-conditions", airport.icao],
@@ -42,6 +45,7 @@ export function AirportConditions({ airport }: { airport: Airport }) {
   const sun = airport.latitude != null && airport.longitude != null ? sunTimes(airport.latitude, airport.longitude, now) : null;
   const isDay = sun ? now >= sun.sunrise && now < sun.sunset : null;
   const favoured = new Set(data?.favoured_runways ?? []);
+  const observed = useMemo(() => data ? observedRunways(data.runways, liveAircraft, airport, data.airport.elevation_ft ?? 0) : [], [data, liveAircraft, airport]);
   const category = weather?.flight_category ?? null;
   const delays = data?.delays ?? null;
 
@@ -97,6 +101,13 @@ export function AirportConditions({ airport }: { airport: Airport }) {
             <div className="runway-favoured">
               <RunwayIcon size={13} aria-hidden="true" />
               <span>Wind favours <strong className="mono">{[...favoured].join(" · ")}</strong></span>
+            </div>
+          )}
+
+          {observed.length > 0 && (
+            <div className="runway-favoured runway-observed">
+              <RunwayIcon size={13} aria-hidden="true" />
+              <span>{t("airport.runwayObserved")} <strong className="mono">{observed.map((item) => `${item.ident} (${item.aircraft})`).join(" · ")}</strong></span>
             </div>
           )}
 

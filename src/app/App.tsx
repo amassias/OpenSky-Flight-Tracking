@@ -11,6 +11,7 @@ import { aircraftPhoto, api, readableApiError } from "../shared/api";
 import type { AirportView } from "../features/airports/components/AirportTab";
 import { FlightDetails } from "../features/flights/components/FlightDetails";
 import { FlightList } from "../features/flights/components/FlightList";
+import { HourlyTraffic } from "../features/airports/components/HourlyTraffic";
 import { GlobalAlerts } from "../features/alerts/components/GlobalAlerts";
 import { useWatchAlerts } from "../features/alerts/useWatchAlerts";
 import { translate } from "../shared/i18n";
@@ -876,6 +877,7 @@ export function App() {
                       <div><strong className="mono">{summaryValue(airportSummary?.live_airborne)}</strong><span>Airborne</span></div>
                       <div><strong className="mono">{summaryValue(airportSummary?.unique_airlines)}</strong><span>Airlines</span></div>
                     </div>
+                    {!showingLiveFallback && <HourlyTraffic flights={airportFlights} timeZone={request?.airport.timezone} mode={mode} />}
                     <FlightList
                       flights={airportFlights}
                       selectedFlight={selectedFlight}

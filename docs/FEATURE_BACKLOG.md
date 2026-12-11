@@ -77,7 +77,8 @@ Rédigé le 2026-12-11 à partir de `main` (commit `31d8cd5`), du README, de `PR
 | F10 | Livré : fond satellite quotidien NASA GIBS (VIIRS NOAA-20, date affichée, jamais présenté comme direct), ombrage du relief (tuiles AWS) et couche nuages infrarouges (Meteosat toutes les 15 min sur l'Europe et l'Afrique, composite mondial DWD jusqu'à 3 h ailleurs), tous désactivés par défaut. Manque : étiquettes de lieux sur le fond satellite. |
 | F09 | Bloqué : licence OpenAIP non confirmée (probablement non commerciale), FAA limité aux États-Unis. |
 | F11 | Partiel : calque « Traffic density » (carte de chaleur des avions en vue à l'instant, activable dans Display). Pas d'historique 24 h : il demande un stockage côté serveur qui n'existe pas. |
-| F14, F16, F18 à F23 | Non commencés. |
+| F14 | Partiel : histogramme des mouvements enregistrés par heure locale (historique) et piste observée d'après les avions en vue alignés. Pas de retards historiques (pas de stockage). La piste en service par le vent existait déjà. |
+| F16, F18 à F23 | Non commencés. |
 
 ## Ordre proposé
 

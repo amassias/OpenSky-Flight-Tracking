@@ -1191,3 +1191,13 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
 .replay-dot svg { width: 22px; height: 22px; }
 
 .popover-hint { display: block; margin-top: 4px; color: var(--muted, #8a93a0); font-size: 11px; }
+
+.hourly-traffic { margin: 0 12px 8px; padding: 8px 12px 6px; border: 1px solid var(--line); border-radius: var(--r-md); }
+.hourly-traffic figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; }
+.hourly-traffic figcaption small { color: var(--muted, #8a93a0); }
+.hourly-bars { display: grid; grid-template-columns: repeat(24, 1fr); align-items: end; gap: 2px; height: 44px; margin-top: 6px; }
+.hourly-bars span { background: var(--line-strong, #3a4350); border-radius: 2px 2px 0 0; min-height: 2px; }
+.hourly-bars span.is-peak { background: var(--accent, #4aa3ff); }
+.hourly-axis { display: flex; justify-content: space-between; margin-top: 2px; font-size: 10px; color: var(--muted, #8a93a0); }
+.hourly-note { display: block; margin-top: 4px; font-size: 10.5px; color: var(--muted, #8a93a0); }
+.runway-observed { margin-top: 2px; }

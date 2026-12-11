@@ -101,7 +101,7 @@ export function AirportTab({
           </header>
 
           <PanelBoundary label="current conditions" resetKey={selected.icao}>
-            <AirportConditions key={selected.icao} airport={selected} />
+            <AirportConditions key={selected.icao} airport={selected} liveAircraft={liveAircraft} />
           </PanelBoundary>
 
           <div className="board-controls">
