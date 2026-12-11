@@ -12,6 +12,8 @@ import type { AirportView } from "../features/airports/components/AirportTab";
 import { FlightDetails } from "../features/flights/components/FlightDetails";
 import { FlightList } from "../features/flights/components/FlightList";
 import { GlobalAlerts } from "../features/alerts/components/GlobalAlerts";
+import { useWatchAlerts } from "../features/alerts/useWatchAlerts";
+import { translate } from "../shared/i18n";
 import { WatchList } from "../features/alerts/components/WatchList";
 import { WATCHLIST_LIMIT, isWatched, toggleWatch, watchEntryFor, type WatchEntry } from "../features/alerts/watchlist";
 import { FlightMap } from "../features/map/components/FlightMap";
@@ -408,6 +410,21 @@ export function App() {
   }, [setLabelsEnabled, setTrailsEnabled, tourOpen]);
 
   const liveStates = useMemo(() => liveFallbackSnapshot?.data.states ?? [], [liveFallbackSnapshot]);
+  const [watchNotify, setWatchNotify] = usePersistentState<boolean>("skytrace-watch-notify", false);
+  const notificationsBlocked = typeof Notification !== "undefined" && Notification.permission === "denied";
+  const toggleWatchNotify = useCallback(async () => {
+    if (watchNotify) { setWatchNotify(false); return; }
+    if (typeof Notification === "undefined") return;
+    const permission = Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission;
+    setWatchNotify(permission === "granted");
+  }, [setWatchNotify, watchNotify]);
+  useWatchAlerts(watchlist, liveStates, useCallback((event) => {
+    const message = translate(`watch.${event.kind}`, { label: event.label, code: event.detail ?? "" });
+    setToast(message);
+    if (watchNotify && document.hidden && typeof Notification !== "undefined" && Notification.permission === "granted") {
+      new Notification("SkyTrace", { body: message, tag: `skytrace-${event.icao24}-${event.kind}` });
+    }
+  }, [setToast, watchNotify]));
   const filteredLive = useMemo(
     () => filterAircraft(liveStates, filters).map((flight) => ({ ...flight, data_source: "live-nearby" as const })),
     [filters, liveStates],
@@ -790,7 +807,8 @@ export function App() {
                 airportLabel={airportCode}
                 alerts={(
                   <>
-                    <WatchList entries={watchlist} live={liveStates} onOpen={openWatched} onRemove={entry => setWatchlist(current => current.filter(item => item.icao24 !== entry.icao24))} />
+                    <WatchList entries={watchlist} live={liveStates} onOpen={openWatched} onRemove={entry => setWatchlist(current => current.filter(item => item.icao24 !== entry.icao24))}
+                      notify={typeof Notification === "undefined" ? undefined : { enabled: watchNotify, blocked: notificationsBlocked, onToggle: toggleWatchNotify }} />
                     <GlobalAlerts onSelect={selectFlight} />
                   </>
                 )}
