@@ -79,6 +79,7 @@ test('the last snapshot is never erased when the backend becomes unreachable', a
   const status = page.locator('.map-status');
   await expect(status).toContainText('300 aircraft', { timeout: 10_000 });
   down = true;
+  await page.clock.setFixedTime(new Date(Date.now() + 90_000));
   await page.getByRole('button', { name: 'Zoom out' }).click();
   await expect(status).toContainText('snapshot from', { timeout: 10_000 });
   await expect(status).toContainText('SkyTrace cannot be reached');

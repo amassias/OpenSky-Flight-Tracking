@@ -84,6 +84,8 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
   // needs no network at all.
   const coverageRef = useRef<{ bounds: Bounds; until: number } | null>(null);
   const handledRefreshRef = useRef(0);
+  const globalCacheRef = useRef<{ response: LiveFlightsResponse; until: number } | null>(null);
+  const globalRequestRef = useRef<Promise<LiveFlightsResponse> | null>(null);
   const keptSnapshotRef = useRef<KeptSnapshot | null>(null);
   const lastAnswerRef = useRef<LastAnswer | null>(null);
   const degradationRef = useRef<{ cause: LiveCause | null; reducedCoverage: boolean }>({ cause: null, reducedCoverage: false });
@@ -95,6 +97,7 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
     // covered by the shared Global snapshot, one request for the whole world
     // (ADR 0008): no tiling, no per-cell cadence.
     const wideView = viewportTileCount(bounds) > 2;
+    if (wideView) coverageRef.current = null;
     const tiles = wideView ? [bounds] : splitBoundsIntoTiles(bounds);
     const totalViewportTiles = tiles.length;
     const forcedRefresh = handledRefreshRef.current !== liveRefresh;
@@ -119,8 +122,8 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
     // and replaces stale rows as soon as the provider answers.
     for (const aircraft of cachedViewport?.states ?? []) {
       if (!isAircraftInBounds(aircraft, bounds)) continue;
-      retained.set(aircraft.icao24, aircraft);
-      aircraftCacheRef.current.set(aircraft.icao24, aircraft);
+      const latest = newestFix(aircraftCacheRef.current.get(aircraft.icao24), aircraft);
+      aircraftCacheRef.current.set(aircraft.icao24, latest);
       if (!aircraftCacheSeenAtRef.current.has(aircraft.icao24)) {
         aircraftCacheSeenAtRef.current.set(aircraft.icao24, cachedViewport?.cachedAt ?? now);
       }
@@ -139,7 +142,7 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
     // area that was loaded moments ago just shows what is already known.
     const visible = visibleBoundsRef.current;
     const coverage = coverageRef.current;
-    if (!forcedRefresh && !degradationRef.current.cause && visible && coverage && Date.now() < coverage.until
+    if (!wideView && !forcedRefresh && !degradationRef.current.cause && visible && coverage && Date.now() < coverage.until
       && visible.lamin >= coverage.bounds.lamin && visible.lamax <= coverage.bounds.lamax
       && visible.lomin >= coverage.bounds.lomin && visible.lomax <= coverage.bounds.lomax) {
       const covered: LiveFlightsResponse = {
@@ -173,6 +176,7 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
     // Carried over until this round says otherwise, so the status does not flicker.
     let cause: LiveCause | null = degradationRef.current.cause;
     let reducedCoverage = wideView && degradationRef.current.reducedCoverage;
+    let globalRefreshAt: number | undefined;
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
 
     const snapshot = (): LiveFlightsResponse => ({
@@ -240,7 +244,16 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
         let covered: Bounds[] = [tile];
         if (wideView) {
           try {
-            response = await api.globalSnapshot(controller.signal);
+            const cached = globalCacheRef.current;
+            if (!forcedRefresh && cached && Date.now() < cached.until) {
+              response = cached.response;
+              globalRefreshAt = cached.until;
+            } else {
+              globalCacheRef.current = null;
+              // The world request belongs to the map, so a pan can join it.
+              globalRequestRef.current ??= api.globalSnapshot().finally(() => { globalRequestRef.current = null; });
+              response = await globalRequestRef.current;
+            }
             if (controller.signal.aborted) return;
             // A degraded answer is the last snapshot, labelled with its real age.
             cause = response.degraded ? causeFromReason(response.degraded_reason) : null;
@@ -251,10 +264,18 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
             if (keptTime != null && (response.time == null || response.time < keptTime)) {
               throw new ApiError("Global snapshot is older than the last observation", 503);
             }
-            keptSnapshotRef.current = {
-              states: response.states.slice(),
-              observation: { time: response.time, receivedAt: Date.now() },
-            };
+            if (globalRefreshAt == null && !response.degraded && !isDelayed(response)) {
+              const interval = Math.max(minRefreshSeconds, response.refresh_after_seconds ?? minRefreshSeconds);
+              const freshUntil = response.time == null ? Infinity : (response.time + DELAYED_SNAPSHOT_SECONDS) * 1_000;
+              globalRefreshAt = Math.min(Date.now() + interval * 1_000, freshUntil);
+              globalCacheRef.current = { response, until: globalRefreshAt };
+            }
+            if (response !== cached?.response) {
+              keptSnapshotRef.current = {
+                states: response.states,
+                observation: { time: response.time, receivedAt: Date.now() },
+              };
+            }
             // A successful download may contain an old published snapshot.
             // Keep it as context, but fetch recent positions around the centre.
             if (isDelayed(response)) {
@@ -293,8 +314,10 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
         if (!(wideView && keptSnapshotRef.current)) {
           lastAnswerRef.current = { time: response.time, receivedAt: Date.now() };
         }
-        rememberAircraft(response.states);
-        for (const aircraft of response.states) {
+        // Keep the decoded world response immutable when combining local fixes.
+        const states = wideView ? response.states.slice() : response.states;
+        rememberAircraft(states);
+        for (const aircraft of states) {
           retained.set(aircraft.icao24, aircraft);
           freshAircraft.add(aircraft.icao24);
         }
@@ -344,7 +367,7 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
       saveViewportCache();
       if (!wideView && failedTiles === 0 && degradedTiles === 0) cause = null;
       degradationRef.current = { cause, reducedCoverage };
-      if (failedTiles === 0 && loadedTiles > 0 && !cause) {
+      if (!wideView && failedTiles === 0 && loadedTiles > 0 && !cause) {
         coverageRef.current = { bounds, until: Date.now() + Math.max(minRefreshSeconds, refreshAfterSeconds) * 1_000 };
       }
       const data = retained.size ? snapshot() : null;
@@ -362,7 +385,8 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
       // refresh interval with a blank or stale map.
       const retrySoon = failedTiles > 0 || retained.size === 0;
       // While degraded, retry gently: the server already holds the last snapshot.
-      refreshTimer = setTimeout(requestLiveRefresh, retrySoon ? (cause ? 30_000 : 5_000) : Math.max(cause ? 30 : minRefreshSeconds, refreshAfterSeconds) * 1_000);
+      const wait = retrySoon ? (cause ? 30_000 : 5_000) : Math.max(cause ? 30 : minRefreshSeconds, refreshAfterSeconds) * 1_000;
+      refreshTimer = setTimeout(requestLiveRefresh, globalRefreshAt == null ? wait : Math.min(wait, Math.max(1_000, globalRefreshAt - Date.now())));
     });
 
     return () => {

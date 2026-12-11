@@ -74,8 +74,8 @@ test('zoomed out, only emergencies keep a label', async ({ page }) => {
 
 test('the selected aircraft label is never hidden by another label', async ({ page }) => {
   await openDense(page, '48,5,9');
-  const box = (await page.locator('.flight-map').boundingBox())!;
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  // The aircraft moves east between fixes. Select its marker wherever it is now.
+  await page.locator('.aircraft-marker[data-icao24="c00003"]').click();
   await expect(page.locator('.aircraft-marker.active')).toHaveCount(1, { timeout: 10_000 });
   const selected = page.locator('.aircraft-marker-selected .aircraft-label');
   await expect(selected).toBeVisible();

@@ -79,11 +79,13 @@ describe("newestFix", () => {
     expect(newestFix(local, snapshot)).toBe(local);
   });
 
-  it("takes the incoming fix when it is newer, equal, or either age is unknown", () => {
+  it("takes the incoming fix when it is newer or equal, and prefers a dated fix over an undated fix", () => {
     const known = fix(1_000, "live-nearby");
     expect(newestFix(known, fix(1_010, "opensky"))).toMatchObject({ time_position: 1_010, data_source: "opensky" });
     expect(newestFix(known, fix(1_000, "opensky"))).toMatchObject({ data_source: "opensky" });
-    expect(newestFix(known, fix(null, "opensky"))).toMatchObject({ time_position: null });
+    expect(newestFix(known, fix(null, "opensky"))).toBe(known);
+    expect(newestFix(known, fix(Number.NaN, "opensky"))).toBe(known);
+    expect(newestFix(fix(null, "opensky"), known)).toBe(known);
     expect(newestFix(undefined, known)).toBe(known);
   });
 });

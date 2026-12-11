@@ -35,6 +35,18 @@ test('a wide view shows every aircraft of the snapshot that is in view', async (
   expect(calls).not.toContain('/api/live-flights');
 });
 
+test('a different wide viewport reuses the same decoded world snapshot', async ({ page }) => {
+  const calls: string[] = [];
+  await mockApi(page, calls);
+  await page.goto('/?at=48,5,5');
+  await expect(page.locator('.map-status')).toContainText('2000 aircraft');
+  await page.evaluate(() => (window as unknown as { __skytraceMap: {
+    jumpTo(options: { center: [number, number] }): void;
+  } }).__skytraceMap.jumpTo({ center: [151, -29] }));
+  await expect(page.locator('.map-status')).toContainText('400 aircraft');
+  expect(calls.filter(path => path === '/api/global-snapshot')).toHaveLength(1);
+});
+
 test('the snapshot is not fetched at close zoom', async ({ page }) => {
   const calls: string[] = [];
   await mockApi(page, calls);
