@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setLanguage } from "../../shared/i18n";
 import { TrafficPanel } from "./TrafficPanel";
@@ -10,11 +10,11 @@ function renderPanel() {
 }
 
 describe("TrafficPanel language", () => {
-  it("shows English tabs by default and French after the language changes", () => {
+  it("shows English tabs by default and French after the language changes", async () => {
     renderPanel();
     expect(screen.getByRole("tab", { name: /In view/ })).toBeInTheDocument();
     act(() => setLanguage("fr"));
-    expect(screen.getByRole("tab", { name: /À l’écran/ })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("tab", { name: /À l’écran/ })).toBeInTheDocument());
     expect(screen.getByRole("tab", { name: /Alertes/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Réduire le panneau de trafic" })).toBeInTheDocument();
   });
