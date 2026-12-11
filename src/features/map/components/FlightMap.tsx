@@ -1289,7 +1289,7 @@ export function FlightMap({
       </MapCanvas>
       {mapUnavailable && <div className="map-unavailable" role="alert">
         <strong>The map could not start</strong>
-        <span>This browser could not create a WebGL context. The list of aircraft in view still works once a flight or airport is chosen from the search.</span>
+        <span>This browser could not create a WebGL context. You can still search for a flight or open an airport board.</span>
       </div>}
 
       <AircraftHoverPreview store={hoverStore} />
@@ -1322,14 +1322,14 @@ export function FlightMap({
         <span className="map-data-guide-timer" aria-hidden="true" />
       </div>}
       {hasTrace && <AltitudeLegend compact className="map-altitude-legend" />}
-      <div className={`map-status ${!liveAvailable ? "offline" : !liveEnabled || liveState.cause ? "paused" : "active"}`} aria-live="polite">
+      {!mapUnavailable && <div className={`map-status ${!liveAvailable ? "offline" : !liveEnabled || liveState.cause ? "paused" : "active"}`} aria-live="polite">
         <span className={`pulse-dot ${liveEnabled && liveAvailable && !liveState.cause ? "active" : ""}`} />
         <strong>{!liveAvailable ? "Offline" : !liveEnabled ? "Paused" : liveState.cause ? "Delayed" : "Live"}</strong>
         <span className="map-status-copy">{!liveAvailable ? "Live traffic unavailable" : !liveEnabled ? "Live traffic paused" : liveStatus}</span>
         {hiddenByFilters > 0 && <span className="map-status-filter">{hiddenByFilters} hidden by filters</span>}
         {liveEnabled && liveState.fetching && liveState.totalTiles > 1 && <span className="live-coverage-progress" aria-hidden="true"><span style={{ transform: `scaleX(${Math.max(0.04, liveState.loadedTiles / liveState.totalTiles)})` }} /></span>}
         {liveEnabled && (liveState.error || liveState.failedTiles > 0) && <button type="button" className="live-retry" onClick={requestLiveRefresh}>Retry</button>}
-      </div>
+      </div>}
       </div>
 
       <div className="map-controls" role="group" aria-label="Map controls">

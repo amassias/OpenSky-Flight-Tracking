@@ -634,6 +634,8 @@ export function App() {
         liveCause={liveCause}
         health={health.data}
         healthPending={health.isPending}
+        healthFailed={health.isError}
+        livePaused={!liveEnabled}
         theme={theme}
         onToggleTheme={toggleTheme}
         onShowTour={() => setTourOpen(true)}

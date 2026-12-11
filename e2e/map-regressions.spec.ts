@@ -48,6 +48,9 @@ test('map controls remain clickable and map resizes in full map', async ({page},
   await page.screenshot({path: testInfo.outputPath('full-map.png')});
   await clickUncovered(page, 'Pause live traffic');
   await expect(page.getByText('Live traffic paused')).toBeVisible();
+  await expect(page.getByLabel('Connection status')).toContainText('Paused');
+  await clickUncovered(page, 'Resume live traffic');
+  await expect(page.getByLabel('Connection status')).toContainText('Live');
   await clickUncovered(page, 'Show panels');
 });
 

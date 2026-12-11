@@ -18,6 +18,17 @@ describe("Topbar", () => {
     expect(screen.getByText("Live")).toBeInTheDocument();
   });
 
+  it("shows a pause even if the last live round was delayed", () => {
+    renderTopbar({ livePaused: true, liveCause: "provider" });
+    expect(screen.getByLabelText("Connection status")).toHaveTextContent("Paused");
+    expect(screen.getByLabelText("Connection status").querySelector(".system-dot.online")).toBeNull();
+  });
+
+  it("distinguishes a failed health check from history-only mode", () => {
+    renderTopbar({ health: undefined, healthFailed: true });
+    expect(screen.getByLabelText("Connection status")).toHaveTextContent("Unavailable");
+  });
+
   it("says when only recorded history is available", () => {
     renderTopbar({ health: { success: true, credentials_configured: false, live_available: false } as never });
     expect(screen.getByText("History only")).toBeInTheDocument();

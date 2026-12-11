@@ -8,6 +8,8 @@ import type { LiveCause } from "../../features/map/liveStatus";
 interface TopbarProps {
   health?: HealthResponse;
   healthPending: boolean;
+  healthFailed?: boolean;
+  livePaused?: boolean;
   liveCause?: LiveCause | null;
   theme: MapTheme;
   /** Global search, rendered in the centre of the bar. */
@@ -37,10 +39,16 @@ function useOnline() {
   return online;
 }
 
-export function Topbar({ health, healthPending, liveCause, theme, search, onToggleTheme, onShowTour, onShowShortcuts }: TopbarProps) {
+export function Topbar({ health, healthPending, healthFailed, livePaused, liveCause, theme, search, onToggleTheme, onShowTour, onShowShortcuts }: TopbarProps) {
   const online = useOnline();
   const liveAvailable = online && (health?.live_available ?? health?.credentials_configured);
-  const channel = !online ? "Offline" : healthPending ? "Connecting" : liveCause ? "Delayed" : liveAvailable ? "Live" : "History only";
+  const channel = !online ? "Offline"
+    : healthPending ? "Connecting"
+    : healthFailed ? "Unavailable"
+    : !liveAvailable ? "History only"
+    : livePaused ? "Paused"
+    : liveCause ? "Delayed"
+    : "Live";
   return (
     <header className="topbar">
       <div className="brand">
@@ -52,7 +60,7 @@ export function Topbar({ health, healthPending, liveCause, theme, search, onTogg
 
       <div className="topbar-actions">
         <div className="topbar-status" aria-label="Connection status">
-          <span className={`system-dot ${liveAvailable && !liveCause ? "online" : "warning"}`} />
+          <span className={`system-dot ${channel === "Live" ? "online" : "warning"}`} />
           <span className="topbar-channel">{channel}</span>
           <span className="separator" />
           <UtcClock />

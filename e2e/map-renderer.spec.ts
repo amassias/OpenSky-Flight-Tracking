@@ -40,6 +40,23 @@ test('the map is MapLibre GL and no Leaflet is on the page', async ({ page }) =>
   expect(requested.filter(url => /leaflet/i.test(url))).toEqual([]);
 });
 
+test('a map startup failure leaves airport search available', async ({ page }) => {
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type: string, options?: unknown) {
+      if (type.includes('webgl')) return null;
+      return Reflect.apply(getContext, this, [type, options]);
+    } as typeof getContext;
+  });
+  await mockApi(page);
+  await page.goto('/?at=49,2.5,9');
+  await expect(page.getByText('The map could not start')).toBeVisible();
+  await expect(page.locator('.map-status')).toHaveCount(0);
+  await page.getByRole('combobox', { name: 'Search flights and airports' }).fill('CDG');
+  await page.getByRole('option', { name: /Paris Charles de Gaulle/ }).click();
+  await expect(page.getByRole('heading', { name: /CDG Paris/ })).toBeVisible();
+});
+
 test('the selected aircraft draws its altitude trace in the colours of the legend', async ({ page }) => {
   await mockApi(page);
   await page.goto('/?at=49.05,2.6,10');
