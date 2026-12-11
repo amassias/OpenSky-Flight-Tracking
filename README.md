@@ -19,6 +19,11 @@ Explore the aircraft above you, follow a flight across the map, or inspect traff
 - **Watch aircraft.** Press the bookmark on a selected aircraft to save it (up to 20, in this browser only). **Alerts → Watching** lists them, says which are in the current map view, and opens any of them, even one that is not flying.
 - **Keep your context.** Share a selected flight, an airport board or simply the map position (`?at=lat,lon,zoom`) by URL (the native share sheet on phones). Recent airports, up to eight favourites, map filters and display preferences stay in your browser; the first visit follows your system light or dark setting.
 
+- **Add weather and context.** **Display → Weather radar** draws the latest RainViewer precipitation radar under the traffic, with its UTC time; it is off by default and never shows a frame older than an hour. **Filters** offer presets (A380, Boeing 747, cruising, below 10,000 ft, plus your own, up to eight, in this browser) and **View summary** counts the aircraft in view by state, operator and type. A live board sorted by distance shows each aircraft's distance and direction from the map centre. From a flight, **Show this operator in view** filters the map to its airline.
+- **Take a trace with you.** Export a recorded trace as GPX or CSV from the altitude profile; only recorded points are written, never estimated ones.
+- **Get told about watched aircraft.** While the page is open, saved aircraft in view announce take-off, landing, an emergency squawk and their return to view, with optional browser notifications in **Alerts**. Aircraft outside the current view are not tracked.
+- **Use it in French or English.** The language follows the browser and changes in **Display → Language**; the shell, filters, list, shortcuts and map messages are translated, the other screens are still English. SkyTrace is installable and opens offline to its app shell; live data is never cached.
+
 The same workflows are available on desktop and phone. Data coverage and enrichment depend on the providers; unknown routes and delayed feeds are labelled in the interface.
 
 ## Real screenshots

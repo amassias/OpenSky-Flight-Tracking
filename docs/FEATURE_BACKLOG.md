@@ -58,6 +58,21 @@ Rédigé le 2026-12-11 à partir de `main` (commit `31d8cd5`), du README, de `PR
 | F22 | Mode « sortie aéroport » : balisage de pistes et de taxiways pour le suivi au sol | Source de données de surface |
 | F23 | Comparaison de deux vols (profils d'altitude superposés) | Intérêt réel à confirmer |
 
+## Avancement (2026-12-11)
+
+| ID | Statut |
+| --- | --- |
+| F01 | Partiel : coque, filtres, liste, raccourcis et messages de carte traduits. Détail du vol, aéroports, recherche, visite guidée et alertes restent en anglais. |
+| F02 | Fait : radar RainViewer optionnel, jusqu'au zoom 7 réel. |
+| F04 | Fait, limité aux avions de la vue actuelle et à la page ouverte. |
+| F05 | Partiel : distance et direction depuis le centre de la carte, pas depuis la position de l'utilisateur. |
+| F06 | Fait : GPX et CSV. |
+| F07 | Partiel : préréglages intégrés et personnels, sans partage par URL. |
+| F08 | Fait : coque hors ligne, aucune donnée live en cache. |
+| F12 | Fait. |
+| F13 | Partiel : filtre par opérateur depuis la fiche, pas de page compagnie ni type. |
+| F03, F09 à F11, F14 à F23 | Non commencés. F09, F10, F17 attendent une source de données et une licence validées. |
+
 ## Ordre proposé
 
 1. Fiabilité : #30, #31, #27.
