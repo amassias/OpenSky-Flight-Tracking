@@ -74,7 +74,7 @@ Rédigé le 2026-12-11 à partir de `main` (commit `31d8cd5`), du README, de `PR
 | F03 | Fait : lecture de la trace enregistrée (×1 à ×300), trous de plus de 5 minutes signalés. |
 | F15 | Partiel : un bouton cadre d'un coup tous les avions suivis visibles dans la vue. Pas de suivi caméra continu de plusieurs avions. |
 | F17 | Livré : le backend lit le bit militaire de `dbFlags` (adsb.lol/adsb.fi), filtre « Military aircraft only » et préréglage Military dans la carte, mention dans le détail du vol. Couvre le flux de la vue, pas le snapshot mondial. Les autres bits (LADD, PIA) sont ignorés volontairement. |
-| F10 | Sources validées : NASA GIBS (daté, dernière image du 2026-11-02) et relief AWS ; OpenTopoMap et Esri écartés. |
+| F10 | Livré : fond satellite quotidien NASA GIBS (VIIRS NOAA-20, date affichée, jamais présenté comme direct), ombrage du relief (tuiles AWS) et couche nuages infrarouges (Meteosat toutes les 15 min sur l'Europe et l'Afrique, composite mondial DWD jusqu'à 3 h ailleurs), tous désactivés par défaut. Manque : étiquettes de lieux sur le fond satellite. |
 | F09 | Bloqué : licence OpenAIP non confirmée (probablement non commerciale), FAA limité aux États-Unis. |
 | F11, F14, F16, F18 à F23 | Non commencés. |
 

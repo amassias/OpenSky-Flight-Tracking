@@ -6,7 +6,9 @@ import { gzipSync } from "node:zlib";
 // maplibre is the map itself (ADR 0010): its own chunk, fetched right after the first paint.
 // 2026-12-11: index raised from 85 to 90 kB for French translations, filter presets, trace export,
 // radar and watch alerts (86.1 kB measured; was 79.4 kB before them).
-const budgets = { index: 90_000, vendor: 125_000, maplibre: 282_000 };
+// 2026-12-11: index raised from 90 to 93 kB for the military filter and the satellite, relief and
+// cloud layer controls (90.0 kB measured). Map layers themselves load with the map chunk.
+const budgets = { index: 93_000, vendor: 125_000, maplibre: 282_000 };
 const dir = "dist/assets";
 let failed = false;
 for (const [prefix, limit] of Object.entries(budgets)) {

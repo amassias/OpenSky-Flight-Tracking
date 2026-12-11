@@ -4,6 +4,7 @@ import type { MapHandle } from "./mapHandle";
 
 /** Layer ids, bottom to top: the one stacking order of everything the map draws. */
 export const LAYERS = {
+  satellite: "satellite", relief: "relief", cloudsWorld: "clouds-world", clouds: "clouds",
   radar: "radar", accuracyFill: "accuracy-fill", accuracyLine: "accuracy-line", trails: "trails",
   traceHalo: "trace-halo", traceLine: "trace-line", traceHead: "trace-head",
   projectionHit: "projection-hit", projectionFuture: "projection-future", projectionHeading: "projection-heading",

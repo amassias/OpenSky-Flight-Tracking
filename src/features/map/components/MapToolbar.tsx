@@ -4,6 +4,7 @@ import { ALTITUDE_FILTER_MAX_FT, NO_FILTERS, activeFilterCount, type MapFilters 
 import { usePersistentState } from "../../../shared/hooks/usePersistentState";
 import { BUILT_IN_PRESETS, removePreset, sameFilters, savePreset, type FilterPreset } from "../mapFilterPresets";
 import { setRadarEnabled, useRadar } from "../radar";
+import { WORLD_CLOUD_MAX_AGE, setBasemap, setCloudsEnabled, setReliefEnabled, useBasemap, useCloudsEnabled, useOverlayInfo, useReliefEnabled } from "../overlays";
 import { getLanguage, setLanguage, useT, type Language } from "../../../shared/i18n";
 import { setUnits, useUnits, type UnitSystem } from "../../../shared/units";
 
@@ -76,6 +77,10 @@ export function MapToolbar({ filters, onFiltersChange, labelsEnabled, onLabelsCh
   const units = useUnits();
   const t = useT();
   const radar = useRadar();
+  const basemap = useBasemap();
+  const relief = useReliefEnabled();
+  const clouds = useCloudsEnabled();
+  const overlay = useOverlayInfo();
   const minimum = filters.minAltitudeFt ?? 0;
   const maximum = filters.maxAltitudeFt ?? ALTITUDE_FILTER_MAX_FT;
   const count = activeFilterCount(filters);
@@ -139,6 +144,17 @@ export function MapToolbar({ filters, onFiltersChange, labelsEnabled, onLabelsCh
             ))}
           </div>
         </div>
+        <div className="popover-field">
+          <span>{t("toolbar.basemap")}</span>
+          <div className="segmented" role="group" aria-label={t("toolbar.basemap")}>
+            {(["street", "satellite"] as const).map((option) => (
+              <button key={option} type="button" className={basemap === option ? "active" : ""} aria-pressed={basemap === option} onClick={() => setBasemap(option)}>{t(option === "street" ? "toolbar.basemapStreet" : "toolbar.basemapSatellite")}</button>
+            ))}
+          </div>
+          {basemap === "satellite" && <small className="popover-hint">{overlay.satelliteDate === undefined ? t("toolbar.satelliteLoading") : overlay.satelliteDate ? t("toolbar.satelliteDate", { date: overlay.satelliteDate }) : t("toolbar.satelliteNone")}</small>}
+        </div>
+        <Switch label={t("toolbar.relief")} hint={t("toolbar.reliefHint")} checked={relief} onChange={setReliefEnabled} />
+        <Switch label={t("toolbar.clouds")} hint={clouds ? (overlay.meteosatTime ? t("toolbar.cloudsMeteosat", { time: overlay.meteosatTime.slice(11, 16), age: WORLD_CLOUD_MAX_AGE }) : t("toolbar.cloudsWorld", { age: WORLD_CLOUD_MAX_AGE })) : t("toolbar.cloudsHint")} checked={clouds} onChange={setCloudsEnabled} />
         <Switch label={t("toolbar.radar")} hint={radar.enabled ? (radar.frameTime ? t("toolbar.radarFrame", { time: new Date(radar.frameTime * 1000).toISOString().slice(11, 16) }) : t("toolbar.radarNone")) : t("toolbar.radarHint")} checked={radar.enabled} onChange={setRadarEnabled} />
         <Switch label={t("toolbar.labels")} hint={t("toolbar.labelsHint")} checked={labelsEnabled} onChange={onLabelsChange} />
         {onTrailsChange && <Switch label={t("toolbar.trails")} hint={t("toolbar.trailsHint")} checked={trailsEnabled} onChange={onTrailsChange} />}

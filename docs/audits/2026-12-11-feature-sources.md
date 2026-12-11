@@ -42,3 +42,8 @@ Method: live requests from this machine on 2026-12-11 (status, content type, COR
 1. Confirm SkyTrace stays a non-commercial project, or contact adsb.fi (the primary live provider).
 2. Whether a dated satellite layer is acceptable, given the freshest image is about five weeks old.
 3. For F09, read OpenAIP's legal page and choose between OpenAIP (non-commercial) and a US-only FAA layer.
+
+## Update: what shipped for F10 (2026-12-11)
+
+- The first satellite choice failed in the browser: MODIS Terra answers 200 for 2026-12-02 with a blank 1.6 kB tile, and 404 for later days. The shipped layer is **VIIRS NOAA-20 true colour** (yesterday's image exists) and the lookup rejects tiles under 4 kB.
+- Clouds: RainViewer's satellite list is empty today, so it was not used. DWD's world IR composite (`maps.dwd.de`, three-hourly, CORS `*`) and EUMETSAT's Meteosat 0° IR (`view.eumetsat.int`, every 15 minutes, transparent outside its disk, CORS `*`) are used together. Licences: DWD is under the GeoNutzV (attribution) as summarised by third parties; EUMETView terms were **not read**. Both are credited in the map attribution.
