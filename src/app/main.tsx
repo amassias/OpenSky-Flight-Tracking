@@ -6,6 +6,7 @@ import { Analytics } from "@vercel/analytics/react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./styles.css";
 import { App } from "./App";
+import { registerServiceWorker } from "./registerServiceWorker";
 import { PanelBoundary } from "../shared/components/PanelBoundary";
 
 const queryClient = new QueryClient({
@@ -13,6 +14,8 @@ const queryClient = new QueryClient({
     queries: { retry: 1, staleTime: 20_000, refetchOnWindowFocus: false },
   },
 });
+
+registerServiceWorker();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
