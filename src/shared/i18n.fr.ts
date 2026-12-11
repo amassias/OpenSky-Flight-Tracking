@@ -59,6 +59,8 @@ export const fr: Record<TranslationKey, string> = {
   "toolbar.cloudsHint": "Blanc : nuages hauts et froids ; sombre : sol dégagé",
   "toolbar.cloudsMeteosat": "Meteosat à {time} UTC sur l’Europe et l’Afrique ; ailleurs jusqu’à {age}",
   "toolbar.cloudsWorld": "Composite mondial, jusqu’à {age}",
+  "toolbar.density": "Densité du trafic",
+  "toolbar.densityHint": "Où se concentrent les avions en vue en ce moment",
   "toolbar.radar": "Radar météo",
   "toolbar.radarHint": "Précipitations observées par radar, sous le trafic",
   "toolbar.radarFrame": "Radar observé à {time} UTC",

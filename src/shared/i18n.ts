@@ -64,6 +64,8 @@ export const en = {
   "toolbar.cloudsHint": "White is cold, high cloud; dark is clear ground",
   "toolbar.cloudsMeteosat": "Meteosat at {time} UTC over Europe and Africa; elsewhere up to {age} old",
   "toolbar.cloudsWorld": "World composite, up to {age} old",
+  "toolbar.density": "Traffic density",
+  "toolbar.densityHint": "Where the aircraft in view are concentrated right now",
   "toolbar.radar": "Weather radar",
   "toolbar.radarHint": "Precipitation observed by radar, shown under the traffic",
   "toolbar.radarFrame": "Radar observed at {time} UTC",

@@ -80,10 +80,13 @@ function preference<T extends string>(key: string, fallback: T, allowed: readonl
 
 const basemapPreference = preference<"street" | "satellite">("skytrace-basemap", "street", ["street", "satellite"]);
 const reliefPreference = preference<"on" | "off">("skytrace-relief", "off", ["on", "off"]);
+const densityPreference = preference<"on" | "off">("skytrace-density", "off", ["on", "off"]);
 const cloudsPreference = preference<"on" | "off">("skytrace-clouds", "off", ["on", "off"]);
 
 export const setBasemap = basemapPreference.set;
 export const setReliefEnabled = (next: boolean) => reliefPreference.set(next ? "on" : "off");
+export const setDensityEnabled = (next: boolean) => densityPreference.set(next ? "on" : "off");
+export const useDensityEnabled = () => useSyncExternalStore(densityPreference.subscribe, densityPreference.get, densityPreference.get) === "on";
 export const setCloudsEnabled = (next: boolean) => cloudsPreference.set(next ? "on" : "off");
 
 export const useBasemap = () => useSyncExternalStore(basemapPreference.subscribe, basemapPreference.get, basemapPreference.get);

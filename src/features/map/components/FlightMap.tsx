@@ -9,6 +9,8 @@ import { RadarLayer } from "./RadarLayer";
 import { ReplayMarker } from "./ReplayMarker";
 import { FrameListener } from "./FrameListener";
 import { OverlayLayers } from "./OverlayLayers";
+import { DensityLayer } from "./DensityLayer";
+import { useDensityEnabled } from "../overlays";
 import { useT } from "../../../shared/i18n";
 import { useMapHandle, type MapHandle } from "../mapHandle";
 import { focusLabels, labelLevelForZoom, placeLabels, type FocusReason, type LabelLevel } from "../mapLabels";
@@ -1148,6 +1150,7 @@ export function FlightMap({
     onMapUnavailable?.();
   }, [onMapUnavailable]);
   // A context lost mid-session usually comes back; if it does not, the user can rebuild the map.
+  const densityEnabled = useDensityEnabled();
   const [contextLost, setContextLost] = useState(false);
   const [mapEpoch, setMapEpoch] = useState(0);
   const [restartView, setRestartView] = useState<{ center: [number, number]; zoom: number } | null>(null);
@@ -1298,6 +1301,7 @@ export function FlightMap({
         onUnavailable={handleMapUnavailable} onReady={setHandle}
         onContextLost={() => setContextLost(true)} onContextRestored={() => setContextLost(false)}>
         <OverlayLayers />
+        {densityEnabled && <DensityLayer aircraft={visibleStates} />}
         <RadarLayer />
         <FrameListener />
         <ReplayMarker path={track?.track.path} />
