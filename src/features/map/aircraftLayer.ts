@@ -3,7 +3,7 @@ import { aircraftIconKind, emergencyInfo, type AircraftIconKind } from "../../sh
 import { positionAge } from "../flights/flightTelemetry";
 import { aircraftGlyph } from "./aircraftGlyph";
 import { mapColors } from "./mapColors";
-import { CATCH_UP_SECONDS, catchUpPosition, isPositionEstimated, projectPosition } from "./aircraftMotion";
+import { CATCH_UP_SECONDS, catchUpPosition, projectPosition } from "./aircraftMotion";
 
 /**
  * Above this many aircraft in view the map stops giving each one a detailed DOM marker
@@ -33,6 +33,7 @@ export interface AircraftFrameOptions {
 /** One aircraft as the WebGL layer draws it at one instant. */
 export interface DrawnAircraft {
   id: string;
+  aircraft: LiveAircraft;
   lat: number;
   lng: number;
   /** Degrees clockwise for a nose-east glyph. */
@@ -66,6 +67,7 @@ export class AircraftFrames {
   private glyphs = new Map<string, { shape: string; glyph: string; size: number }>();
 
   setAircraft(aircraft: readonly LiveAircraft[]) {
+    if (this.aircraft === aircraft) return;
     this.aircraft = aircraft;
     const fixes = new Map<string, string>();
     for (const item of aircraft) {
@@ -74,6 +76,7 @@ export class AircraftFrames {
       if (this.fixes.has(item.icao24) && this.fixes.get(item.icao24) !== key) this.changed.add(item.icao24);
     }
     for (const id of this.shown.keys()) if (!fixes.has(id)) { this.shown.delete(id); this.pulls.delete(id); }
+    for (const id of this.changed) if (!fixes.has(id)) this.changed.delete(id);
     this.fixes = fixes;
     // The silhouette only changes when a feed brings new identity, so it is resolved here, not per frame.
     this.glyphs = new Map(aircraft.map(item => [item.icao24, this.resolveGlyph(item)]));
@@ -100,13 +103,14 @@ export class AircraftFrames {
       const position = pull ? catchUpPosition(pull.from, projected, now - pull.startedAt) : projected;
       if (pull && now - pull.startedAt >= CATCH_UP_SECONDS) this.pulls.delete(item.icao24);
       this.shown.set(item.icao24, position);
+      const estimated = projected[0] !== item.latitude || projected[1] !== item.longitude;
       const age = positionAge(item, now);
       const old = age == null || age > OLD_FIX_SECONDS;
       const { shape, glyph, size } = this.glyphs.get(item.icao24)!;
       drawn.push({
-        id: item.icao24, lat: position[0], lng: position[1], rotation: (item.true_track ?? 0) - 90,
+        id: item.icao24, aircraft: item, lat: position[0], lng: position[1], rotation: (item.true_track ?? 0) - 90,
         color: item.icao24 === previewId ? colors.accent : emergencyInfo(item) ? colors.danger : item.on_ground ? colors.ground : colors.aircraft,
-        hollow: old || isPositionEstimated(item, now), opacity: old ? 0.55 : 1, size, shape, glyph,
+        hollow: old || estimated, opacity: old ? 0.55 : 1, size, shape, glyph,
       });
     }
     return drawn;

@@ -169,17 +169,50 @@ test('hovering an aircraft on the WebGL layer previews it, and leaving hides the
   await expect(page.locator('.aircraft-hover-preview')).toHaveCount(0);
 });
 
+test('selects a dense-layer aircraft across the date line in the visible world copy', async ({ page }) => {
+  await mockApi(page);
+  await page.route('**/api/global-snapshot', route => {
+    const payload = snapshot();
+    const aircraft = payload.aircraft.slice(0, 800).map(row => {
+      const copy = [...row];
+      copy[2] = 0;
+      copy[3] = 179;
+      copy[6] = 0;
+      return copy;
+    });
+    aircraft.push(['abcdef', 'WRAP1', 0, -179, 10000, 10000, 0, 90, 0, 0, null, 3, 'adsb', 5]);
+    return route.fulfill({ json: { ...payload, aircraft, count: aircraft.length } });
+  });
+  await page.goto('/?at=0,179.75,6');
+  await expect.poll(() => drawn(page), { timeout: 15_000 }).toBe(801);
+  const box = (await layer(page).boundingBox())!;
+  const point = await page.evaluate(() => (window as unknown as { __skytraceMap: {
+    project(lngLat: [number, number]): { x: number; y: number };
+  } }).__skytraceMap.project([181, 0]));
+  await page.mouse.click(box.x + point.x, box.y + point.y);
+  await expect(page.getByRole('heading', { name: 'WRAP1' })).toBeVisible();
+});
+
 test('the layer survives a theme switch', async ({ page }) => {
   await mockApi(page);
   await page.goto('/?at=48,5,9');
   await expect.poll(() => accounted(page), { timeout: 15_000 }).toBe(800);
-  const { x, y, box } = await mapCenter(page);
-  await page.mouse.click(box.x + 60, box.y + box.height - 160);
-  const before = await page.locator('.app').getAttribute('class');
-  await page.keyboard.press('t');
-  await expect(page.locator('.app')).not.toHaveAttribute('class', before ?? '');
-  await expect(layer(page)).toHaveCount(1);
+
+  // Query MapLibre's rendered symbols. Screenshots of a hidden layer can
+  // race the compositor, especially on mobile WebKit.
+  const renderedColors = () => page.evaluate(() => {
+    const map = (window as unknown as { __skytraceMap: {
+      queryRenderedFeatures(options: { layers: string[] }): { properties: { icon: string } }[];
+    } }).__skytraceMap;
+    return map.queryRenderedFeatures({ layers: ['aircraft'] })
+      .map(feature => feature.properties.icon.split('|')[1]);
+  });
+  const aircraftColor = () => page.locator('.app').evaluate(element => getComputedStyle(element).getPropertyValue('--aircraft').trim());
+  const before = await aircraftColor();
+  await expect.poll(renderedColors).toContain(before);
+  await page.getByRole('button', { name: /use (light|dark) map/i }).click();
+  await expect.poll(aircraftColor).not.toBe(before);
+  const after = await aircraftColor();
+  await expect.poll(renderedColors).toContain(after);
   await expect.poll(() => accounted(page)).toBe(800);
-  const after = await paintedCentroid(page, { x, y, size: 40 });
-  expect(after.count).toBeGreaterThan(20);
 });

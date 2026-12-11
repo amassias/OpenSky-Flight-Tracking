@@ -44,8 +44,7 @@ export function AircraftGlLayer({ aircraft, theme, previewId, excludeId, exclude
   useEffect(() => {
     frames.current.setAircraft(aircraft);
     refresh.current?.();
-  }, [aircraft]);
-  useEffect(() => { refresh.current?.(); }, [theme, previewId, excludeId, excludeIds]);
+  }, [aircraft, theme, previewId, excludeId, excludeIds]);
 
   useEffect(() => {
     let cancelled = false;
@@ -121,22 +120,23 @@ export function AircraftGlLayer({ aircraft, theme, previewId, excludeId, exclude
       const around = map.unproject([point.x, point.y]);
       const tolerance = (PICK_RADIUS * 1.5 * 360) / (256 * 2 ** fromGlZoom(map.getZoom()));
       for (const item of drawn) {
-        if (Math.abs(item.lat - around.lat) > tolerance || Math.abs(((item.lng - around.lng + 540) % 360) - 180) > tolerance) continue;
-        const at = map.project([item.lng, item.lat]);
+        if (Math.abs(item.lat - around.lat) > tolerance) continue;
+        // MapLibre draws repeated worlds. Project the copy next to the pointer.
+        const longitude = item.lng + Math.round((around.lng - item.lng) / 360) * 360;
+        if (Math.abs(longitude - around.lng) > tolerance) continue;
+        const at = map.project([longitude, item.lat]);
         const distance = (at.x - point.x) ** 2 + (at.y - point.y) ** 2;
         if (distance <= bestDistance) { best = item; bestDistance = distance; }
       }
       return best;
     };
-    const byId = () => new Map(live.current.aircraft.map(item => [item.icao24, item]));
     // A DOM marker (airport, selected aircraft) answers its own clicks.
     const overMarker = (event: MapMouseEvent) => event.originalEvent.target instanceof Element && Boolean(event.originalEvent.target.closest(".maplibregl-marker"));
     let hovered: string | null = null;
     const onClick = (event: MapMouseEvent) => {
       if (overMarker(event)) return;
       const hit = pick(event.point);
-      const item = hit && byId().get(hit.id);
-      if (item) live.current.onSelect(liveAircraftToFlight(item));
+      if (hit) live.current.onSelect(liveAircraftToFlight(hit.aircraft));
     };
     // At most one pick per 50 ms, but the last pointer position always gets its turn.
     let lastMove = 0;
@@ -159,14 +159,27 @@ export function AircraftGlLayer({ aircraft, theme, previewId, excludeId, exclude
       if (hit?.id === hovered) return;
       if (hovered) live.current.onLeave(hovered);
       hovered = hit?.id ?? null;
-      const item = hit && byId().get(hit.id);
-      if (item && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-        live.current.onHover(item, { x: event.originalEvent.clientX, y: event.originalEvent.clientY });
+      if (hit && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+        live.current.onHover(hit.aircraft, { x: event.originalEvent.clientX, y: event.originalEvent.clientY });
       }
+    };
+    const clearHover = () => {
+      clearTimeout(moveTimer);
+      moveTimer = undefined;
+      latestMove = null;
+      container.classList.remove("aircraft-gl-hover");
+      if (hovered) live.current.onLeave(hovered);
+      hovered = null;
     };
     map.on("click", onClick);
     map.on("mousemove", onMove);
-    cleanups.push(() => { map.off("click", onClick); map.off("mousemove", onMove); clearTimeout(moveTimer); container.classList.remove("aircraft-gl-hover"); });
+    map.on("mouseout", clearHover);
+    cleanups.push(() => {
+      map.off("click", onClick);
+      map.off("mousemove", onMove);
+      map.off("mouseout", clearHover);
+      clearHover();
+    });
 
     return () => {
       cancelled = true;
