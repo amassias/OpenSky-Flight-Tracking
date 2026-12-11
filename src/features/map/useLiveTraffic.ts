@@ -1,0 +1,386 @@
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { api, ApiError } from "../../shared/api";
+import type { Bounds, LiveAircraft, LiveFlightsResponse } from "../../shared/types";
+import { splitBoundsIntoTiles, viewportTileCount } from "../../shared/utils";
+import { newestFix, preserveAirframeAppearance, isAircraftInBounds, LIVE_AIRCRAFT_CACHE_TTL_MS, pruneExpiredViewportCache, viewportCacheKey, writeViewportCache, type ViewportCacheEntry } from "../flights/liveCache";
+import { causeFromError, causeFromReason, snapshotAgeSeconds, type LiveCause } from "./liveStatus";
+
+const REDUCED_COVERAGE_CELLS = 4;
+const LOCAL_FEED_REFRESH_SECONDS = 8;
+const DELAYED_SNAPSHOT_SECONDS = 180;
+
+function isDelayed({ time }: LiveFlightsResponse): boolean {
+  return time != null && Date.now() / 1000 - time > DELAYED_SNAPSHOT_SECONDS;
+}
+
+interface ProgressiveLiveState {
+  data: LiveFlightsResponse | null;
+  fetching: boolean;
+  loadedTiles: number;
+  totalTiles: number;
+  failedTiles: number;
+  error: string | null;
+  /** Why the live feed is degraded, or null while it is healthy. */
+  cause?: LiveCause | null;
+  /** Only Local feed cells answered because the Global snapshot was unavailable. */
+  reducedCoverage?: boolean;
+}
+
+/** The last Global snapshot: never erased, replaced only by a newer one. */
+interface KeptSnapshot {
+  states: LiveAircraft[];
+  observation: LastAnswer;
+}
+
+/** When the positions on the map were taken (unix seconds, null when unknown) and when the last answer reached the browser. */
+interface LastAnswer {
+  time: number | null;
+  receivedAt: number;
+}
+
+interface LiveTrafficOptions {
+  bounds: Bounds | null;
+  visibleBoundsRef: RefObject<Bounds | null>;
+  liveAvailable: boolean;
+  liveEnabled: boolean;
+  liveProbePending: boolean;
+}
+
+export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEnabled, liveProbePending }: LiveTrafficOptions) {
+  const aircraftCacheRef = useRef(new Map<string, LiveAircraft>());
+  const aircraftCacheSeenAtRef = useRef(new Map<string, number>());
+  const viewportCacheRef = useRef(new Map<string, ViewportCacheEntry>());
+  const [liveRefresh, setLiveRefresh] = useState(0);
+  // A hidden tab skips its refresh rounds: nobody sees them and each one
+  // spends provider quota. The skipped round runs as soon as the tab returns.
+  const refreshSkippedRef = useRef(false);
+  const requestLiveRefresh = useCallback(() => {
+    if (document.hidden) refreshSkippedRef.current = true;
+    else setLiveRefresh((value) => value + 1);
+  }, []);
+  useEffect(() => {
+    function resume() {
+      if (document.hidden || !refreshSkippedRef.current) return;
+      refreshSkippedRef.current = false;
+      setLiveRefresh((value) => value + 1);
+    }
+    document.addEventListener("visibilitychange", resume);
+    // Back online: refresh now rather than waiting out the retry timer.
+    window.addEventListener("online", requestLiveRefresh);
+    return () => {
+      document.removeEventListener("visibilitychange", resume);
+      window.removeEventListener("online", requestLiveRefresh);
+    };
+  }, [requestLiveRefresh]);
+  const [liveState, setLiveState] = useState<ProgressiveLiveState>({
+    data: null,
+    fetching: false,
+    loadedTiles: 0,
+    totalTiles: 0,
+    failedTiles: 0,
+    error: null,
+  });
+  // The last complete private request: while it is fresh, panning inside it
+  // needs no network at all.
+  const coverageRef = useRef<{ bounds: Bounds; until: number } | null>(null);
+  const handledRefreshRef = useRef(0);
+  const keptSnapshotRef = useRef<KeptSnapshot | null>(null);
+  const lastAnswerRef = useRef<LastAnswer | null>(null);
+  const degradationRef = useRef<{ cause: LiveCause | null; reducedCoverage: boolean }>({ cause: null, reducedCoverage: false });
+  useEffect(() => {
+    if (!bounds || !liveAvailable || !liveEnabled) return;
+    const controller = new AbortController();
+    // A close-up view fits one or two cells of the public ADS-B feed, which
+    // answers in a fraction of a second (the Local feed). Anything wider is
+    // covered by the shared Global snapshot, one request for the whole world
+    // (ADR 0008): no tiling, no per-cell cadence.
+    const wideView = viewportTileCount(bounds) > 2;
+    const tiles = wideView ? [bounds] : splitBoundsIntoTiles(bounds);
+    const totalViewportTiles = tiles.length;
+    const forcedRefresh = handledRefreshRef.current !== liveRefresh;
+    handledRefreshRef.current = liveRefresh;
+    const viewportKey = viewportCacheKey(bounds);
+    const now = Date.now();
+    const staleBefore = now - LIVE_AIRCRAFT_CACHE_TTL_MS;
+    for (const [icao24, seenAt] of aircraftCacheSeenAtRef.current) {
+      if (seenAt < staleBefore) {
+        aircraftCacheSeenAtRef.current.delete(icao24);
+        aircraftCacheRef.current.delete(icao24);
+      }
+    }
+    // Expire both the identifier cache and the per-viewport snapshots from
+    // the same clock. A failed refresh may keep a snapshot visible, but it
+    // must not extend its freshness window indefinitely.
+    pruneExpiredViewportCache(viewportCacheRef.current, staleBefore);
+    const cachedViewport = viewportCacheRef.current.get(viewportKey);
+    const retained = new Map<string, LiveAircraft>();
+    // Restore a previously visited viewport before making a network request.
+    // It is deliberately short-lived: the response below remains authoritative
+    // and replaces stale rows as soon as the provider answers.
+    for (const aircraft of cachedViewport?.states ?? []) {
+      if (!isAircraftInBounds(aircraft, bounds)) continue;
+      retained.set(aircraft.icao24, aircraft);
+      aircraftCacheRef.current.set(aircraft.icao24, aircraft);
+      if (!aircraftCacheSeenAtRef.current.has(aircraft.icao24)) {
+        aircraftCacheSeenAtRef.current.set(aircraft.icao24, cachedViewport?.cachedAt ?? now);
+      }
+    }
+    for (const aircraft of aircraftCacheRef.current.values()) {
+      if (isAircraftInBounds(aircraft, bounds)) retained.set(aircraft.icao24, aircraft);
+    }
+    // The last Global snapshot is never erased: it outlives the short aircraft
+    // cache so a long outage still leaves every known aircraft on the map.
+    if (wideView) {
+      for (const aircraft of keptSnapshotRef.current?.states ?? []) {
+        if (!retained.has(aircraft.icao24) && isAircraftInBounds(aircraft, bounds)) retained.set(aircraft.icao24, aircraft);
+      }
+    }
+    // A refresh timer or retry always goes to the network; a pan inside an
+    // area that was loaded moments ago just shows what is already known.
+    const visible = visibleBoundsRef.current;
+    const coverage = coverageRef.current;
+    if (!forcedRefresh && !degradationRef.current.cause && visible && coverage && Date.now() < coverage.until
+      && visible.lamin >= coverage.bounds.lamin && visible.lamax <= coverage.bounds.lamax
+      && visible.lomin >= coverage.bounds.lomin && visible.lomax <= coverage.bounds.lomax) {
+      const covered: LiveFlightsResponse = {
+        success: true,
+        time: cachedViewport?.time ?? null,
+        time_iso: null,
+        count: retained.size,
+        states: Array.from(retained.values()),
+        provider: cachedViewport?.provider,
+        coverage_tiles: 1,
+        coverage_complete: true,
+      };
+      setLiveState({ data: covered, fetching: false, loadedTiles: 1, totalTiles: 1, failedTiles: 0, error: null, cause: null, reducedCoverage: false });
+
+      const wait = Math.max(1_000, coverage.until - Date.now());
+      const timer = setTimeout(requestLiveRefresh, wait);
+      return () => clearTimeout(timer);
+    }
+    const freshAircraft = new Set<string>();
+    const coveredTiles: Bounds[] = [];
+    let loadedTiles = 0;
+    let failedTiles = 0;
+    let degradedTiles = 0;
+    let latestTime: number | null = cachedViewport?.time ?? null;
+    let provider: string | undefined = cachedViewport?.provider;
+    let cacheTimestamp: number | null = cachedViewport?.cachedAt ?? null;
+    // The Global snapshot says how soon it can be refreshed; the Local feed
+    // refreshes every 5 to 10 s.
+    const minRefreshSeconds = wideView ? 20 : 5;
+    let refreshAfterSeconds = wideView ? 20 : LOCAL_FEED_REFRESH_SECONDS;
+    // Carried over until this round says otherwise, so the status does not flicker.
+    let cause: LiveCause | null = degradationRef.current.cause;
+    let reducedCoverage = wideView && degradationRef.current.reducedCoverage;
+    let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const snapshot = (): LiveFlightsResponse => ({
+      success: true,
+      time: latestTime,
+      time_iso: latestTime ? new Date(latestTime * 1000).toISOString() : null,
+      count: retained.size,
+      states: Array.from(retained.values()),
+      provider,
+      refresh_after_seconds: refreshAfterSeconds,
+      coverage_tiles: loadedTiles,
+      coverage_complete: loadedTiles >= totalViewportTiles && !cause,
+      degraded: Boolean(cause),
+      notice: failedTiles > 0 ? "Some live sectors are delayed. Loaded sectors remain visible." : undefined,
+    });
+
+    const rememberAircraft = (states: LiveAircraft[]) => {
+      const seenAt = Date.now();
+      for (let index = 0; index < states.length; index++) {
+        const incoming = states[index];
+        const cached = aircraftCacheRef.current.get(incoming.icao24);
+        const displayed = retained.get(incoming.icao24);
+        const known = displayed ? newestFix(displayed, cached ?? displayed) : cached;
+        // Snapshot and Local feed meet here: the newest fix per aircraft wins.
+        const aircraft = newestFix(known, preserveAirframeAppearance(incoming, known));
+        states[index] = aircraft;
+        if (!aircraft.icao24) continue;
+        aircraftCacheRef.current.set(aircraft.icao24, aircraft);
+        aircraftCacheSeenAtRef.current.set(aircraft.icao24, seenAt);
+      }
+    };
+    const saveViewportCache = () => {
+      if (cacheTimestamp == null) return;
+      writeViewportCache(viewportCacheRef.current, viewportKey, {
+        states: Array.from(retained.values()),
+        cachedAt: cacheTimestamp,
+        time: latestTime,
+        provider,
+      });
+    };
+
+    setLiveState({
+      data: retained.size ? snapshot() : null,
+      fetching: true,
+      loadedTiles: 0,
+      totalTiles: totalViewportTiles,
+      failedTiles: 0,
+      error: null,
+      cause,
+      reducedCoverage,
+    });
+
+    const loadTile = async (tile: Bounds) => {
+      try {
+        // If the quick public feed is unavailable, the authenticated call still answers.
+        const localCell = (cell: Bounds) => api.liveFlights(cell, controller.signal, true).then((quick) => {
+          // The public feed answers "degraded and empty" while it is rate limited.
+          if (quick.degraded && quick.states.length === 0) throw new Error("Public feed unavailable");
+          return quick;
+        }).catch((error) => {
+          if (controller.signal.aborted || !liveAvailable || liveProbePending) throw error;
+          return api.liveFlights(cell, controller.signal, false);
+        });
+        let response: LiveFlightsResponse;
+        let covered: Bounds[] = [tile];
+        if (wideView) {
+          try {
+            response = await api.globalSnapshot(controller.signal);
+            if (controller.signal.aborted) return;
+            // A degraded answer is the last snapshot, labelled with its real age.
+            cause = response.degraded ? causeFromReason(response.degraded_reason) : null;
+            reducedCoverage = false;
+            if (response.degraded) covered = [];
+            const kept = keptSnapshotRef.current;
+            const keptTime = kept?.observation.time;
+            if (keptTime != null && (response.time == null || response.time < keptTime)) {
+              throw new ApiError("Global snapshot is older than the last observation", 503);
+            }
+            keptSnapshotRef.current = {
+              states: response.states.slice(),
+              observation: { time: response.time, receivedAt: Date.now() },
+            };
+            // A successful download may contain an old published snapshot.
+            // Keep it as context, but fetch recent positions around the centre.
+            if (isDelayed(response)) {
+              for (const aircraft of response.states) {
+                if (isAircraftInBounds(aircraft, bounds)) retained.set(aircraft.icao24, newestFix(retained.get(aircraft.icao24), aircraft));
+              }
+              latestTime = response.time;
+              throw new ApiError("Global snapshot is delayed", response.degraded_reason === "quota" ? 429 : 503);
+            }
+          } catch (error) {
+            if (controller.signal.aborted) throw error;
+            // No snapshot: fall back to a few Local feed cells around the centre.
+            cause = causeFromError(error);
+            const cells = splitBoundsIntoTiles(tile, REDUCED_COVERAGE_CELLS);
+            const answers = await Promise.allSettled(cells.map(localCell));
+            const answered = answers.flatMap((answer, index) => answer.status === "fulfilled" ? [{ cell: cells[index], response: answer.value }] : []);
+            if (!answered.length) throw error;
+            reducedCoverage = true;
+            // Stale data is useful as context, but only a current cell can
+            // establish that an aircraft missing from its answer has left.
+            covered = answered.filter(item => !item.response.degraded && !isDelayed(item.response)).map(item => item.cell);
+            const latest = answered.reduce((best, item) =>
+              (item.response.time ?? 0) > (best.response.time ?? 0) ? item : best,
+            );
+            response = { ...latest.response, states: answered.flatMap(item => item.response.states) };
+          }
+        } else {
+          response = await localCell(tile);
+          if (response.degraded || isDelayed(response)) {
+            covered = [];
+            degradedTiles += 1;
+            cause = causeFromReason(response.degraded_reason);
+          }
+        }
+        if (controller.signal.aborted) return;
+        if (!(wideView && keptSnapshotRef.current)) {
+          lastAnswerRef.current = { time: response.time, receivedAt: Date.now() };
+        }
+        rememberAircraft(response.states);
+        for (const aircraft of response.states) {
+          retained.set(aircraft.icao24, aircraft);
+          freshAircraft.add(aircraft.icao24);
+        }
+        loadedTiles += 1;
+        coveredTiles.push(...covered);
+        latestTime = Math.max(latestTime ?? 0, response.time ?? 0) || latestTime;
+        provider = response.provider || provider;
+        refreshAfterSeconds = Math.max(minRefreshSeconds, wideView ? refreshAfterSeconds : 0, response.refresh_after_seconds ?? refreshAfterSeconds);
+        cacheTimestamp = Date.now();
+        const data = snapshot();
+        saveViewportCache();
+        setLiveState({ data, fetching: true, loadedTiles, totalTiles: totalViewportTiles, failedTiles, error: null, cause, reducedCoverage });
+
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        failedTiles += 1;
+        cause = wideView ? cause ?? causeFromError(error) : causeFromError(error);
+        setLiveState({
+          data: retained.size ? snapshot() : null,
+          fetching: true,
+          loadedTiles,
+          totalTiles: totalViewportTiles,
+          failedTiles,
+          error: error instanceof Error ? error.message : "Live sector unavailable",
+          cause,
+          reducedCoverage,
+        });
+      }
+    };
+
+    void Promise.all(tiles.map(loadTile)).then(() => {
+      if (controller.signal.aborted) return;
+      // Prune aircraft inside any tile we actually refreshed this round, even
+      // when the viewport is too wide to cover in full: those cells are known
+      // current, so anything not re-reported there has genuinely left. Aircraft
+      // outside every fetched tile are left untouched rather than guessed at.
+      for (const [icao24, aircraft] of retained) {
+        if (freshAircraft.has(icao24)) continue;
+        if (aircraft.latitude == null || aircraft.longitude == null) continue;
+        const insideCoveredTile = coveredTiles.some((tile) => isAircraftInBounds(aircraft, tile));
+        if (insideCoveredTile) {
+          retained.delete(icao24);
+          aircraftCacheRef.current.delete(icao24);
+          aircraftCacheSeenAtRef.current.delete(icao24);
+        }
+      }
+      saveViewportCache();
+      if (!wideView && failedTiles === 0 && degradedTiles === 0) cause = null;
+      degradationRef.current = { cause, reducedCoverage };
+      if (failedTiles === 0 && loadedTiles > 0 && !cause) {
+        coverageRef.current = { bounds, until: Date.now() + Math.max(minRefreshSeconds, refreshAfterSeconds) * 1_000 };
+      }
+      const data = retained.size ? snapshot() : null;
+      setLiveState({
+        data,
+        fetching: false,
+        loadedTiles,
+        totalTiles: totalViewportTiles,
+        failedTiles,
+        error: failedTiles && !retained.size ? "Live traffic is temporarily unavailable." : null,
+        cause,
+        reducedCoverage,
+      });
+      // A failed or empty round is retried quickly instead of waiting a full
+      // refresh interval with a blank or stale map.
+      const retrySoon = failedTiles > 0 || retained.size === 0;
+      // While degraded, retry gently: the server already holds the last snapshot.
+      refreshTimer = setTimeout(requestLiveRefresh, retrySoon ? (cause ? 30_000 : 5_000) : Math.max(cause ? 30 : minRefreshSeconds, refreshAfterSeconds) * 1_000);
+    });
+
+    return () => {
+      controller.abort();
+      if (refreshTimer) clearTimeout(refreshTimer);
+    };
+  }, [bounds, liveAvailable, liveEnabled, liveProbePending, liveRefresh, requestLiveRefresh, visibleBoundsRef]);
+
+  const [statusNow, setStatusNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!liveState.cause) return;
+    setStatusNow(Date.now());
+    const timer = setInterval(() => setStatusNow(Date.now()), 5_000);
+    return () => clearInterval(timer);
+  }, [liveState.cause]);
+  const globalObservation = bounds && viewportTileCount(bounds) > 2 ? keptSnapshotRef.current?.observation : undefined;
+  const lastAnswer = globalObservation ?? lastAnswerRef.current;
+  const snapshotAge = lastAnswer ? snapshotAgeSeconds(lastAnswer, statusNow) : null;
+  const usingGlobalContext = Boolean(liveState.reducedCoverage && globalObservation);
+  return { liveState, snapshotAge, usingGlobalContext, requestLiveRefresh };
+}

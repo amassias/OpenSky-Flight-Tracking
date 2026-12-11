@@ -64,6 +64,7 @@ test('when the snapshot is unavailable a wide view falls back to a few local cel
   await page.goto('/?at=48,5,5');
   const status = page.locator('.map-status');
   await expect(status).toContainText('reduced coverage', { timeout: 10_000 });
+  await expect(status).toContainText('local observations from');
   await expect(status).toContainText('OpenSky is not answering');
   const cells = calls.filter(path => path === '/api/live-flights').length;
   expect(cells).toBeGreaterThan(1);
@@ -98,9 +99,30 @@ test('a successful but 44-minute-old snapshot switches to fresh local positions 
   const calls: string[] = [];
   await mockApi(page, { snapshot: () => ({ status: 200, json: snapshot({ time: Math.floor(Date.now() / 1000) - 44 * 60 }) }), cells: 'ok' }, calls);
   await page.goto('/?at=48,5,5');
-  await expect(page.locator('.map-status')).toContainText('reduced coverage', { timeout: 10_000 });
+  const status = page.locator('.map-status');
+  await expect(status).toContainText('reduced coverage', { timeout: 10_000 });
+  await expect(status).toContainText(/global snapshot from 26[4-5]\d s ago/);
   expect(calls).toContain('/api/live-flights');
   await expect(page.getByLabel('Connection status')).toContainText('Delayed');
   await expect(page.locator('[data-icao24^="c"]')).not.toHaveCount(0);
   await page.screenshot({ path: info.outputPath('freshness-recovery.png') });
+});
+
+
+test('a delayed local fallback cannot erase the last global observations', async ({ page }) => {
+  const snapshotTime = Math.floor(Date.now() / 1000) - 600;
+  const aircraft = [
+    ['400000', 'CONTEXT1', 48, 5, 10000, 10000, 200, 90, 0, 0, null, 3, 'adsb', 5],
+    ['400001', 'CONTEXT2', 48.01, 5, 10000, 10000, 200, 90, 0, 0, null, 3, 'adsb', 5],
+  ];
+  await mockApi(page, { snapshot: () => ({ status: 200, json: snapshot({ time: snapshotTime, count: aircraft.length, aircraft }) }), cells: 'ok' });
+  await page.route('**/api/live-flights**', route => route.fulfill({
+    json: { ...localCell(0), time: snapshotTime, degraded: true, states: [{
+      ...localCell(0).states[0], latitude: 48, longitude: 5, time_position: snapshotTime - 5,
+    }] },
+  }));
+  await page.goto('/?at=48,5,5');
+  await expect(page.locator('.map-status')).toContainText('reduced coverage', { timeout: 10_000 });
+  await expect(page.locator('[data-icao24="400000"]')).toHaveCount(1);
+  await expect(page.locator('[data-icao24="400001"]')).toHaveCount(1);
 });

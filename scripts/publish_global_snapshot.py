@@ -5,7 +5,7 @@ Run by .github/workflows/global-snapshot.yml. Vercel cannot connect to
 opensky-network.org, but GitHub runners can, so the runner fetches the snapshot
 and publishes it; the app reads the published file (backend/api_client.py).
 Uses OAuth2 when OPEN_SKY_CLIENT_ID/OPEN_SKY_CLIENT_SECRET are valid, and
-falls back to the anonymous endpoint otherwise. Never overwrites a good file
+falls back to the anonymous endpoint when the workflow allows it. Never overwrites a good file
 with a broken one: on any failure it exits non-zero and writes nothing.
 """
 import json
@@ -47,13 +47,16 @@ def access_token() -> Optional[str]:
         timeout=20,
     )
     if not response.ok:
-        print(f"OAuth token refused ({response.status_code}); using the anonymous endpoint", file=sys.stderr)
+        print(f"OAuth token refused ({response.status_code})", file=sys.stderr)
         return None
     return response.json().get("access_token")
 
 
-def main(output_path: str) -> int:
+def main(output_path: str | os.PathLike, *, allow_anonymous: bool = True) -> int:
     token = access_token()
+    if not token and not allow_anonymous:
+        print("Skipping this OAuth-only slot because no access token is available.")
+        return 0
     headers = {"Authorization": f"Bearer {token}"} if token else {}
     response = requests.get(STATES_URL, params={"extended": 1}, headers=headers, timeout=60)
     print(
@@ -74,4 +77,7 @@ def main(output_path: str) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "snapshot.json"))
+    sys.exit(main(
+        sys.argv[1] if len(sys.argv) > 1 else "snapshot.json",
+        allow_anonymous=os.getenv("SKYTRACE_ALLOW_ANONYMOUS", "true") == "true",
+    ))

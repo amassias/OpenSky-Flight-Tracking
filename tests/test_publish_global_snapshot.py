@@ -32,3 +32,16 @@ def test_a_suspiciously_small_world_is_rejected_so_it_cannot_overwrite_a_good_on
 
 def test_an_old_response_is_rejected():
     assert "old" in publisher.validate(world(taken_at=NOW - 3600), now=NOW)
+
+
+def test_oauth_only_run_skips_anonymous_requests_when_credentials_fail(monkeypatch, tmp_path):
+    monkeypatch.setattr(publisher, "access_token", lambda: None)
+
+    def unexpected_request(*args, **kwargs):
+        pytest.fail("OAuth-only runs must not spend anonymous credits")
+
+    monkeypatch.setattr(publisher.requests, "get", unexpected_request)
+    output = tmp_path / "snapshot.json"
+
+    assert publisher.main(output, allow_anonymous=False) == 0
+    assert not output.exists()

@@ -56,3 +56,15 @@ dated context outside refreshed cells; coverage is explicitly reduced. Both
 status badges say Delayed while the feed is degraded, even if health succeeds.
 This favours fresh local positions over claiming current worldwide coverage
 from a publication that GitHub Actions may delay by tens of minutes.
+
+
+## Publication schedule correction (2026-12-11)
+
+Production returned 503 for the world after roughly eleven hours without a
+publication, while the Local feed still answered. A manual workflow run
+confirmed anonymous OpenSky access. The workflow now uses scheduled slots
+away from the top of the hour and reads the triggering cron expression to
+determine whether anonymous access is allowed. At 15-minute intervals,
+scheduled anonymous requests use up to 384 credits per day. Valid OAuth
+credentials also enable the intermediate slots, for a five-minute target.
+GitHub Actions can delay or drop scheduled runs.

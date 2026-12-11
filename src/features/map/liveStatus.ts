@@ -40,15 +40,19 @@ interface LiveStatusInput {
   ageSeconds: number | null;
   /** Only Local feed cells answered, so far fewer aircraft than the Global snapshot. */
   reducedCoverage: boolean;
+  usingGlobalContext?: boolean;
 }
 
 /** Map status line. The last snapshot stays visible and is labelled with its age. */
-export function describeLiveStatus({ count, cause, ageSeconds, reducedCoverage }: LiveStatusInput): string {
+export function describeLiveStatus({ count, cause, ageSeconds, reducedCoverage, usingGlobalContext }: LiveStatusInput): string {
   if (!cause) return `${count} aircraft`;
   if (count === 0) return `Live traffic unavailable · ${CAUSE_TEXT[cause]}`;
   const parts = [`${count} aircraft`];
   if (reducedCoverage) parts.push("reduced coverage");
-  if (ageSeconds != null) parts.push(`snapshot from ${Math.max(0, Math.round(ageSeconds))} s ago`);
+  if (ageSeconds != null) {
+    const source = usingGlobalContext ? "global snapshot" : reducedCoverage ? "local observations" : "snapshot";
+    parts.push(`${source} from ${Math.max(0, Math.round(ageSeconds))} s ago`);
+  }
   parts.push(CAUSE_TEXT[cause]);
   return parts.join(" · ");
 }
