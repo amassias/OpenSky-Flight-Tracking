@@ -23,7 +23,7 @@ Explore the aircraft above you, follow a flight across the map, or inspect traff
 - **Replay a flight.** In a selected flight's altitude profile, **Replay this flight** plays the recorded trace back on the map at ×1 to ×300 with a slider through the recording. Between two points more than five minutes apart it holds the last recorded position and says so instead of drawing a path.
 - **Take a trace with you.** Export a recorded trace as GPX or CSV from the altitude profile; only recorded points are written, never estimated ones.
 - **Get told about watched aircraft.** While the page is open, saved aircraft in view announce take-off, landing, an emergency squawk and their return to view, with optional browser notifications in **Alerts**. Aircraft outside the current view are not tracked.
-- **Use it in French or English.** The language follows the browser and changes in **Display → Language**; the shell, filters, list, shortcuts and map messages are translated, the other screens are still English. SkyTrace is installable and opens offline to its app shell; live data is never cached.
+- **Use it in French or English.** The language follows the browser and changes in **Display → Language**; the shell, search, filters, list, flight-detail section titles, alerts, watchlist, shortcuts and map messages are translated; airport boards, the tour and most flight-detail values are still English. SkyTrace is installable and opens offline to its app shell; live data is never cached.
 
 The same workflows are available on desktop and phone. Data coverage and enrichment depend on the providers; unknown routes and delayed feeds are labelled in the interface.
 

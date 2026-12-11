@@ -62,7 +62,7 @@ Rédigé le 2026-12-11 à partir de `main` (commit `31d8cd5`), du README, de `PR
 
 | ID | Statut |
 | --- | --- |
-| F01 | Partiel : coque, filtres, liste, raccourcis et messages de carte traduits. Détail du vol, aéroports, recherche, visite guidée et alertes restent en anglais. |
+| F01 | Partiel : coque, recherche, filtres, liste, titres du détail, alertes, suivis, raccourcis et messages de carte traduits. Tableaux d'aéroport, visite guidée et le contenu du détail du vol restent en anglais. |
 | F02 | Fait : radar RainViewer optionnel, jusqu'au zoom 7 réel. |
 | F04 | Fait, limité aux avions de la vue actuelle et à la page ouverte. |
 | F05 | Partiel : distance et direction depuis le centre de la carte, pas depuis la position de l'utilisateur. |

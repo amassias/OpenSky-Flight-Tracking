@@ -1,3 +1,4 @@
+import { useT } from "../../shared/i18n";
 import { positionAge, positionAgeLabel } from "../../features/flights/flightTelemetry";
 import { useNowSeconds } from "../../features/map/aircraftMotion";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -44,6 +45,7 @@ function matchAircraft(aircraft: readonly LiveAircraft[], query: string): LiveAi
 }
 
 export function OmniSearch({ aircraft, recent, popular, focusRequest = 0, onSelectAircraft, onSelectAirframe, onSelectAirport }: OmniSearchProps) {
+  const t = useT();
   const listboxId = useId();
   const [shortcut] = useState(() => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "⌘K" : "Ctrl K");
   const input = useRef<HTMLInputElement>(null);
@@ -169,13 +171,13 @@ export function OmniSearch({ aircraft, recent, popular, focusRequest = 0, onSele
           id="omni-search"
           type="text"
           role="combobox"
-          aria-label="Search flights and airports"
+          aria-label={t("omni.label")}
           aria-autocomplete="list"
           aria-controls={listboxId}
           aria-expanded={open}
           aria-activedescendant={open && options[active] ? `${listboxId}-${active}` : undefined}
           aria-keyshortcuts="Meta+K Control+K /"
-          placeholder="Search flight, registration or airport"
+          placeholder={t("omni.placeholder")}
           autoComplete="off"
           spellCheck={false}
           value={query}
@@ -184,7 +186,7 @@ export function OmniSearch({ aircraft, recent, popular, focusRequest = 0, onSele
           onKeyDown={handleKeyDown}
         />
         {query
-          ? <button type="button" className="omni-clear" aria-label="Clear search" onClick={() => { setQuery(""); input.current?.focus(); }}><X size={13} /></button>
+          ? <button type="button" className="omni-clear" aria-label={t("omni.clear")} onClick={() => { setQuery(""); input.current?.focus(); }}><X size={13} /></button>
           : <kbd className="omni-shortcut mono" aria-hidden="true">{shortcut}</kbd>}
       </div>
 
@@ -192,14 +194,14 @@ export function OmniSearch({ aircraft, recent, popular, focusRequest = 0, onSele
         // Keep input focus during pointer selection: Safari otherwise blurs it
         // with no relatedTarget and closes the list before click fires.
         <div className="omni-results" id={listboxId} role="listbox" onMouseDown={(event) => event.preventDefault()}>
-          {showAircraftGroup && <div className="omni-group">{globalAircraft.data ? "Live aircraft" : "Aircraft on the map"}</div>}
+          {showAircraftGroup && <div className="omni-group">{globalAircraft.data ? t("omni.liveAircraft") : t("omni.mapAircraft")}</div>}
           {options.map((option, index) => {
             const age = option.kind === "aircraft" ? positionAge(option.flight, now) : null;
             return (
             <div key={option.id}>
-              {option.kind === "airframe" && index === aircraftCount && <div className="omni-group">Airframe by registration</div>}
+              {option.kind === "airframe" && index === aircraftCount && <div className="omni-group">{t("omni.airframe")}</div>}
               {option.kind === "airport" && index === airportStart && showAirportGroup && (
-                <div className="omni-group">{trimmed.length >= 2 ? (searching ? "Airports · searching…" : "Airports") : recent.length ? "Recent airports" : "Popular airports"}</div>
+                <div className="omni-group">{trimmed.length >= 2 ? (searching ? t("omni.airportsSearching") : t("omni.airports")) : recent.length ? t("omni.recent") : t("omni.popular")}</div>
               )}
               <button
                 type="button"
@@ -215,9 +217,9 @@ export function OmniSearch({ aircraft, recent, popular, focusRequest = 0, onSele
                     <span className="omni-icon"><Plane size={14} aria-hidden="true" /></span>
                     <span className="omni-copy">
                       <strong className="mono">{option.flight.callsign || option.flight.icao24.toUpperCase()}</strong>
-                      <small>{[flightNumberForCallsign(option.flight.callsign), option.flight.airline_name, option.flight.aircraft_type, option.flight.registration].filter(Boolean).join(" · ") || "Aircraft"}</small>
+                      <small>{[flightNumberForCallsign(option.flight.callsign), option.flight.airline_name, option.flight.aircraft_type, option.flight.registration].filter(Boolean).join(" · ") || t("omni.aircraft")}</small>
                     </span>
-                    <span className="omni-tag">{age == null || age > 60 ? positionAgeLabel(age) : "Show"}</span>
+                    <span className="omni-tag">{age == null || age > 60 ? positionAgeLabel(age) : t("omni.show")}</span>
                   </>
                 ) : option.kind === "airframe" ? (
                   <>
@@ -226,7 +228,7 @@ export function OmniSearch({ aircraft, recent, popular, focusRequest = 0, onSele
                       <strong className="mono">{option.registration || option.icao24.toUpperCase()}</strong>
                       <small>{[option.registry?.type, option.registry?.owner, option.icao24.toUpperCase()].filter(Boolean).join(" · ")}</small>
                     </span>
-                    <span className="omni-tag">History</span>
+                    <span className="omni-tag">{t("omni.history")}</span>
                   </>
                 ) : (
                   <>
@@ -235,18 +237,18 @@ export function OmniSearch({ aircraft, recent, popular, focusRequest = 0, onSele
                       <strong>{option.airport.name}</strong>
                       <small><MapPin size={10} aria-hidden="true" /> {option.airport.region || option.airport.country} · {option.airport.icao}</small>
                     </span>
-                    <span className="omni-tag">Board</span>
+                    <span className="omni-tag">{t("omni.board")}</span>
                   </>
                 )}
               </button>
             </div>
             );
           })}
-          {searching && options.length === 0 && <p className="omni-empty">Searching…</p>}
+          {searching && options.length === 0 && <p className="omni-empty">{t("omni.searching")}</p>}
           {empty && <p className="omni-empty">No live aircraft or airport matches “{trimmed}”.</p>}
-          {globalAircraft.isError && <p className="omni-empty" role="alert">Worldwide aircraft lookup is unavailable right now. Aircraft on the map can still be searched.</p>}
-          {airportSearch.isError && trimmed.length >= 2 && !searching && <p className="omni-empty" role="alert">Airport search is unavailable right now.</p>}
-          <details className="omni-hint"><summary>Search worldwide · callsign, registration or airport</summary><p>Complete callsigns such as BAW52T search live aircraft worldwide. Ticket flight numbers try the airline’s numeric callsign; ATC callsigns can differ. An aircraft registration opens its history.</p></details>
+          {globalAircraft.isError && <p className="omni-empty" role="alert">{t("omni.worldwideDown")}</p>}
+          {airportSearch.isError && trimmed.length >= 2 && !searching && <p className="omni-empty" role="alert">{t("omni.airportsDown")}</p>}
+          <details className="omni-hint"><summary>{t("omni.hintSummary")}</summary><p>{t("omni.hintBody")}</p></details>
         </div>
       )}
     </div>

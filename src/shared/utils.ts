@@ -1,3 +1,4 @@
+import { translate } from "./i18n";
 import { longitudeRange } from "./geoBounds";
 import { aircraftModel } from "./aircraftIdentity";
 import { AIRLINE_ICAO_BY_IATA } from "./airlineCodes";
@@ -104,10 +105,10 @@ export function extent(values: readonly number[]): { min: number; max: number } 
 }
 
 export function statusLabel(status?: FlightStatus, onGround?: boolean | null): string {
-  if (status === "airborne" || onGround === false) return "Airborne";
-  if (status === "on_ground" || onGround === true) return "On ground";
-  if (status === "completed") return "Completed";
-  return "Unknown";
+  if (status === "airborne" || onGround === false) return translate("status.airborne");
+  if (status === "on_ground" || onGround === true) return translate("status.onGround");
+  if (status === "completed") return translate("status.completed");
+  return translate("status.unknown");
 }
 
 export function flightId(flight: Flight): string {

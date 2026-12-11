@@ -354,7 +354,7 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
       <AircraftCabin key={`${flight.icao24}:${flight.aircraft_type}`} flight={flight} />
 
       {operations && (
-        <Section title="Operations">
+        <Section title={t("details.operations")}>
           <div className="operations-status-row">
             <strong>{operations.status || "Status unavailable"}</strong>
             <span className={operations.cancelled ? "operations-flag is-alert" : operations.diverted ? "operations-flag is-warning" : "operations-flag"}>
@@ -377,7 +377,7 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
         </Section>
       )}
 
-      {hasProfile && <Section title="Aircraft">
+      {hasProfile && <Section title={t("details.aircraft")}>
         <div className="aircraft-profile-grid">
           {flight.registration && <div><span>Registration</span><strong className="mono">{flight.registration}{flight.registration_source === "schedule" ? " (scheduled)" : ""}</strong></div>}
           {flight.aircraft_type && <div><span>Type code</span><strong className="mono">{flight.aircraft_type}</strong></div>}
@@ -389,11 +389,11 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
         </div>
       </Section>}
 
-      {(airframeHistory.data && hasAirframeRecord(airframeHistory.data, flight)) && <Section title="Airframe history" aside="Owners · registrations">
+      {(airframeHistory.data && hasAirframeRecord(airframeHistory.data, flight)) && <Section title={t("details.airframeHistory")} aside={t("details.airframeAside")}>
         <AirframeHistory flight={flight} />
       </Section>}
 
-      {(path.some(point => point[3] != null && Number.isFinite(point[3])) || Boolean(trackError)) && flight.data_source !== "scheduled" && <Section title="Altitude profile" aside={trackLoading ? "Updating…" : undefined} open>
+      {(path.some(point => point[3] != null && Number.isFinite(point[3])) || Boolean(trackError)) && flight.data_source !== "scheduled" && <Section title={t("details.altitudeProfile")} aside={trackLoading ? t("details.updating") : undefined} open>
         {path.some(point => point[3] != null && Number.isFinite(point[3])) ? <>
           <AltitudeChart points={path} />
           <ReplayControls path={path} icao24={flight.icao24} />
@@ -408,7 +408,7 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
         </> : <div className="track-refresh-notice" role="status"><p className="track-error" title={trackError}>Track unavailable</p><button className="text-button" type="button" onClick={onRetryTrack}>Retry track</button></div>}
       </Section>}
 
-      <Section title="Signal and navigation" aside={emergency ? emergency.label : undefined}>
+      <Section title={t("details.signal")} aside={emergency ? emergency.label : undefined}>
         <div className="signal-profile-grid">
           {(flight.seen_position_seconds != null) && <div><span>Last position</span><strong className="mono">{formatAge(flight.seen_position_seconds)}</strong></div>}
           {(flight.seen_seconds != null) && <div><span>Last message</span><strong className="mono">{formatAge(flight.seen_seconds)}</strong></div>}

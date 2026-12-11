@@ -252,22 +252,22 @@ export function FlightList({
           <Filter size={14} aria-hidden="true" />
           <span className="sr-only">Flight status</span>
           <select value={status} onChange={(event) => setStatus(event.target.value as StatusFilter)}>
-            <option value="all">All status</option>
-            <option value="airborne">Airborne</option>
-            <option value="on_ground">On ground</option>
-            <option value="completed">Completed</option>
+            <option value="all">{t("list.allStatus")}</option>
+            <option value="airborne">{t("status.airborne")}</option>
+            <option value="on_ground">{t("status.onGround")}</option>
+            <option value="completed">{t("status.completed")}</option>
           </select>
         </label>
         <label className="select-control" title="Sort flights">
           <ArrowDownUp size={14} aria-hidden="true" />
-          <span className="sr-only">Sort order</span>
+          <span className="sr-only">{t("list.sortLabel")}</span>
           <select value={sort} onChange={(event) => setSort(event.target.value as SortOrder)}>
-            {!live && <option value="time_desc">Latest</option>}
-            {!live && <option value="time_asc">Earliest</option>}
-            <option value="airline_asc">Airline A–Z</option>
-            <option value="distance_asc" disabled={!referencePoint}>Nearest</option>
-            <option value="altitude_desc">Highest</option>
-            <option value="speed_desc">Fastest</option>
+            {!live && <option value="time_desc">{t("list.sortLatest")}</option>}
+            {!live && <option value="time_asc">{t("list.sortEarliest")}</option>}
+            <option value="airline_asc">{t("list.sortAirline")}</option>
+            <option value="distance_asc" disabled={!referencePoint}>{t("list.sortNearest")}</option>
+            <option value="altitude_desc">{t("list.sortHighest")}</option>
+            <option value="speed_desc">{t("list.sortFastest")}</option>
           </select>
         </label>
       </div>
@@ -275,7 +275,7 @@ export function FlightList({
       {notice && <div className="data-notice-inline" role="status">{notice}</div>}
       {filtersActive && flights.length > 0 && (
         <div className="list-filter-count" role="status">
-          <span className="mono">{visibleFlights.length} of {flights.length} shown</span>
+          <span className="mono">{t("list.shown", { shown: visibleFlights.length, total: flights.length })}</span>
           <button type="button" onClick={clearFilters}>Clear</button>
         </div>
       )}
@@ -291,13 +291,13 @@ export function FlightList({
         onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) releaseOrder(); }}>
         {loading && flights.length === 0 && <div className="movement-loading" role="status">
           <span className="movement-loading-radar" aria-hidden="true"><span /></span>
-          <div><strong>Loading airport movements</strong><span>Checking recorded flights and the latest available traffic…</span></div>
+          <div><strong>{t("list.loadingMovements")}</strong><span>{t("list.loadingMovementsBody")}</span></div>
         </div>}
-        {loading && flights.length > 0 && <div className="list-refreshing" role="status"><span /> Refreshing movements</div>}
+        {loading && flights.length > 0 && <div className="list-refreshing" role="status"><span /> {t("list.refreshing")}</div>}
         {!loading && errorMessage && (
           <div className="message-state error-state">
             <span className="message-icon">!</span>
-            <h3>{flights.length ? "Refresh failed · previous results kept" : "Flight data unavailable"}</h3>
+            <h3>{flights.length ? t("list.refreshFailed") : t("list.unavailable")}</h3>
             <p>{errorMessage}</p>
             <button type="button" className="secondary-button" onClick={onRetry}>Try again</button>
           </div>
@@ -315,13 +315,13 @@ export function FlightList({
           <div className="message-state compact">
             <h3>No matching flights</h3>
             <p>Nothing in this list matches the current filter.</p>
-            <button type="button" className="secondary-button" onClick={clearFilters}>Clear filters</button>
+            <button type="button" className="secondary-button" onClick={clearFilters}>{t("list.clearFilters")}</button>
           </div>
         )}
         {!loading && !errorMessage && !hasSearched && (
           <div className="message-state">
-            <h3>No airport selected</h3>
-            <p>Search an airport to list its departures and arrivals.</p>
+            <h3>{t("list.noAirport")}</h3>
+            <p>{t("list.noAirportBody")}</p>
           </div>
         )}
         {visibleFlights.slice(0, limit).map((flight) => (
@@ -337,7 +337,7 @@ export function FlightList({
         ))}
         {hasMore && (
           <button type="button" ref={moreRef} className="list-more" onClick={() => setLimit((current) => current + PAGE_SIZE)}>
-            Show more · {visibleFlights.length - limit} remaining
+            {t("list.showMore", { count: visibleFlights.length - limit })}
           </button>
         )}
       </div>
