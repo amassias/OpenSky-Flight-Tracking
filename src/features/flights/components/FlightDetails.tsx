@@ -18,6 +18,7 @@ import { aircraftModel, aircraftManufacturer } from "../../../shared/aircraftIde
 import { aircraftIconKind } from "../../../shared/utils";
 import { AltitudeChart } from "./AltitudeChart";
 import { CompareChart } from "./CompareChart";
+import { shareCardBlob, shareCardContent } from "../shareCard";
 import { compareSeries, pinForComparison, usePinnedComparison } from "../compare";
 import { ReplayControls } from "./ReplayControls";
 import { hasExportableTrace, traceFileName, traceToCsv, traceToGpx, type TraceFormat } from "../traceExport";
@@ -201,6 +202,20 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
   }, [airframe, liveFlight]);
   const path = useMemo(() => track?.track.path ?? [], [track]);
   const pinnedFlight = usePinnedComparison();
+  const shareImage = async () => {
+    try {
+      const blob = await shareCardBlob(shareCardContent(flight, path));
+      const name = `${(flight.callsign?.trim() || flight.icao24).toLowerCase()}-skytrace.png`;
+      const file = new File([blob], name, { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: flight.callsign?.trim() || flight.icao24 }); return; }
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url; link.download = name; link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      if ((error as Error).name !== "AbortError") console.warn("Share image failed", error);
+    }
+  };
   const currentSeries = useMemo(() => compareSeries(flight.icao24, flight.callsign?.trim() || flight.registration || flight.icao24.toUpperCase(), path), [flight.icao24, flight.callsign, flight.registration, path]);
   const traceSource = TRACE_SOURCES[track?.track.source ?? ""];
   const airframeHistory = useAirframeHistory(flight.icao24);
@@ -264,6 +279,7 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
         <div className="details-actions">
           {onToggleWatch && <button type="button" className={`icon-button ${watched ? "is-on" : ""}`} onClick={onToggleWatch} aria-pressed={watched} aria-label={watched ? "Stop watching this aircraft" : "Watch this aircraft"} title={watched ? "Stop watching" : "Watch this aircraft"}><Bookmark size={16} /></button>}
           <button type="button" className="icon-button" onClick={onShare} aria-label="Copy share link" title="Copy share link"><Share2 size={16} /></button>
+          <button type="button" className="icon-button" onClick={() => void shareImage()} aria-label={t("share.image")} title={t("share.image")}><Copy size={16} /></button>
           <button type="button" className="icon-button" onClick={onClose} aria-label="Close flight details" title="Close (Esc)"><X size={18} /></button>
         </div>
       </header>

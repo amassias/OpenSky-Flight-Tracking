@@ -165,6 +165,7 @@ export const fr: Record<TranslationKey, string> = {
   "compare.stop": "Arrêter la comparaison",
   "compare.aria": "Altitude de {a} comparée à celle de {b}",
   "compare.note": "Altitude ({unit}) selon les minutes écoulées depuis le premier relevé d’altitude de chaque vol",
+  "share.image": "Enregistrer une image à partager",
   "alerts.retry": "Réessayer",
   "alerts.lastObservation": "Dernière observation",
   "alerts.latestSnapshot": "Dernier instantané",

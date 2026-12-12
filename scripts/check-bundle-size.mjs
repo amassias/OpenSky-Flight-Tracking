@@ -10,7 +10,9 @@ import { gzipSync } from "node:zlib";
 // cloud layer controls (90.0 kB measured). Map layers themselves load with the map chunk.
 // 2026-12-12: index raised from 93 to 96 kB for the airport hourly chart, emergency log and flight
 // comparison (92.9 kB measured). Next candidates to split out: the airport and flight-detail panels.
-const budgets = { index: 96_000, vendor: 125_000, maplibre: 282_000 };
+// 2026-12-12: raised to 100 kB (95.8 measured) for the airspace and airport-layout controls. FlightDetails stays in
+// the entry on purpose: an end-to-end test requires a selected flight to open within 200 ms.
+const budgets = { index: 100_000, vendor: 125_000, maplibre: 282_000 };
 const dir = "dist/assets";
 let failed = false;
 for (const [prefix, limit] of Object.entries(budgets)) {

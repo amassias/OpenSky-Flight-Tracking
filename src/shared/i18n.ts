@@ -170,6 +170,7 @@ export const en = {
   "compare.stop": "Stop comparing",
   "compare.aria": "Altitude of {a} compared with {b}",
   "compare.note": "Altitude ({unit}) against minutes since each flight's first altitude fix",
+  "share.image": "Save a share image",
   "alerts.retry": "Retry",
   "alerts.lastObservation": "Last observation",
   "alerts.latestSnapshot": "Latest snapshot",
