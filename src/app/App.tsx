@@ -39,6 +39,7 @@ if (typeof window !== "undefined") {
   else setTimeout(prefetch, 2000);
 }
 import { embedMode } from "./embed";
+import { buildUrlQuery } from "./urlState";
 const Onboarding = lazy(() => import("./components/Onboarding").then(module => ({ default: module.Onboarding })));
 const ShortcutsDialog = lazy(() => import("./components/ShortcutsDialog").then(module => ({ default: module.ShortcutsDialog })));
 
@@ -305,34 +306,9 @@ export function App() {
   });
 
   useEffect(() => {
-    const params = new URLSearchParams();
-    if (request) {
-      params.set("airport", request.airport.icao);
-      params.set("mode", request.mode);
-      if (airportView === "history") {
-        params.set("view", "history");
-        params.set("date", request.date);
-      }
-    }
     const openingSharedFlight = Boolean(sharedIcao24 && !restoredFlight.current);
     urlTracksMapRef.current = !request && !selectedFlight && !openingSharedFlight;
-    const view = latestViewRef.current ?? mapView;
-    if (!request && !selectedFlight && view && !openingSharedFlight) {
-      params.set("at", `${view.latitude.toFixed(3)},${view.longitude.toFixed(3)},${view.zoom}`);
-    }
-    if (openingSharedFlight) params.set("icao24", sharedIcao24!);
-    if (selectedFlight) {
-      params.set("icao24", selectedFlight.icao24);
-      if (selectedFlight.data_source === "scheduled") {
-        params.set("scheduled", "1");
-        params.set("callsign", selectedFlight.callsign);
-        if (selectedFlight.registration) params.set("registration", selectedFlight.registration);
-      }
-      const time = selectedFlight.primary_time ?? selectedFlight.first_seen;
-      if (time) params.set("time", String(time));
-    }
-    // Commas are legal in a query string; keep ?at=51.470,-0.454,10 readable.
-    const query = params.toString().replace(/%2C/g, ",");
+    const query = buildUrlQuery({ request, airportView, selectedFlight, openingSharedFlight, sharedIcao24, view: latestViewRef.current ?? mapView });
     const next = query ? `${window.location.pathname}?${query}` : window.location.pathname;
     // Follow mode settles the map every second; Safari throttles (and throws
     // on) frequent replaceState calls, so skip the ones that change nothing.
