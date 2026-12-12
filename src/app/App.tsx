@@ -40,6 +40,7 @@ if (typeof window !== "undefined") {
 }
 import { embedMode } from "./embed";
 import { buildUrlQuery } from "./urlState";
+import { deriveAirportBoard, liveSnapshotSummary } from "./liveBoard";
 import { useMapViewState } from "./useMapViewState";
 const Onboarding = lazy(() => import("./components/Onboarding").then(module => ({ default: module.Onboarding })));
 const ShortcutsDialog = lazy(() => import("./components/ShortcutsDialog").then(module => ({ default: module.ShortcutsDialog })));
@@ -53,15 +54,6 @@ interface FlightRequest {
 interface LiveFallbackSnapshot {
   airportIcao: string | null;
   data: LiveFlightsResponse;
-}
-
-function liveSnapshotSummary(flights: readonly Flight[]) {
-  return {
-    total: flights.length,
-    live_airborne: flights.filter((flight) => flight.status === "airborne" || flight.on_ground === false).length,
-    live_on_ground: flights.filter((flight) => flight.status === "on_ground" || flight.on_ground === true).length,
-    unique_airlines: new Set(flights.map((flight) => flight.airline_code).filter(Boolean)).size,
-  };
 }
 
 const FAVORITE_LIMIT = 8;
@@ -400,44 +392,13 @@ export function App() {
 
   // Airport board: recorded movements, falling back to the live map around
   // the airport when OpenSky history cannot be reached.
-  const nearbyLiveStates = useMemo(() => {
-    const latitude = request?.airport.latitude;
-    const longitude = request?.airport.longitude;
-    if (latitude == null || longitude == null) return [];
-    return liveStates.filter((flight) => flight.latitude != null && flight.longitude != null
-      && Math.abs(flight.latitude - latitude) <= 0.3 && Math.abs(flight.longitude - longitude) <= 0.45);
-  }, [liveStates, request?.airport.latitude, request?.airport.longitude]);
-  const matchingLiveSnapshot = Boolean(
-    request
-      && liveFallbackSnapshot?.airportIcao === request.airport.icao
-      && nearbyLiveStates.length,
-  );
-  const livePreviewDuringLoad = Boolean(flights.isFetching && matchingLiveSnapshot);
-  const clientLiveFallback = Boolean(flights.data?.source === "unavailable" && matchingLiveSnapshot);
-  const useLiveSnapshot = clientLiveFallback || livePreviewDuringLoad;
-  const airportFlights = useMemo(() => useLiveSnapshot
-    ? nearbyLiveStates.map((flight) => ({ ...flight, data_source: "live-nearby" as const }))
-    : flights.data?.flights ?? [], [flights.data, nearbyLiveStates, useLiveSnapshot]);
-  const showingLiveFallback = flights.data?.source === "live-nearby" || useLiveSnapshot;
-  const airportSummary = useLiveSnapshot ? liveSnapshotSummary(airportFlights) : flights.data?.summary;
-  // History that could not be loaded is unknown, not zero flights.
-  const summaryUnknown = flights.data?.source === "unavailable" && !useLiveSnapshot;
+  const board = useMemo(() => deriveAirportBoard({
+    request, history: flights.data, historyFetching: flights.isFetching,
+    snapshotAirportIcao: liveFallbackSnapshot?.airportIcao ?? null, liveStates,
+  }), [flights.data, flights.isFetching, liveFallbackSnapshot?.airportIcao, liveStates, request]);
+  const { flights: airportFlights, showingLiveFallback, summary: airportSummary, summaryUnknown, notice: airportNotice, code: airportCode, heading: boardHeading } = board;
   const summaryValue = (value?: number) => summaryUnknown ? "—" : value ?? 0;
   const liveSummary = useMemo(() => liveSnapshotSummary(filteredLive), [filteredLive]);
-  const airportNotice = livePreviewDuringLoad
-    ? `Loading ${request?.mode}s · showing live traffic around ${request?.airport.icao} meanwhile.`
-    : clientLiveFallback
-    ? `History is unavailable for ${request?.date}. Showing live traffic around ${request?.airport.icao} instead.`
-    : flights.data?.source === "live-nearby"
-    ? "History is unavailable. Showing aircraft currently near this airport."
-    : flights.data?.notice;
-  const airportCode = request ? request.airport.iata || request.airport.icao : null;
-  const boardHeading = request ? {
-    title: showingLiveFallback
-      ? `Live traffic around ${airportCode}`
-      : `${request.mode === "departure" ? "Departures from" : "Arrivals at"} ${airportCode}`,
-    subtitle: showingLiveFallback ? request.airport.name : `${request.date} · ${request.airport.name}`,
-  } : null;
 
   // Emergencies in the visible airspace are flagged on the map whatever panel
   // is open, the way FR24 surfaces 7500/7600/7700 squawks.

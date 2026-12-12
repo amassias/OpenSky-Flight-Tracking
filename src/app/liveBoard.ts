@@ -1,0 +1,79 @@
+import type { Airport, Flight, FlightMode, FlightsResponse, LiveAircraft } from "../shared/types";
+
+export function liveSnapshotSummary(flights: readonly Flight[]) {
+  return {
+    total: flights.length,
+    live_airborne: flights.filter((flight) => flight.status === "airborne" || flight.on_ground === false).length,
+    live_on_ground: flights.filter((flight) => flight.status === "on_ground" || flight.on_ground === true).length,
+    unique_airlines: new Set(flights.map((flight) => flight.airline_code).filter(Boolean)).size,
+  };
+}
+
+export interface BoardRequest {
+  airport: Pick<Airport, "icao" | "iata" | "name" | "latitude" | "longitude">;
+  mode: FlightMode;
+  date: string;
+}
+
+export interface BoardInput {
+  request: BoardRequest | null;
+  /** Recorded movements for the request, when loaded. */
+  history: FlightsResponse | undefined;
+  historyFetching: boolean;
+  /** The airport the current live snapshot was taken around. */
+  snapshotAirportIcao: string | null;
+  liveStates: readonly LiveAircraft[];
+}
+
+/** Live aircraft within roughly 30 km of the airport. */
+export function nearbyLiveStates(request: BoardRequest | null, liveStates: readonly LiveAircraft[]): LiveAircraft[] {
+  const latitude = request?.airport.latitude;
+  const longitude = request?.airport.longitude;
+  if (latitude == null || longitude == null) return [];
+  return liveStates.filter((flight) => flight.latitude != null && flight.longitude != null
+    && Math.abs(flight.latitude - latitude) <= 0.3 && Math.abs(flight.longitude - longitude) <= 0.45);
+}
+
+/**
+ * What the airport board shows: recorded movements, or live traffic around the airport while
+ * history loads or when it cannot be reached. Every fallback is named in `notice` and the heading
+ * so live aircraft are never presented as a day's recorded movements.
+ */
+export function deriveAirportBoard({ request, history, historyFetching, snapshotAirportIcao, liveStates }: BoardInput) {
+  const nearby = nearbyLiveStates(request, liveStates);
+  const matchingLiveSnapshot = Boolean(request && snapshotAirportIcao === request.airport.icao && nearby.length);
+  const livePreviewDuringLoad = Boolean(historyFetching && matchingLiveSnapshot);
+  const clientLiveFallback = Boolean(history?.source === "unavailable" && matchingLiveSnapshot);
+  const useLiveSnapshot = clientLiveFallback || livePreviewDuringLoad;
+  const flights: Flight[] = useLiveSnapshot
+    ? nearby.map((flight) => ({ ...flight, data_source: "live-nearby" as const }))
+    : history?.flights ?? [];
+  const showingLiveFallback = history?.source === "live-nearby" || useLiveSnapshot;
+  const notice = livePreviewDuringLoad
+    ? `Loading ${request?.mode}s · showing live traffic around ${request?.airport.icao} meanwhile.`
+    : clientLiveFallback
+    ? `History is unavailable for ${request?.date}. Showing live traffic around ${request?.airport.icao} instead.`
+    : history?.source === "live-nearby"
+    ? "History is unavailable. Showing aircraft currently near this airport."
+    : history?.notice;
+  const code = request ? request.airport.iata || request.airport.icao : null;
+  const heading = request ? {
+    title: showingLiveFallback
+      ? `Live traffic around ${code}`
+      : `${request.mode === "departure" ? "Departures from" : "Arrivals at"} ${code}`,
+    subtitle: showingLiveFallback ? request.airport.name : `${request.date} · ${request.airport.name}`,
+  } : null;
+  return {
+    nearby,
+    flights,
+    useLiveSnapshot,
+    livePreviewDuringLoad,
+    showingLiveFallback,
+    summary: useLiveSnapshot ? liveSnapshotSummary(flights) : history?.summary,
+    // History that could not be loaded is unknown, not zero flights.
+    summaryUnknown: history?.source === "unavailable" && !useLiveSnapshot,
+    notice,
+    code,
+    heading,
+  };
+}
