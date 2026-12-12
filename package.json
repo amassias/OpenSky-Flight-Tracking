@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "check": "npm run lint && npm run test && npm run build",
-    "check:size": "node scripts/check-bundle-size.mjs"
+    "check:size": "node scripts/check-bundle-size.mjs",
+    "capture:real": "node scripts/capture-real-tiles.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.81.5",
