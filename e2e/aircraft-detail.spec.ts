@@ -80,6 +80,33 @@ test('opens immediately, estimates the route, shows sourced variants and survive
   expect(errors).toEqual([]);
 });
 
+test('shows operator-filtered traffic from flight details', async ({ page, isMobile }) => {
+  await page.goto('/?at=48.5,2.2,10');
+  if (!isMobile) {
+    await page.getByRole('button', { name: 'Collapse traffic panel' }).click();
+  }
+  await expect(page.getByRole('button', { name: /Open traffic panel/ })).toBeVisible();
+  await page.getByRole('combobox', { name: 'Search flights and airports' }).fill('AFR123');
+  await page.getByRole('option', { name: /AFR123/ }).click();
+  const details = page.getByRole('complementary', { name: 'Selected flight details' });
+  await details.locator('summary').getByText('Aircraft', { exact: true }).click();
+  await details.getByRole('button', { name: 'Show this operator in view' }).click();
+
+  const inView = page.getByRole('tab', { name: /In view/ });
+  await expect(inView).toBeVisible({ timeout: 5000 });
+  await expect(inView).toHaveAttribute('aria-selected', 'true');
+  const traffic = page.getByRole('tabpanel', { name: /In view/ });
+  await expect(traffic.getByRole('status').filter({ hasText: 'Map filters are on' })).toContainText('Air France · 1 of 4 aircraft shown');
+  await expect(traffic.getByRole('button', { name: /AFR123/ })).toBeVisible();
+  await expect(traffic.getByRole('button', { name: /EZY456/ })).toHaveCount(0);
+  if (isMobile) {
+    await expect(details).toBeHidden();
+    await expect(inView).toBeFocused();
+  } else {
+    await expect(details).toBeVisible();
+  }
+});
+
 test('reveals labels with zoom, hides failed logos, and animates only flying rotors', async ({ page, isMobile }) => {
   await page.goto('/?at=48.5,2.2,7');
   await expect(page.locator('.aircraft-marker')).toHaveCount(4);

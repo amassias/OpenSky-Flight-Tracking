@@ -456,6 +456,17 @@ export function App() {
     setSelectedFlight(flight);
   }, []);
 
+  function showOperatorTraffic(operator: string) {
+    setFilters({ ...filters, query: operator });
+    setTrafficOpen(true);
+    setTab("live");
+    if (window.matchMedia?.("(max-width: 900px)").matches) {
+      setSheetExpanded(false);
+      setSelectedFlight(null);
+      requestAnimationFrame(() => document.getElementById("traffic-tab-live")?.focus());
+    }
+  }
+
   const toggleWatched = useCallback((flight: Flight) => {
     const result = toggleWatch(watchlist, watchEntryFor(flight));
     if (result.refused) { setToast(`The watchlist holds ${WATCHLIST_LIMIT} aircraft. Remove one first.`); return; }
@@ -712,7 +723,7 @@ export function App() {
               onShare={shareView}
               watched={isWatched(watchlist, detailsFlight.icao24)}
               onToggleWatch={() => toggleWatched(detailsFlight)}
-              onFilterOperator={(operator) => { setFilters({ ...filters, query: operator }); setTab("live"); }}
+              onFilterOperator={showOperatorTraffic}
               observer={userPosition}
             />
             </PanelBoundary>
@@ -757,7 +768,7 @@ export function App() {
                     </div>
                     {filtersActive && (
                       <div className="data-notice-inline" role="status">
-                        Map filters are on · {filteredLive.length} of {liveStates.length} aircraft shown.
+                        Map filters are on{filters.query && <> · <strong>{filters.query}</strong></>} · {filteredLive.length} of {liveStates.length} aircraft shown.
                         <button type="button" onClick={() => setFilters(NO_FILTERS)}>Reset</button>
                       </div>
                     )}

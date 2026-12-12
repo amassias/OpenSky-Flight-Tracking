@@ -54,7 +54,7 @@ export function OmniSearch({ aircraft, recent, popular, focusRequest = 0, onSele
   const [debounced, setDebounced] = useState("");
   const [open, setOpen] = useState(false);
   const now = useNowSeconds(open);
-  const [active, setActive] = useState(0);
+  const [activeOptionId, setActiveOptionId] = useState<string | null>(null);
   const lastFocusRequest = useRef(focusRequest);
 
   useEffect(() => {
@@ -112,7 +112,7 @@ export function OmniSearch({ aircraft, recent, popular, focusRequest = 0, onSele
       ? [{ kind: "airframe" as const, id: `r-${airframe.data.icao24}`, icao24: airframe.data.icao24, registration: airframe.data.registration, registry: airframe.data.registry }]
       : [];
     return [
-      ...(trimmed === debounced && globalAircraft.data && !aircraftMatches.some(flight => flight.icao24 === globalAircraft.data!.icao24) ? [{ kind: "aircraft" as const, id: `g-${globalAircraft.data.icao24}`, flight: globalAircraft.data }] : []),
+      ...(trimmed === debounced && globalAircraft.data && !aircraftMatches.some(flight => flight.icao24 === globalAircraft.data!.icao24) ? [{ kind: "aircraft" as const, id: `a-${globalAircraft.data.icao24}`, flight: globalAircraft.data }] : []),
       ...aircraftMatches.map((flight) => ({ kind: "aircraft" as const, id: `a-${flight.icao24}`, flight })),
       ...found,
       ...airports.map((airport) => ({ kind: "airport" as const, id: `p-${airport.icao}`, airport })),
@@ -120,9 +120,10 @@ export function OmniSearch({ aircraft, recent, popular, focusRequest = 0, onSele
   }, [aircraftMatches, globalAircraft.data, airframe.data, airframeQuery, airportData, debounced, popular, recent, trimmed]);
   const searching = trimmed.length >= 2 && (trimmed !== debounced || airportSearch.isFetching || globalAircraft.isFetching);
 
-  useEffect(() => {
-    setActive((current) => Math.min(current, Math.max(options.length - 1, 0)));
-  }, [options.length]);
+  // The first result is implicit until the user moves the highlight. If that
+  // explicitly highlighted option disappears, Enter must wait for a new choice.
+  const activeIndex = activeOptionId === null ? 0 : options.findIndex((option) => option.id === activeOptionId);
+  const activeOption = options[activeIndex];
 
   useEffect(() => {
     function dismiss(event: PointerEvent) {
@@ -132,11 +133,16 @@ export function OmniSearch({ aircraft, recent, popular, focusRequest = 0, onSele
     return () => document.removeEventListener("pointerdown", dismiss);
   }, []);
 
+  function changeQuery(value: string) {
+    setQuery(value);
+    setActiveOptionId(null);
+  }
+
   function choose(option: Option) {
     if (option.kind === "aircraft") onSelectAircraft(option.flight);
     else if (option.kind === "airframe") onSelectAirframe?.(option.icao24, option.registration, option.registry);
     else onSelectAirport(option.airport);
-    setQuery("");
+    changeQuery("");
     setOpen(false);
     input.current?.blur();
   }
@@ -145,13 +151,15 @@ export function OmniSearch({ aircraft, recent, popular, focusRequest = 0, onSele
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       if (!open) { setOpen(true); return; }
-      setActive((current) => Math.max(0, Math.min(options.length - 1, current + (event.key === "ArrowDown" ? 1 : -1))));
-    } else if (event.key === "Enter" && open && options[active]) {
+      const direction = event.key === "ArrowDown" ? 1 : -1;
+      const next = options[Math.max(0, Math.min(options.length - 1, activeIndex + direction))];
+      if (next) setActiveOptionId(next.id);
+    } else if (event.key === "Enter" && open && activeOption) {
       event.preventDefault();
-      choose(options[active]);
+      choose(activeOption);
     } else if (event.key === "Escape") {
       event.stopPropagation();
-      if (query) setQuery(""); else { setOpen(false); input.current?.blur(); }
+      if (query) changeQuery(""); else { setOpen(false); input.current?.blur(); }
     }
   }
 
@@ -175,18 +183,18 @@ export function OmniSearch({ aircraft, recent, popular, focusRequest = 0, onSele
           aria-autocomplete="list"
           aria-controls={listboxId}
           aria-expanded={open}
-          aria-activedescendant={open && options[active] ? `${listboxId}-${active}` : undefined}
+          aria-activedescendant={open && activeOption ? `${listboxId}-${activeOption.id}` : undefined}
           aria-keyshortcuts="Meta+K Control+K /"
           placeholder={t("omni.placeholder")}
           autoComplete="off"
           spellCheck={false}
           value={query}
           onFocus={() => setOpen(true)}
-          onChange={(event) => { setQuery(event.target.value); setActive(0); setOpen(true); }}
+          onChange={(event) => { changeQuery(event.target.value); setOpen(true); }}
           onKeyDown={handleKeyDown}
         />
         {query
-          ? <button type="button" className="omni-clear" aria-label={t("omni.clear")} onClick={() => { setQuery(""); input.current?.focus(); }}><X size={13} /></button>
+          ? <button type="button" className="omni-clear" aria-label={t("omni.clear")} onClick={() => { changeQuery(""); input.current?.focus(); }}><X size={13} /></button>
           : <kbd className="omni-shortcut mono" aria-hidden="true">{shortcut}</kbd>}
       </div>
 
@@ -205,11 +213,11 @@ export function OmniSearch({ aircraft, recent, popular, focusRequest = 0, onSele
               )}
               <button
                 type="button"
-                id={`${listboxId}-${index}`}
+                id={`${listboxId}-${option.id}`}
                 role="option"
-                aria-selected={active === index}
-                className={`omni-option ${active === index ? "active" : ""}`}
-                onMouseEnter={() => setActive(index)}
+                aria-selected={activeIndex === index}
+                className={`omni-option ${activeIndex === index ? "active" : ""}`}
+                onMouseEnter={() => setActiveOptionId(option.id)}
                 onClick={() => choose(option)}
               >
                 {option.kind === "aircraft" ? (

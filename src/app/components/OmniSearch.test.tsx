@@ -18,12 +18,18 @@ function renderSearch(props: Partial<React.ComponentProps<typeof OmniSearch>> = 
   vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify([airport]), { headers: { "Content-Type": "application/json" } })));
   const onSelectAircraft = vi.fn();
   const onSelectAirport = vi.fn();
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <OmniSearch aircraft={aircraft} recent={[]} popular={[airport]} onSelectAircraft={onSelectAircraft} onSelectAirport={onSelectAirport} {...props} />
-    </QueryClientProvider>,
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const search = (overrides: Partial<React.ComponentProps<typeof OmniSearch>> = {}) => (
+    <QueryClientProvider client={client}>
+      <OmniSearch aircraft={aircraft} recent={[]} popular={[airport]} onSelectAircraft={onSelectAircraft} onSelectAirport={onSelectAirport} {...props} {...overrides} />
+    </QueryClientProvider>
   );
-  return { onSelectAircraft, onSelectAirport, input: screen.getByRole("combobox", { name: /search flights and airports/i }) };
+  const { rerender } = render(search());
+  return {
+    onSelectAircraft, onSelectAirport,
+    input: screen.getByRole("combobox", { name: /search flights and airports/i }),
+    updateAircraft: (updated: LiveAircraft[]) => rerender(search({ aircraft: updated })),
+  };
 }
 
 describe("OmniSearch", () => {
@@ -96,6 +102,54 @@ describe("OmniSearch", () => {
     expect(onSelectAirframe).toHaveBeenCalledWith("3986e0", "F-HBXA", { owner: "Air France HOP", type: "EMB-170 STD" });
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes("callsign"))).toBe(false);
   });
+
+  it("keeps the active airport when a late airframe result is inserted above it", async () => {
+    const onSelectAirframe = vi.fn();
+    const { input, onSelectAirport } = renderSearch({ aircraft: [], onSelectAirframe });
+    let respondWithAirframe: ((response: Response) => void) | undefined;
+    vi.stubGlobal("fetch", vi.fn(async (request: RequestInfo | URL) => {
+      if (new URL(String(request)).pathname === "/api/aircraft-lookup") {
+        return new Promise<Response>((resolve) => { respondWithAirframe = resolve; });
+      }
+      return Response.json([airport]);
+    }));
+
+    await userEvent.type(input, "F-HBXA");
+    const airportOption = await screen.findByRole("option", { name: /Paris Charles de Gaulle/ });
+    await userEvent.keyboard("{ArrowDown}");
+    const airportId = airportOption.id;
+    expect(input).toHaveAttribute("aria-activedescendant", airportId);
+    expect(respondWithAirframe).toBeDefined();
+    respondWithAirframe?.(Response.json({ success: true, icao24: "3986e0", registration: "F-HBXA" }));
+    await screen.findByRole("option", { name: /F-HBXA/ });
+
+    expect(airportOption).toHaveAttribute("id", airportId);
+    expect(input).toHaveAttribute("aria-activedescendant", airportId);
+    expect(airportOption).toHaveAttribute("aria-selected", "true");
+    await userEvent.keyboard("{Enter}");
+    expect(onSelectAirport).toHaveBeenCalledWith(airport);
+    expect(onSelectAirframe).not.toHaveBeenCalled();
+  });
+
+  it("does not open a different option when the explicitly active aircraft disappears", async () => {
+    const { input, onSelectAircraft, onSelectAirport, updateAircraft } = renderSearch();
+    await userEvent.type(input, "AFR123");
+    const airportOption = await screen.findByRole("option", { name: /Paris Charles de Gaulle/ });
+    await userEvent.keyboard("{ArrowUp}");
+    const aircraftOption = screen.getByRole("option", { name: /AFR123/ });
+    expect(aircraftOption).toHaveAttribute("aria-selected", "true");
+
+    updateAircraft([]);
+    expect(input).not.toHaveAttribute("aria-activedescendant");
+    expect(airportOption).toHaveAttribute("aria-selected", "false");
+    await userEvent.keyboard("{Enter}");
+    expect(onSelectAircraft).not.toHaveBeenCalled();
+    expect(onSelectAirport).not.toHaveBeenCalled();
+
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    expect(onSelectAirport).toHaveBeenCalledWith(airport);
+  });
+
   it("finds a complete callsign outside the map without substituting a past aircraft", async () => {
     const selected = vi.fn();
     renderSearch({ onSelectAircraft: selected });
