@@ -44,7 +44,13 @@ jobs:
           git checkout -b "$branch"
           git add data/faa-registry
           git commit -m "Refresh FAA registry ($(date -u +%Y-%m-%d))"
-          git push --force-with-lease origin "$branch"
+          # The branch is owned by this job and rebuilt from scratch each month.
+          git push --force origin "$branch"
+          if [ -n "$(gh pr list --head "$branch" --state open --json number --jq '.[0].number')" ]; then
+            echo "A pull request is already open for $branch."
+            exit 0
+          fi
           gh pr create --base main --head "$branch" \
             --title "Refresh FAA registry ($(date -u +%Y-%m))" \
-            --body "Automated rebuild of data/faa-registry from the FAA releasable aircraft database. Street addresses and individuals' names are not kept (see scripts/build_faa_registry.py)."
+            --body "Automated rebuild of data/faa-registry from the FAA releasable aircraft database. Street addresses and individuals' names are not kept (see scripts/build_faa_registry.py)." \
+            || echo "::warning::The data is pushed to $branch but this repository does not allow Actions to open pull requests (Settings, Actions, General). Open it by hand: https://github.com/${{ github.repository }}/compare/$branch"
