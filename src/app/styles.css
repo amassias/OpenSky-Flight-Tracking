@@ -1201,3 +1201,21 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
 .hourly-axis { display: flex; justify-content: space-between; margin-top: 2px; font-size: 10px; color: var(--muted, #8a93a0); }
 .hourly-note { display: block; margin-top: 4px; font-size: 10.5px; color: var(--muted, #8a93a0); }
 .runway-observed { margin-top: 2px; }
+
+.alerts-log { margin: 8px 0; }
+.alerts-log ul { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 6px; }
+.alerts-log li { display: grid; gap: 1px; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--r-sm, 6px); font-size: 12px; }
+.alerts-log li small { color: var(--muted, #8a93a0); }
+
+.compare-controls { display: grid; gap: 6px; margin: 8px 0; }
+.compare-chart { margin: 0; }
+.compare-chart svg { width: 100%; height: auto; }
+.compare-axis { stroke: var(--line); stroke-width: 1; }
+.compare-line { stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.compare-current { stroke: var(--accent, #4aa3ff); }
+.compare-pinned { stroke: #e0a030; stroke-dasharray: 5 3; }
+.compare-tick { fill: var(--muted, #8a93a0); font-size: 9px; }
+.compare-chart figcaption { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; }
+.compare-chart figcaption small { flex-basis: 100%; color: var(--muted, #8a93a0); }
+.compare-key::before { content: ""; display: inline-block; width: 14px; height: 0; margin-right: 5px; vertical-align: middle; border-top: 3px solid var(--accent, #4aa3ff); }
+.compare-pinned-key::before { border-top: 3px dashed #e0a030; }

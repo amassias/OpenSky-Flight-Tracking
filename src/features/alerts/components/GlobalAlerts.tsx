@@ -1,4 +1,6 @@
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { endedEntries, mergeEmergencyLog, readEmergencyLog, writeEmergencyLog, type EmergencyLogEntry } from "../emergencyLog";
 import { api, ApiError } from "../../../shared/api";
 import { emergencyInfo, formatTime, liveAircraftToFlight } from "../../../shared/utils";
 import { useT } from "../../../shared/i18n";
@@ -21,6 +23,18 @@ export function GlobalAlerts({ onSelect }: { onSelect: (flight: Flight) => void 
   const expired = age > 300;
   const delayed = Boolean(alerts.isError || alerts.data?.status === "delayed" || age > 90);
   const snapshot = !expired ? alerts.data : undefined;
+  const [log, setLog] = useState<EmergencyLogEntry[]>(readEmergencyLog);
+  // Only a fresh observation counts: a delayed snapshot must not extend a signal.
+  const fresh = snapshot && !delayed ? snapshot : undefined;
+  useEffect(() => {
+    if (!fresh) return;
+    setLog((current) => {
+      const next = mergeEmergencyLog(current, fresh.states, fresh.time);
+      writeEmergencyLog(next);
+      return next;
+    });
+  }, [fresh]);
+  const earlier = useMemo(() => endedEntries(log, snapshot?.states ?? [], now), [log, snapshot, now]);
   return (
     <section className="global-alerts" aria-label={t("alerts.title")} aria-busy={alerts.isPending}>
       <div className="alerts-heading"><h2>{t("alerts.title")}</h2>
@@ -47,6 +61,18 @@ export function GlobalAlerts({ onSelect }: { onSelect: (flight: Flight) => void 
           </button>;
         })}
       </>}
+      {earlier.length > 0 && <details className="alerts-log">
+        <summary>{t("alerts.logTitle", { count: earlier.length })}</summary>
+        <p className="conditions-note">{t("alerts.logNote")}</p>
+        <ul>
+          {earlier.map((entry) => <li key={`${entry.icao24}-${entry.firstSeen}`}>
+            <strong>{entry.callsign || entry.icao24.toUpperCase()}</strong>
+            <span>{entry.code} · {entry.label}</span>
+            <small className="mono">{t("alerts.logSeen", { from: formatTime(entry.firstSeen), to: formatTime(entry.lastSeen) })}{entry.latitude != null && entry.longitude != null ? ` · ${entry.latitude.toFixed(2)}, ${entry.longitude.toFixed(2)}` : ""}</small>
+          </li>)}
+        </ul>
+        <button className="text-button" type="button" onClick={() => { writeEmergencyLog([]); setLog([]); }}>{t("alerts.logClear")}</button>
+      </details>}
       <details className="alerts-help"><summary>{t("alerts.codesHelp")}</summary><dl>
         <dt>{t("alerts.code7700")}</dt><dd>{t("alerts.code7700Body")}</dd>
         <dt>{t("alerts.code7600")}</dt><dd>{t("alerts.code7600Body")}</dd>

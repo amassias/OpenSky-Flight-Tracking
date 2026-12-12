@@ -17,6 +17,8 @@ import { AircraftCabin } from "./AircraftCabin";
 import { aircraftModel, aircraftManufacturer } from "../../../shared/aircraftIdentity";
 import { aircraftIconKind } from "../../../shared/utils";
 import { AltitudeChart } from "./AltitudeChart";
+import { CompareChart } from "./CompareChart";
+import { compareSeries, pinForComparison, usePinnedComparison } from "../compare";
 import { ReplayControls } from "./ReplayControls";
 import { hasExportableTrace, traceFileName, traceToCsv, traceToGpx, type TraceFormat } from "../traceExport";
 
@@ -197,7 +199,9 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
       callsign: liveFlight.callsign && liveFlight.callsign.toUpperCase() !== liveFlight.icao24.toUpperCase() ? liveFlight.callsign : airframe.registration ?? liveFlight.callsign,
     };
   }, [airframe, liveFlight]);
-  const path = track?.track.path ?? [];
+  const path = useMemo(() => track?.track.path ?? [], [track]);
+  const pinnedFlight = usePinnedComparison();
+  const currentSeries = useMemo(() => compareSeries(flight.icao24, flight.callsign?.trim() || flight.registration || flight.icao24.toUpperCase(), path), [flight.icao24, flight.callsign, flight.registration, path]);
   const traceSource = TRACE_SOURCES[track?.track.source ?? ""];
   const airframeHistory = useAirframeHistory(flight.icao24);
   // An aircraft in the air cannot be on a leg that has already arrived: that
@@ -398,6 +402,13 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
         {path.some(point => point[3] != null && Number.isFinite(point[3])) ? <>
           <AltitudeChart points={path} />
           <ReplayControls path={path} icao24={flight.icao24} />
+          <div className="compare-controls">
+            {pinnedFlight && currentSeries && pinnedFlight.icao24 !== flight.icao24
+              ? <><CompareChart current={currentSeries} pinned={pinnedFlight} /><button type="button" className="text-button" onClick={() => pinForComparison(null)}>{t("compare.stop")}</button></>
+              : pinnedFlight && pinnedFlight.icao24 === flight.icao24
+                ? <><small>{t("compare.pinned", { label: pinnedFlight.label })}</small><button type="button" className="text-button" onClick={() => pinForComparison(null)}>{t("compare.stop")}</button></>
+                : currentSeries && <button type="button" className="text-button" onClick={() => pinForComparison(currentSeries)}>{t("compare.start")}</button>}
+          </div>
           {hasExportableTrace(track) && <div className="trace-export" role="group" aria-label={t("trace.exportAria")}>
             <span>{t("trace.export")}</span>
             {(["gpx", "csv"] as const).map((format) => (

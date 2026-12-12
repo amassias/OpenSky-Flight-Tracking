@@ -78,7 +78,9 @@ Rédigé le 2026-12-11 à partir de `main` (commit `31d8cd5`), du README, de `PR
 | F09 | Bloqué : licence OpenAIP non confirmée (probablement non commerciale), FAA limité aux États-Unis. |
 | F11 | Partiel : calque « Traffic density » (carte de chaleur des avions en vue à l'instant, activable dans Display). Pas d'historique 24 h : il demande un stockage côté serveur qui n'existe pas. |
 | F14 | Partiel : histogramme des mouvements enregistrés par heure locale (historique) et piste observée d'après les avions en vue alignés. Pas de retards historiques (pas de stockage). La piste en service par le vent existait déjà. |
-| F16, F18 à F23 | Non commencés. |
+| F18 | Partiel : journal des urgences vues par ce navigateur sur 24 h (dernière position, plage horaire), dans l'onglet Alerts. Ce n'est pas un historique mondial ni l'issue des incidents : cela demande un stockage serveur. |
+| F23 | Livré : « Compare altitude with another flight » épingle un vol puis superpose son profil à celui d'un autre vol, alignés sur le temps écoulé depuis le premier relevé. |
+| F16, F19 à F22 | Non commencés : voir les blocages (fonction serveur, coût GPU, quotas, licences, source de données de surface). |
 
 ## Ordre proposé
 

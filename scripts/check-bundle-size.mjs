@@ -8,7 +8,9 @@ import { gzipSync } from "node:zlib";
 // radar and watch alerts (86.1 kB measured; was 79.4 kB before them).
 // 2026-12-11: index raised from 90 to 93 kB for the military filter and the satellite, relief and
 // cloud layer controls (90.0 kB measured). Map layers themselves load with the map chunk.
-const budgets = { index: 93_000, vendor: 125_000, maplibre: 282_000 };
+// 2026-12-12: index raised from 93 to 96 kB for the airport hourly chart, emergency log and flight
+// comparison (92.9 kB measured). Next candidates to split out: the airport and flight-detail panels.
+const budgets = { index: 96_000, vendor: 125_000, maplibre: 282_000 };
 const dir = "dist/assets";
 let failed = false;
 for (const [prefix, limit] of Object.entries(budgets)) {
