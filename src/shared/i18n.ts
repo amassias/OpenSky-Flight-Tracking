@@ -87,6 +87,8 @@ export const en = {
   "toolbar.surface.no-airport": "Open an airport to see its layout",
   "toolbar.surface.empty": "OpenStreetMap has no layout for this airport",
   "toolbar.surface.error": "Layout service unavailable right now",
+  "toolbar.tilt": "3D terrain view",
+  "toolbar.tiltHint": "Tilts the map over real terrain. Uses more battery; altitude is not drawn to scale",
   "toolbar.radar": "Weather radar",
   "toolbar.radarHint": "Precipitation observed by radar, shown under the traffic",
   "toolbar.radarFrame": "Radar observed at {time} UTC",

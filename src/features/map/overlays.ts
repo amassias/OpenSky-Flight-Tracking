@@ -83,6 +83,7 @@ const reliefPreference = preference<"on" | "off">("skytrace-relief", "off", ["on
 const densityPreference = preference<"on" | "off">("skytrace-density", "off", ["on", "off"]);
 const airspacePreference = preference<"on" | "off">("skytrace-airspace", "off", ["on", "off"]);
 const surfacePreference = preference<"on" | "off">("skytrace-surface", "off", ["on", "off"]);
+const tiltPreference = preference<"on" | "off">("skytrace-3d", "off", ["on", "off"]);
 const cloudsPreference = preference<"on" | "off">("skytrace-clouds", "off", ["on", "off"]);
 
 export const setBasemap = basemapPreference.set;
@@ -93,6 +94,10 @@ export const setAirspaceEnabled = (next: boolean) => airspacePreference.set(next
 export const useAirspaceEnabled = () => useSyncExternalStore(airspacePreference.subscribe, airspacePreference.get, airspacePreference.get) === "on";
 export const setSurfaceEnabled = (next: boolean) => surfacePreference.set(next ? "on" : "off");
 export const useSurfaceEnabled = () => useSyncExternalStore(surfacePreference.subscribe, surfacePreference.get, surfacePreference.get) === "on";
+export const setTiltEnabled = (next: boolean) => tiltPreference.set(next ? "on" : "off");
+export const useTiltEnabled = () => useSyncExternalStore(tiltPreference.subscribe, tiltPreference.get, tiltPreference.get) === "on";
+export const TILT_PITCH = 60;
+export const TILT_EXAGGERATION = 1.3;
 export const setCloudsEnabled = (next: boolean) => cloudsPreference.set(next ? "on" : "off");
 
 export const useBasemap = () => useSyncExternalStore(basemapPreference.subscribe, basemapPreference.get, basemapPreference.get);

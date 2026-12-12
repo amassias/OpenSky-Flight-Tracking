@@ -82,6 +82,8 @@ export const fr: Record<TranslationKey, string> = {
   "toolbar.surface.no-airport": "Ouvrez un aéroport pour voir son plan",
   "toolbar.surface.empty": "OpenStreetMap n’a pas de plan pour cet aéroport",
   "toolbar.surface.error": "Service de plan indisponible pour le moment",
+  "toolbar.tilt": "Vue 3D du relief",
+  "toolbar.tiltHint": "Incline la carte sur le relief réel. Consomme plus de batterie ; l’altitude n’est pas à l’échelle",
   "toolbar.radar": "Radar météo",
   "toolbar.radarHint": "Précipitations observées par radar, sous le trafic",
   "toolbar.radarFrame": "Radar observé à {time} UTC",

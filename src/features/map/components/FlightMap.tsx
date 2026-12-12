@@ -12,7 +12,8 @@ import { OverlayLayers } from "./OverlayLayers";
 import { DensityLayer } from "./DensityLayer";
 import { AirspaceLayer } from "./AirspaceLayer";
 import { SurfaceLayer } from "./SurfaceLayer";
-import { useAirspaceEnabled, useDensityEnabled, useSurfaceEnabled } from "../overlays";
+import { TiltView } from "./TiltView";
+import { useAirspaceEnabled, useDensityEnabled, useSurfaceEnabled, useTiltEnabled } from "../overlays";
 import { useT } from "../../../shared/i18n";
 import { useMapHandle, type MapHandle } from "../mapHandle";
 import { focusLabels, labelLevelForZoom, placeLabels, type FocusReason, type LabelLevel } from "../mapLabels";
@@ -1155,6 +1156,7 @@ export function FlightMap({
   const densityEnabled = useDensityEnabled();
   const airspaceEnabled = useAirspaceEnabled();
   const surfaceEnabled = useSurfaceEnabled();
+  const tiltEnabled = useTiltEnabled();
   const [contextLost, setContextLost] = useState(false);
   const [mapEpoch, setMapEpoch] = useState(0);
   const [restartView, setRestartView] = useState<{ center: [number, number]; zoom: number } | null>(null);
@@ -1307,6 +1309,7 @@ export function FlightMap({
         <OverlayLayers />
         {densityEnabled && <DensityLayer aircraft={visibleStates} />}
         {airspaceEnabled && <AirspaceLayer />}
+        {tiltEnabled && <TiltView />}
         {surfaceEnabled && <SurfaceLayer airport={airport ?? null} />}
         <RadarLayer />
         <FrameListener />
