@@ -8,6 +8,8 @@ import re
 import time
 from datetime import date, datetime, timezone
 
+from backend.aircraft_enrichment import AIRCRAFT_TYPES
+
 
 def _safe_int(value, default=None):
     try:
@@ -114,3 +116,19 @@ def _operations_match_current_flight(operations, callsign, state=None, now=None)
         if state.get("on_ground") is False or not 0 <= now - landed < 2 * 3600:
             return False
     return True
+
+
+def _describe_aircraft_type(type_code):
+    normalized = str(type_code or "").strip().upper()
+    return AIRCRAFT_TYPES.get(normalized)
+
+
+def _validate_icao24(icao24: str) -> str:
+    code = (icao24 or "").strip().lower()
+    if len(code) != 6:
+        raise ValueError("icao24 must contain exactly 6 hexadecimal characters.")
+    try:
+        int(code, 16)
+    except ValueError as exc:
+        raise ValueError("icao24 must be a valid hexadecimal string.") from exc
+    return code
