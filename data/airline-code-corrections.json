@@ -4009,5 +4009,29 @@
     "sources": [
       "https://www.iata.org/en/about/members/airline-list/german-airways/516/"
     ]
+  },
+  {
+    "iata": "F8",
+    "icao": [
+      "FLE"
+    ],
+    "name": "Flair Airlines",
+    "checked_at": "2026-12-12",
+    "sources": [
+      "https://www.navcanada.ca/en/canadian-icao-designators---indicatifs-oaci-canadien.pdf",
+      "https://www.iata.org/globalassets/iata/services/financial-services/sis/member-list/sis-member-list.xlsx"
+    ]
+  },
+  {
+    "iata": "W4",
+    "icao": [
+      "WMT"
+    ],
+    "name": "Wizz Air Malta",
+    "checked_at": "2026-12-12",
+    "sources": [
+      "https://www.iata.org/en/publications/directories/code-search/?airline.search=wizz",
+      "https://ic.iata.org/registry/iosa"
+    ]
   }
 ]
