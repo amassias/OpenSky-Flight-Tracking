@@ -75,12 +75,16 @@ Rédigé le 2026-12-11 à partir de `main` (commit `31d8cd5`), du README, de `PR
 | F15 | Partiel : un bouton cadre d'un coup tous les avions suivis visibles dans la vue. Pas de suivi caméra continu de plusieurs avions. |
 | F17 | Livré : le backend lit le bit militaire de `dbFlags` (adsb.lol/adsb.fi), filtre « Military aircraft only » et préréglage Military dans la carte, mention dans le détail du vol. Couvre le flux de la vue, pas le snapshot mondial. Les autres bits (LADD, PIA) sont ignorés volontairement. |
 | F10 | Livré : fond satellite quotidien NASA GIBS (VIIRS NOAA-20, date affichée, jamais présenté comme direct), ombrage du relief (tuiles AWS) et couche nuages infrarouges (Meteosat toutes les 15 min sur l'Europe et l'Afrique, composite mondial DWD jusqu'à 3 h ailleurs), tous désactivés par défaut. Manque : étiquettes de lieux sur le fond satellite. |
-| F09 | Bloqué : licence OpenAIP non confirmée (probablement non commerciale), FAA limité aux États-Unis. |
+| F09 | Livré pour les États-Unis : espaces aériens FAA (classes B, C, D, E, Mode C) avec limites au clic. Aucune source gratuite à licence claire pour le reste du monde : OpenAIP est écarté (licence non confirmée, probablement non commerciale), et la couche le dit hors des États-Unis. |
 | F11 | Partiel : calque « Traffic density » (carte de chaleur des avions en vue à l'instant, activable dans Display). Pas d'historique 24 h : il demande un stockage côté serveur qui n'existe pas. |
 | F14 | Partiel : histogramme des mouvements enregistrés par heure locale (historique) et piste observée d'après les avions en vue alignés. Pas de retards historiques (pas de stockage). La piste en service par le vent existait déjà. |
 | F18 | Partiel : journal des urgences vues par ce navigateur sur 24 h (dernière position, plage horaire), dans l'onglet Alerts. Ce n'est pas un historique mondial ni l'issue des incidents : cela demande un stockage serveur. |
 | F23 | Livré : « Compare altitude with another flight » épingle un vol puis superpose son profil à celui d'un autre vol, alignés sur le temps écoulé depuis le premier relevé. |
-| F16, F19 à F22 | Non commencés : voir les blocages (fonction serveur, coût GPU, quotas, licences, source de données de surface). |
+| F16 | Livré sans serveur : bouton « Save a share image » qui dessine une image 1200×630 dans le navigateur (partage natif sinon téléchargement). Pas de photo (crédit par image). Pas d'aperçu OpenGraph par lien : il demanderait une fonction serveur. |
+| F19 | Livré : « 3D terrain view » incline la carte sur le relief réel (AWS), désactivé par défaut, avec avertissement batterie. L'altitude des avions n'est pas dessinée à l'échelle. |
+| F20 | Livré : `/embed?at=lat,lon,zoom` (carte seule, `panel=1` pour garder le panneau), cadrable dans une iframe. Mêmes quotas que l'application. |
+| F21 | Livré en documentation : `docs/API.md` décrit les points d'accès en lecture seule, les conditions d'usage et les sources à citer. Pas de clé ni d'offre supérieure : les licences des sources l'interdisent. |
+| F22 | Livré : « Airport layout » (pistes, taxiways, aires) depuis OpenStreetMap via Overpass avec plusieurs serveurs de secours. Non vérifié sur données réelles : l'instance principale d'Overpass bannit l'adresse de ma machine de test et les miroirs étaient en panne. |
 
 ## Ordre proposé
 

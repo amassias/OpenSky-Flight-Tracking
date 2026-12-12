@@ -5,6 +5,7 @@
   "outputDirectory": "dist",
   "regions": ["fra1"],
   "rewrites": [
+    { "source": "/embed", "destination": "/index.html" },
     { "source": "/api/emergencies", "destination": "/api/index" },
     { "source": "/api/health", "destination": "/api/index" },
     { "source": "/api/search-airports", "destination": "/api/index" },
@@ -28,15 +29,21 @@
   ],
   "headers": [
     {
-      "source": "/(.*)",
+      "source": "/((?!embed$).*)",
       "headers": [
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
         { "key": "Permissions-Policy", "value": "geolocation=(self), camera=(), microphone=(), payment=()" },
         { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
-        { "key": "Content-Security-Policy-Report-Only", "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org https://t.plnspttrs.net https://thumb.wikimedia.org https://images.kiwi.com https://tilecache.rainviewer.com https://gibs.earthdata.nasa.gov https://s3.amazonaws.com https://maps.dwd.de https://view.eumetsat.int; connect-src 'self' https://api.planespotters.net https://tile.openstreetmap.org https://api.rainviewer.com https://tilecache.rainviewer.com https://gibs.earthdata.nasa.gov https://view.eumetsat.int https://s3.amazonaws.com https://maps.dwd.de https://services6.arcgis.com https://overpass-api.de https://overpass.private.coffee https://overpass.kumi.systems; worker-src 'self' blob:; frame-ancestors 'self'; base-uri 'self'; object-src 'none'" }
+        { "key": "Content-Security-Policy-Report-Only", "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org https://t.plnspttrs.net https://thumb.wikimedia.org https://images.kiwi.com https://tilecache.rainviewer.com https://gibs.earthdata.nasa.gov https://s3.amazonaws.com https://maps.dwd.de https://view.eumetsat.int; connect-src 'self' https://api.planespotters.net https://tile.openstreetmap.org https://api.rainviewer.com https://tilecache.rainviewer.com https://gibs.earthdata.nasa.gov https://view.eumetsat.int https://s3.amazonaws.com https://maps.dwd.de https://services6.arcgis.com https://overpass-api.de https://overpass.private.coffee https://overpass.kumi.systems; worker-src 'self' blob:; frame-ancestors 'self'; base-uri 'self'; object-src 'none'" }
       ]
     },
+    { "source": "/embed", "headers": [
+      { "key": "X-Content-Type-Options", "value": "nosniff" },
+      { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+      { "key": "Permissions-Policy", "value": "geolocation=(), camera=(), microphone=(), payment=()" },
+      { "key": "Content-Security-Policy", "value": "frame-ancestors *" }
+    ] },
     { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }, { "key": "Service-Worker-Allowed", "value": "/" }] },
     { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] }
   ],

@@ -38,6 +38,7 @@ if (typeof window !== "undefined") {
   if ("requestIdleCallback" in window) window.requestIdleCallback(prefetch, { timeout: 4000 });
   else setTimeout(prefetch, 2000);
 }
+import { embedMode } from "./embed";
 const Onboarding = lazy(() => import("./components/Onboarding").then(module => ({ default: module.Onboarding })));
 const ShortcutsDialog = lazy(() => import("./components/ShortcutsDialog").then(module => ({ default: module.ShortcutsDialog })));
 
@@ -658,6 +659,7 @@ export function App() {
           Skip to the list of {liveSummary.total} aircraft in view
         </a>
       )}
+      {embedMode(window.location).embed && <a className="embed-badge" href={window.location.origin} target="_blank" rel="noreferrer">SkyTrace</a>}
       <Topbar
         liveCause={liveCause}
         health={health.data}
