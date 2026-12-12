@@ -68,7 +68,7 @@ test('the list follows the visible area when the map moves away', async ({ page,
   await page.goto('/?at=-30,150,6');
   // A phone starts with the traffic panel collapsed.
   if (isMobile) await page.getByRole('button', { name: /open traffic panel/i }).click();
-  await expect(page.locator('.stats-row')).toContainText('100', { timeout: 10_000 });
+  await expect(page.locator('.traffic-summary')).toContainText('100 airborne', { timeout: 10_000 });
   await expect(page.locator('.flight-list .flight-card').first()).toContainText('FAR');
 });
 

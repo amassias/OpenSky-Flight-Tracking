@@ -1059,6 +1059,8 @@ interface FlightMapProps {
   onSelectAirport?: (airport: Airport) => void;
   onLiveSnapshot?: (data: LiveFlightsResponse, airportIcao: string | null) => void;
   /** Why the live feed is degraded, so the list can name the real cause. */
+  nearbyOpen?: boolean;
+  onNearbyOpenChange?: (open: boolean) => void;
   onMapUnavailable?: () => void;
   onSearchFlights?: () => void;
   onBrowseAirports?: () => void;
@@ -1098,6 +1100,8 @@ export function FlightMap({
   onSelectAirport,
   onLiveSnapshot,
   onLiveCause,
+  nearbyOpen = false,
+  onNearbyOpenChange,
   onMapUnavailable,
   onSearchFlights,
   onBrowseAirports,
@@ -1181,14 +1185,25 @@ export function FlightMap({
     setFollowingIcao24((current) => current === followedIcao24 ? null : followedIcao24 ?? null);
   }, [followedIcao24]);
   const [userLocation, setUserLocation] = useState<UserLocation | null>(null);
-  const [nearbyOpen, setNearbyOpen] = useState(false);
-  const [guideDismissed, setGuideDismissed] = useState(() => {
-    try { return localStorage.getItem("skytrace.mapGuideDismissed") === "1"; } catch { return false; }
-  });
-  const dismissGuide = useCallback(() => {
-    setGuideDismissed(true);
-    try { localStorage.setItem("skytrace.mapGuideDismissed", "1"); } catch { /* storage unavailable */ }
-  }, []);
+  const nearbyControl = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!nearbyOpen) return;
+    const dismiss = (event: PointerEvent) => {
+      if (!nearbyControl.current?.contains(event.target as Node)) onNearbyOpenChange?.(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      onNearbyOpenChange?.(false);
+      nearbyControl.current?.querySelector("button")?.focus();
+    };
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("keydown", escape, true);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("keydown", escape, true);
+    };
+  }, [nearbyOpen, onNearbyOpenChange]);
   const [locationError, setLocationError] = useState<string | null>(null);
   const airportIcaoRef = useRef<string | null>(airport?.icao ?? null);
   useEffect(() => {
@@ -1215,12 +1230,10 @@ export function FlightMap({
   const liveSelection = selectedFlight && selectedFlight.data_source !== "scheduled" && selectedFlight.data_source !== "opensky"
     && (selectedFlight.data_source === "live-nearby" || selectedFlight.primary_time === 0);
   const selectedIcao24 = liveSelection && (!selectedCandidate || selectedLive) ? selectedFlight.icao24.toLowerCase() : null;
-  // The filters narrow the map, never the aircraft the user is looking at.
-  const visibleStates = useMemo(() => {
-    const kept = filterAircraft(displayedLiveStates, filters);
-    // Every aircraft is drawn: no density sampling (ADR 0009).
-    return selectedLive && !kept.includes(selectedLive) ? [...kept, selectedLive] : kept;
-  }, [displayedLiveStates, filters, selectedLive]);
+  const filteredStates = useMemo(() => filterAircraft(displayedLiveStates, filters), [displayedLiveStates, filters]);
+  // The filters narrow the map and keep the aircraft the user is looking at.
+  const visibleStates = useMemo(() => selectedLive && !filteredStates.includes(selectedLive)
+    ? [...filteredStates, selectedLive] : filteredStates, [filteredStates, selectedLive]);
   // A broad viewport can contain thousands of aircraft. Keep the detailed
   // plane icons for normal views, then switch to the map's WebGL layer so
   // zooming out does not turn every aircraft into a DOM subtree.
@@ -1254,7 +1267,7 @@ export function FlightMap({
         : [];
     }));
   }, [displayedLiveStates, trailsEnabled]);
-  const filteredCount = filterAircraft(displayedLiveStates, filters).length;
+  const filteredCount = filteredStates.length;
   const hiddenByFilters = displayedLiveStates.length - filteredCount;
   const liveStatus = liveState.cause && !(liveState.fetching && liveState.loadedTiles === 0 && !hasLiveSnapshot)
     ? describeLiveStatus({ count: filteredCount, cause: liveState.cause, ageSeconds: snapshotAge, reducedCoverage: Boolean(liveState.reducedCoverage), usingGlobalContext })
@@ -1351,19 +1364,19 @@ export function FlightMap({
 
       <AircraftHoverPreview store={hoverStore} />
 
-      <div className="nearby-airports-control">
-        <button type="button" className="toolbar-button" aria-expanded={nearbyOpen} aria-controls="nearby-airports-panel" onClick={() => {
-          setNearbyOpen((open) => !open);
+      <div className="nearby-airports-control" ref={nearbyControl}>
+        <button type="button" className="toolbar-button" aria-label={t("toolbar.nearby")} aria-expanded={nearbyOpen} aria-controls="nearby-airports-panel" onClick={() => {
+          onNearbyOpenChange?.(!nearbyOpen);
           if (!nearbyOpen && !userLocation) requestLocation();
-        }}><LocateFixed size={14} aria-hidden="true" />Nearby airports</button>
-        {nearbyOpen && <section id="nearby-airports-panel" className="nearby-airports-panel" aria-label="Nearby airports">
-          <strong>Airports near you</strong>
+        }}><LocateFixed size={14} aria-hidden="true" /><span>{t("toolbar.nearby")}</span></button>
+        {nearbyOpen && <section id="nearby-airports-panel" className="nearby-airports-panel" aria-label={t("toolbar.nearby")}>
+          <header className="map-menu-header"><strong>Airports near you</strong><button type="button" className="icon-button" aria-label={t("toolbar.close", { name: t("toolbar.nearby") })} onClick={() => { onNearbyOpenChange?.(false); nearbyControl.current?.querySelector("button")?.focus(); }}>×</button></header>
           {!userLocation ? <p role="status">{locationError || "Waiting for your location…"}</p>
             : airportCatalogLoading ? <p role="status">Loading airports…</p>
             : airportCatalogError ? <p role="status">Airport catalogue unavailable. <button type="button" onClick={onRetryAirportCatalog}>Retry</button></p>
             : closestAirports.length === 0 ? <p>No geolocated airports available.</p>
             : <><p>From your location{userLocation.accuracy >= 1 ? ` · ±${Math.round(userLocation.accuracy)} m` : ""}</p><ol>{closestAirports.map(({ airport: nearby, distance }) => (
-              <li key={nearby.icao}><button type="button" onClick={() => { onSelectAirport?.(nearby); setNearbyOpen(false); }}>
+              <li key={nearby.icao}><button type="button" onClick={() => { onSelectAirport?.(nearby); onNearbyOpenChange?.(false); }}>
                 <span><b>{nearby.iata || nearby.icao}</b><span>{nearby.name}</span></span><small>{distanceText(distance)}</small>
               </button></li>
             ))}</ol></>}
@@ -1372,12 +1385,6 @@ export function FlightMap({
       </div>
 
       <div className="map-overlay-stack">
-      {!guideDismissed && <div className="map-data-guide" onAnimationEnd={(event) => { if (event.target === event.currentTarget.lastElementChild) setGuideDismissed(true); }}>
-        <button type="button" className="map-data-guide-close" onClick={dismissGuide} aria-label="Dismiss map hints" title="Dismiss">×</button>
-        {denseTraffic ? <span>Dense view · aircraft silhouettes show reported positions. Zoom in for labels.</span> : !labelsEnabled ? <span>Labels are off · enable them in Display.</span> : <span>Zoom in for more aircraft labels.</span>}
-        <span>Outlined aircraft = estimated position · faded / hollow = fix older than 60s or age unknown.</span>
-        <span className="map-data-guide-timer" aria-hidden="true" />
-      </div>}
       {hasTrace && <AltitudeLegend compact className="map-altitude-legend" />}
       {!mapUnavailable && <div className={`map-status ${!liveAvailable ? "offline" : !liveEnabled || liveState.cause ? "paused" : "active"}`} aria-live="polite">
         <span className={`pulse-dot ${liveEnabled && liveAvailable && !liveState.cause ? "active" : ""}`} />

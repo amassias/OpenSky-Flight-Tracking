@@ -368,7 +368,6 @@ input { caret-color: var(--accent); }
 /* Bottom-left overlays stop short of the map-control column on the right. */
 .workspace { --controls-room: 56px; }
 .map-status { position: absolute; z-index: 500; left: var(--inset-left); bottom: var(--edge); display: flex; align-items: center; gap: 8px; min-height: 32px; max-width: min(520px, calc(100% - var(--inset-left) - var(--inset-right) - var(--controls-room))); padding: 6px 12px; color: var(--muted); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); box-shadow: var(--shadow-float); font-size: .8125rem; font-variant-numeric: tabular-nums; transition: left .3s var(--ease-out); }
-.map-hint { position: fixed; z-index: 520; left: var(--edge); bottom: 96px; display: flex; align-items: center; gap: 8px; max-width: min(360px, calc(100% - 2 * var(--edge))); padding: 4px 4px 4px 14px; color: var(--text); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel-solid); box-shadow: var(--shadow-float); font-size: .875rem; }
 .map-status strong { flex: 0 0 auto; color: var(--text); font-weight: 600; }
 .map-status.paused strong, .map-status.offline strong { color: var(--warn); }
 .map-status-copy { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -401,7 +400,15 @@ input { caret-color: var(--accent); }
 .toolbar-chevron { color: var(--quiet); transition: transform .2s var(--ease-out); }
 .toolbar-button.open .toolbar-chevron { transform: rotate(180deg); }
 .toolbar-badge { display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; color: var(--on-accent); border-radius: var(--r-pill); background: var(--accent); font-size: .8125rem; font-weight: 600; }
-.popover-panel { position: absolute; top: calc(100% + 6px); left: 0; display: grid; gap: 14px; width: 292px; padding: 14px; border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--panel-solid); box-shadow: var(--shadow-float); animation: pop-in .14s var(--ease-out); }
+.popover-panel { position: absolute; top: calc(100% + 6px); left: 0; display: grid; gap: 14px; width: 292px; max-height: calc(100dvh - 124px); overflow-y: auto; overscroll-behavior: contain; padding: 14px; border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--panel-solid); box-shadow: var(--shadow-float); animation: pop-in .14s var(--ease-out); }
+.map-menu-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--text); }
+.map-menu-header > strong { min-width: 0; font-size: .875rem; }
+.map-menu-header > .icon-button { flex: 0 0 auto; font-size: 1.15rem; }
+.map-legend { display: grid; gap: 6px; color: var(--muted); font-size: .8125rem; line-height: 1.45; }
+.map-legend p { margin: 0; }
+.map-layer-options { display: grid; gap: 14px; padding-top: 8px; }
+.map-legend summary { cursor: pointer; color: var(--text); }
+
 .popover-field { display: grid; gap: 7px; color: var(--muted); font-size: .8125rem; font-weight: 500; }
 .popover-field > span { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .popover-field > span b { color: var(--text); font-size: .8125rem; font-weight: 600; }
@@ -470,7 +477,7 @@ input { caret-color: var(--accent); }
 .dock-content { flex: 1; min-height: 0; padding: 14px 16px 20px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; animation: dock-content-in .22s var(--ease-out); }
 @keyframes dock-content-in { from { opacity: 0; transform: translateY(6px); } }
 .traffic-slot { position: absolute; z-index: 600; top: var(--edge); right: var(--edge); bottom: var(--edge); width: var(--traffic-width); }
-.traffic-panel { height: 100%; }
+.traffic-panel { height: 100%; overscroll-behavior: contain; }
 .traffic-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 10px; border-bottom: 1px solid var(--line); }
 .tabs { position: relative; display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--r-md); background: var(--fill-strong); }
 .tabs button { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; color: var(--muted); border: 0; border-radius: var(--r-sm); background: transparent; font-size: .875rem; font-weight: 500; cursor: pointer; transition: color .15s var(--ease-out); }
@@ -483,6 +490,7 @@ input { caret-color: var(--accent); }
 .traffic-reopen { position: absolute; z-index: 600; top: var(--edge); right: var(--edge); display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; color: var(--text); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); box-shadow: var(--shadow-float); font-size: .875rem; font-weight: 500; cursor: pointer; }
 .traffic-reopen:hover { background: var(--panel-raised); }
 .traffic-reopen b { color: var(--quiet); font-size: .8125rem; font-weight: 600; }
+.traffic-summary { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 14px; color: var(--muted); font-size: var(--type-meta); font-variant-numeric: tabular-nums; }
 .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); margin: 10px 12px 8px; border: 1px solid var(--line); border-radius: var(--r-md); }
 .stats-row > div { display: grid; gap: 1px; padding: 8px 12px; border-right: 1px solid var(--line); }
 .stats-row > div:last-child { border-right: 0; }
@@ -605,7 +613,7 @@ input { caret-color: var(--accent); }
   .topbar-status { display: none; }
 }
 
-/* Phones are a supported fallback, not the primary layout: panels become sheets. */
+/* Narrow layouts use bottom sheets with a shared anchor for map menus. */
 @media (max-width: 900px) {
   .topbar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; padding: 0 8px; }
   .brand strong, .omni-shortcut { display: none; }
@@ -613,7 +621,22 @@ input { caret-color: var(--accent); }
   .dock-panel, .traffic-slot { left: 0; right: 0; top: auto; bottom: 0; width: auto; height: 50%; }
   .dock-panel { border-radius: var(--r-lg) var(--r-lg) 0 0; }
   .traffic-panel { border-radius: var(--r-lg) var(--r-lg) 0 0; }
-  .map-toolbar { top: 8px; }
+  .map-toolbar { inset: 8px var(--edge) auto; pointer-events: none; }
+  .toolbar-popover { position: static; pointer-events: auto; }
+  .popover-panel, .nearby-airports-panel {
+    max-height: calc(100dvh - 124px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    pointer-events: auto;
+  }
+  .map-toolbar .popover-panel { inset-inline: 0; width: auto; align-content: start; }
+  .workspace:is(.has-dock, .traffic-open) :is(.popover-panel, .nearby-airports-panel) {
+    max-height: max(128px, calc(50dvh - 102px));
+  }
+  .popover-field input[type="search"] { min-height: 44px; font-size: 1rem; }
+  .switch-row, .map-legend summary { min-height: 44px; }
+  .map-legend summary { line-height: 44px; }
+  .range-pair input[type="range"] { height: 32px; }
   /* Controls clear the Traffic button, and lift above a sheet only while one is open. */
   .map-controls { bottom: 64px; }
   .location-status { bottom: 244px; }
@@ -625,12 +648,12 @@ input { caret-color: var(--accent); }
   .app:not(.map-expanded) .workspace:is(.has-dock, .traffic-open) .maplibregl-ctrl-bottom-right { bottom: 50%; }
   .app:not(.map-expanded) .workspace:is(.has-dock, .traffic-open) .location-status { bottom: calc(50% + 160px); }
   .map-altitude-legend { display: none; }
-  /* Bottom-left, clear of the controls and the Traffic button on the right. */
-  .map-hint { bottom: 40px; max-width: calc(100% - 150px); }
-  .map-status { left: var(--edge); top: 48px; bottom: auto; max-width: calc(100% - var(--edge) * 2); }
-  .emergency-banner { top: 128px; left: var(--edge); right: var(--edge); }
-  .traffic-reopen { top: auto; bottom: 12px; right: 12px; }
-  .toast { bottom: 12px; }
+  .map-status { inset: 60px auto auto var(--edge); max-width: calc(100% - var(--edge) * 2); }
+  .emergency-banner { top: 108px; left: var(--edge); right: var(--edge); }
+  .traffic-reopen { top: auto; bottom: calc(12px + env(safe-area-inset-bottom)); right: var(--edge); min-height: 44px; }
+  .toast { bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .dock-content { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+  .traffic-panel { padding-bottom: env(safe-area-inset-bottom); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -658,9 +681,12 @@ input { caret-color: var(--accent); }
 .nearby-airports-panel li button span span { color: var(--muted); font-size: .8125rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nearby-airports-panel small { flex-shrink: 0; color: var(--muted); font-size: .8125rem; font-variant-numeric: tabular-nums; }
 @media (max-width: 900px) {
-  .nearby-airports-control { top: 88px; }
-  .nearby-airports-panel { max-height: calc(50dvh - 155px); overflow-y: auto; }
-  .nearby-airports-panel ol { max-height: 140px; }
+  .nearby-airports-control { inset: 8px var(--edge) auto; display: flex; justify-content: flex-end; pointer-events: none; }
+  .nearby-airports-control > .toolbar-button { width: 44px; min-height: 44px; justify-content: center; pointer-events: auto; }
+  .nearby-airports-control > .toolbar-button > span { display: none; }
+  .nearby-airports-panel { position: absolute; top: calc(100% + 6px); inset-inline: 0; width: auto; margin: 0; }
+  .nearby-airports-panel ol { max-height: none; overflow: visible; }
+  .nearby-airports-panel li button { min-height: 44px; }
 }
 
 /* Airport tab: identity, live conditions and the observed board ----------- */
@@ -971,7 +997,10 @@ input { caret-color: var(--accent); }
   .topbar-actions { gap: 0; }
   .topbar-search, .omni-input { min-width: 0; }
   .omni-input { height: 40px; }
-  .tabs button { padding: 0 10px; }
+  .traffic-header > .tabs { display: grid; flex: 1; min-width: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tabs button { min-width: 0; justify-content: center; gap: 4px; padding: 0 4px; white-space: nowrap; }
+  .tabs small { display: none; }
+  .collapse-chevron { transform: none; }
   .details-heading { top: -14px; }
   .details-drawer .live-readouts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   .route-hero-foot { flex-wrap: wrap; gap: 5px; }
@@ -980,11 +1009,6 @@ input { caret-color: var(--accent); }
 }
 
 .board-time-kind { color: var(--muted); font-size: .8125rem; }
-@media (max-width: 900px) {
-  .map-status { top: 60px; }
-  .nearby-airports-control { top: 104px; }
-  .emergency-banner { top: 152px; }
-}
 
 html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) {
@@ -1114,18 +1138,6 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
 .aircraft-marker-wrap[data-freshness="unknown"] .aircraft-marker { opacity: .55; }
 .aircraft-marker-wrap[data-estimated="true"] .aircraft-marker svg { fill: none; stroke: currentColor; stroke-width: 1; }
 .aircraft-marker-wrap[data-estimated="true"] .aircraft-model svg { stroke-width: 2.4; }
-.map-data-guide { position: absolute; z-index: 500; left: var(--inset-left); bottom: calc(var(--edge) + 42px); max-width: min(460px, calc(100% - var(--inset-left) - var(--inset-right) - var(--controls-room))); display: grid; gap: 3px; padding: 7px 10px; background: var(--panel); color: var(--muted); border-radius: var(--r-md); font-size: .8125rem; pointer-events: none; }
-.map-data-guide { padding-right: 30px; overflow: hidden; }
-.map-data-guide-timer { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--accent, currentColor); opacity: .7; transform-origin: left center; animation: map-guide-countdown 5s linear forwards; }
-.map-data-guide:hover .map-data-guide-timer, .map-data-guide:focus-within .map-data-guide-timer { animation-play-state: paused; }
-@keyframes map-guide-countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-.map-data-guide-close { position: absolute; top: 3px; right: 4px; width: 22px; height: 22px; display: grid; place-items: center; border: 0; background: transparent; color: var(--muted); font-size: 17px; line-height: 1; border-radius: var(--r-md); cursor: pointer; pointer-events: auto; }
-.map-data-guide-close:hover, .map-data-guide-close:focus-visible { color: var(--text, inherit); background: var(--fill-strong); }
-.map-expanded .map-data-guide { left: var(--edge); }
-@media (max-width: 900px) {
-  .map-data-guide { left: var(--edge); top: 145px; bottom: auto; max-width: calc(100% - var(--edge) * 2); }
-  .workspace.sheet-expanded .map-data-guide { display: none; }
-}
 .traffic-panel:focus { outline: none; }
 .workspace:focus { outline: none; }
 /* Watchlist ---------------------------------------------------------------- */
@@ -1151,9 +1163,7 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
 :root { --hit-min: 44px; }
 @media (max-width: 900px), (pointer: coarse) {
   .map-toolbar button, .map-controls button, .tabs button, .mobile-back, .mobile-sheet-toolbar .text-button,
-  .secondary-button, .segmented button, .omni-clear, .clear-button, .map-data-guide-close { min-width: var(--hit-min); min-height: var(--hit-min); }
-  .map-data-guide { padding-right: calc(var(--hit-min) + 8px); }
-  .map-data-guide-close { top: 0; right: 0; }
+  .secondary-button, .segmented button, .omni-clear, .clear-button, .map-menu-header .icon-button { min-width: var(--hit-min); min-height: var(--hit-min); touch-action: manipulation; }
 }
 
 /* The aircraft layer is drawn by the map itself; the pointer shows it can be picked. */

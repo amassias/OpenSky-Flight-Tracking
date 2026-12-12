@@ -6,7 +6,7 @@ import { TrafficPanel } from "./TrafficPanel";
 afterEach(() => { act(() => setLanguage("en")); window.localStorage.clear(); });
 
 function renderPanel() {
-  return render(<TrafficPanel tab="live" onTabChange={vi.fn()} onClose={vi.fn()} liveCount={3} airportLabel={null} live={null} airport={null} alerts={null} />);
+  return render(<TrafficPanel tab="live" onTabChange={vi.fn()} onClose={vi.fn()} mobile={false} airportLabel={null} live={null} airport={null} alerts={null} />);
 }
 
 describe("TrafficPanel language", () => {

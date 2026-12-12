@@ -47,18 +47,36 @@ async function expectTouchTarget(locator: ReturnType<Page["locator"]>, label: st
   expect(rect.height, `${label} height`).toBeGreaterThanOrEqual(43.5);
 }
 
-test("clear, guide-close and segmented controls reach 44 px on touch screens", async ({ page, isMobile }) => {
+test("clear, panel-close and segmented controls reach 44 px on touch screens", async ({ page, isMobile }) => {
   test.skip(!isMobile, "Phone layout only.");
   await page.goto("/");
-  await expectTouchTarget(page.getByRole("button", { name: "Dismiss map hints" }), "map data guide close");
-
   await page.getByRole("button", { name: /^Display/ }).click();
+  const closeDisplay = page.getByRole("button", { name: "Close Display", exact: true });
+  await expectTouchTarget(closeDisplay, "display panel close");
   const units = page.getByRole("group", { name: "Units" }).getByRole("button");
   await expectTouchTarget(units.first(), "segmented button");
   await expectTouchTarget(units.last(), "segmented button");
+  await closeDisplay.click();
   await page.getByRole("combobox", { name: /search flights and airports/i }).fill("AFR");
   await expectTouchTarget(page.getByRole("button", { name: "Clear search" }), "clear search");
+});
 
+test("the map legend opens only on request inside Display", async ({ page }) => {
+  await page.goto("/");
+  const legend = page.locator("details").filter({ has: page.getByText("Map legend", { exact: true }) });
+  await expect(legend).toHaveCount(0);
+
+  const display = page.getByRole("button", { name: /^Display/ });
+  await display.click();
+  await expect(display).toHaveAttribute("aria-expanded", "true");
+  await expect(legend).toBeVisible();
+  expect(await legend.getAttribute("open")).toBeNull();
+
+  await legend.locator("summary").click();
+  await expect(legend).toHaveAttribute("open", "");
+  await page.getByRole("button", { name: "Close Display", exact: true }).click();
+  await expect(display).toHaveAttribute("aria-expanded", "false");
+  await expect(legend).toHaveCount(0);
 });
 
 test("secondary buttons reach 44 px on touch screens", async ({ page, isMobile }) => {
@@ -84,4 +102,35 @@ test("map icons name themselves on keyboard focus", async ({ page }) => {
       expect(tip, name).toContain(name);
     }
   }
+});
+
+test("map menus fit a narrow phone and replace one another", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 600 });
+  await page.goto("/");
+  const filters = page.getByRole("button", { name: /^Filters/ });
+  const display = page.getByRole("button", { name: /^Display/ });
+  const nearby = page.getByRole("button", { name: "Nearby airports", exact: true });
+  await filters.click();
+  await expect(page.getByRole("group", { name: "Filters", exact: true })).toBeVisible();
+  await display.click();
+  await expect(filters).toHaveAttribute("aria-expanded", "false");
+  const panel = page.getByRole("group", { name: "Display", exact: true });
+  await expect(panel).toBeVisible();
+  const layers = panel.locator("details").filter({ has: page.getByText("Map layers", { exact: true }) });
+  await expect(layers).toBeVisible();
+  expect(await layers.getAttribute("open")).toBeNull();
+  await layers.locator("summary").click();
+  await expect(layers.getByRole("group", { name: "Base map" })).toBeVisible();
+  await layers.locator("summary").click();
+  const bounds = (await panel.boundingBox())!;
+  expect(bounds.x).toBeGreaterThanOrEqual(0);
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(320);
+  await page.keyboard.press("Escape");
+  await expect(display).toBeFocused();
+  await expect(panel).toHaveCount(0);
+  await nearby.click();
+  await expect(nearby).toHaveAttribute("aria-expanded", "true");
+  await display.click();
+  await expect(nearby).toHaveAttribute("aria-expanded", "false");
+  await expect(panel).toBeVisible();
 });

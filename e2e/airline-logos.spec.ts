@@ -21,7 +21,6 @@ test('local ICAO logo survives selection and zoom on desktop and mobile', async 
   await page.route('https://tile.openstreetmap.org/**', route => { tileZooms.add(Number(new URL(route.request().url()).pathname.split('/')[1])); return route.abort(); });
   await page.goto('/?at=48.46,2.2,10');
   await expect(page.locator('[data-icao24="aa0011"]')).toHaveCount(1);
-  await page.getByRole('button', { name: 'Dismiss map hints' }).click();
   await page.locator('[data-icao24="aa0012"]').dispatchEvent('mousedown');
   const secondaryLogo = page.locator('.aircraft-marker-selected .airline-logo');
   await expect(secondaryLogo).toHaveAttribute('src', '/airline-logos/operators/RBG.svg');

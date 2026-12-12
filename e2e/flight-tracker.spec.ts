@@ -381,7 +381,7 @@ test("bottom-left map overlays never overlap", async ({ page, isMobile }) => {
   await openTrafficPanel(page);
   await page.getByRole("complementary", { name: "Traffic" }).getByRole("button", { name: /AFR123/ }).click();
   await expect(page.locator(".map-altitude-legend")).toBeVisible();
-  const boxes = await page.evaluate(() => [".map-data-guide", ".map-altitude-legend", ".map-status"].map(selector => {
+  const boxes = await page.evaluate(() => [".map-altitude-legend", ".map-status"].map(selector => {
     const rect = document.querySelector(selector)!.getBoundingClientRect();
     return { selector, top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right };
   }));

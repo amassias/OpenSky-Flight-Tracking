@@ -8,7 +8,11 @@ import { WORLD_CLOUD_MAX_AGE, setBasemap, setCloudsEnabled, setReliefEnabled, us
 import { getLanguage, setLanguage, useT, type Language } from "../../../shared/i18n";
 import { setUnits, useUnits, type UnitSystem } from "../../../shared/units";
 
+type MapMenu = "Filters" | "Display" | "Nearby" | null;
+
 interface MapToolbarProps {
+  menu: MapMenu;
+  onMenuChange: (menu: MapMenu) => void;
   filters: MapFilters;
   onFiltersChange: (filters: MapFilters) => void;
   labelsEnabled: boolean;
@@ -22,18 +26,22 @@ interface MapToolbarProps {
   onFavoritesOnlyChange: (enabled: boolean) => void;
 }
 
-function Popover({ label, icon, badge, children }: { label: string; icon: ReactNode; badge?: number; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+function Popover({ label, icon, badge, open, onOpenChange, children }: {
+  label: string; icon: ReactNode; badge?: number; open: boolean;
+  onOpenChange: (open: boolean) => void; children: ReactNode;
+}) {
+  const t = useT();
+  const trigger = useRef<HTMLButtonElement>(null);
   const container = useRef<HTMLDivElement>(null);
   const panelId = useId();
 
   useEffect(() => {
     if (!open) return;
     function dismiss(event: PointerEvent) {
-      if (!container.current?.contains(event.target as Node)) setOpen(false);
+      if (!container.current?.contains(event.target as Node)) onOpenChange(false);
     }
     function escape(event: KeyboardEvent) {
-      if (event.key === "Escape") { event.stopPropagation(); setOpen(false); }
+      if (event.key === "Escape") { event.stopPropagation(); onOpenChange(false); trigger.current?.focus(); }
     }
     document.addEventListener("pointerdown", dismiss);
     document.addEventListener("keydown", escape, true);
@@ -41,17 +49,23 @@ function Popover({ label, icon, badge, children }: { label: string; icon: ReactN
       document.removeEventListener("pointerdown", dismiss);
       document.removeEventListener("keydown", escape, true);
     };
-  }, [open]);
+  }, [open, onOpenChange]);
 
   return (
     <div className="toolbar-popover" ref={container}>
-      <button type="button" className={`toolbar-button ${open ? "open" : ""} ${badge ? "has-badge" : ""}`} aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(!open)}>
+      <button ref={trigger} type="button" className={`toolbar-button ${open ? "open" : ""} ${badge ? "has-badge" : ""}`} aria-expanded={open} aria-controls={panelId} onClick={() => onOpenChange(!open)}>
         {icon}
         <span>{label}</span>
         {badge ? <b className="toolbar-badge mono">{badge}</b> : null}
         <ChevronDown size={12} className="toolbar-chevron" aria-hidden="true" />
       </button>
-      {open && <div className="popover-panel" id={panelId} role="group" aria-label={label}>{children}</div>}
+      {open && <div className="popover-panel" id={panelId} role="group" aria-label={label}>
+        <header className="map-menu-header">
+          <strong>{label}</strong>
+          <button type="button" className="icon-button" aria-label={t("toolbar.close", { name: label })} onClick={() => { onOpenChange(false); trigger.current?.focus(); }}>×</button>
+        </header>
+        {children}
+      </div>}
     </div>
   );
 }
@@ -73,7 +87,7 @@ function altitudeLabel(feet: number | null, fallback: string, units: UnitSystem)
   return units === "metric" ? `${Math.round(feet * 0.3048).toLocaleString("en-US")} m` : `${feet.toLocaleString("en-US")} ft`;
 }
 
-export function MapToolbar({ filters, onFiltersChange, labelsEnabled, onLabelsChange, trailsEnabled = false, onTrailsChange, airportsEnabled, onAirportsChange, favoritesOnly, favoriteCount, onFavoritesOnlyChange }: MapToolbarProps) {
+export function MapToolbar({ menu, onMenuChange, filters, onFiltersChange, labelsEnabled, onLabelsChange, trailsEnabled = false, onTrailsChange, airportsEnabled, onAirportsChange, favoritesOnly, favoriteCount, onFavoritesOnlyChange }: MapToolbarProps) {
   const units = useUnits();
   const t = useT();
   const radar = useRadar();
@@ -95,7 +109,7 @@ export function MapToolbar({ filters, onFiltersChange, labelsEnabled, onLabelsCh
 
   return (
     <div className="map-toolbar" role="toolbar" aria-label={t("toolbar.aria")}>
-      <Popover label={t("toolbar.filters")} icon={<Filter size={14} aria-hidden="true" />} badge={count || undefined}>
+      <Popover open={menu === "Filters"} onOpenChange={open => onMenuChange(open ? "Filters" : null)} label={t("toolbar.filters")} icon={<Filter size={14} aria-hidden="true" />} badge={count || undefined}>
         <div className="popover-field filter-presets" role="group" aria-label={t("toolbar.presets")}>
           <span>{t("toolbar.presets")}</span>
           <div className="preset-chips">
@@ -129,7 +143,7 @@ export function MapToolbar({ filters, onFiltersChange, labelsEnabled, onLabelsCh
         <button type="button" className="popover-reset" disabled={count === 0} onClick={() => onFiltersChange(NO_FILTERS)}>{t("toolbar.reset")}</button>
       </Popover>
 
-      <Popover label={t("toolbar.display")} icon={<Gauge size={14} aria-hidden="true" />}>
+      <Popover open={menu === "Display"} onOpenChange={open => onMenuChange(open ? "Display" : null)} label={t("toolbar.display")} icon={<Gauge size={14} aria-hidden="true" />}>
         <div className="popover-field">
           <span>{t("toolbar.units")}</span>
           <div className="segmented" role="group" aria-label={t("toolbar.units")}>
@@ -148,26 +162,35 @@ export function MapToolbar({ filters, onFiltersChange, labelsEnabled, onLabelsCh
             ))}
           </div>
         </div>
-        <div className="popover-field">
-          <span>{t("toolbar.basemap")}</span>
-          <div className="segmented" role="group" aria-label={t("toolbar.basemap")}>
-            {(["street", "satellite"] as const).map((option) => (
-              <button key={option} type="button" className={basemap === option ? "active" : ""} aria-pressed={basemap === option} onClick={() => setBasemap(option)}>{t(option === "street" ? "toolbar.basemapStreet" : "toolbar.basemapSatellite")}</button>
-            ))}
+        <details className="map-legend">
+          <summary>{t("toolbar.layers")}</summary>
+          <div className="map-layer-options">
+            <div className="popover-field">
+              <span>{t("toolbar.basemap")}</span>
+              <div className="segmented" role="group" aria-label={t("toolbar.basemap")}>
+                {(["street", "satellite"] as const).map((option) => (
+                  <button key={option} type="button" className={basemap === option ? "active" : ""} aria-pressed={basemap === option} onClick={() => setBasemap(option)}>{t(option === "street" ? "toolbar.basemapStreet" : "toolbar.basemapSatellite")}</button>
+                ))}
+              </div>
+              {basemap === "satellite" && <small className="popover-hint">{overlay.satelliteDate === undefined ? t("toolbar.satelliteLoading") : overlay.satelliteDate ? t("toolbar.satelliteDate", { date: overlay.satelliteDate }) : t("toolbar.satelliteNone")}</small>}
+            </div>
+            <Switch label={t("toolbar.relief")} hint={t("toolbar.reliefHint")} checked={relief} onChange={setReliefEnabled} />
+            <Switch label={t("toolbar.clouds")} hint={clouds ? (overlay.meteosatTime ? t("toolbar.cloudsMeteosat", { time: overlay.meteosatTime.slice(11, 16), age: WORLD_CLOUD_MAX_AGE }) : t("toolbar.cloudsWorld", { age: WORLD_CLOUD_MAX_AGE })) : t("toolbar.cloudsHint")} checked={clouds} onChange={setCloudsEnabled} />
+            <Switch label={t("toolbar.tilt")} hint={t("toolbar.tiltHint")} checked={tilt} onChange={setTiltEnabled} />
+            <Switch label={t("toolbar.airspace")} hint={airspace ? t(`toolbar.airspace.${overlay.airspace ?? "loading"}` as "toolbar.airspace.ok") : t("toolbar.airspaceHint")} checked={airspace} onChange={setAirspaceEnabled} />
+            <Switch label={t("toolbar.surface")} hint={surface ? t(`toolbar.surface.${overlay.surface ?? "loading"}` as "toolbar.surface.ok") : t("toolbar.surfaceHint")} checked={surface} onChange={setSurfaceEnabled} />
+            <Switch label={t("toolbar.density")} hint={t("toolbar.densityHint")} checked={density} onChange={setDensityEnabled} />
+            <Switch label={t("toolbar.radar")} hint={radar.enabled ? (radar.frameTime ? t("toolbar.radarFrame", { time: new Date(radar.frameTime * 1000).toISOString().slice(11, 16) }) : t("toolbar.radarNone")) : t("toolbar.radarHint")} checked={radar.enabled} onChange={setRadarEnabled} />
           </div>
-          {basemap === "satellite" && <small className="popover-hint">{overlay.satelliteDate === undefined ? t("toolbar.satelliteLoading") : overlay.satelliteDate ? t("toolbar.satelliteDate", { date: overlay.satelliteDate }) : t("toolbar.satelliteNone")}</small>}
-        </div>
-        <Switch label={t("toolbar.relief")} hint={t("toolbar.reliefHint")} checked={relief} onChange={setReliefEnabled} />
-        <Switch label={t("toolbar.clouds")} hint={clouds ? (overlay.meteosatTime ? t("toolbar.cloudsMeteosat", { time: overlay.meteosatTime.slice(11, 16), age: WORLD_CLOUD_MAX_AGE }) : t("toolbar.cloudsWorld", { age: WORLD_CLOUD_MAX_AGE })) : t("toolbar.cloudsHint")} checked={clouds} onChange={setCloudsEnabled} />
-        <Switch label={t("toolbar.tilt")} hint={t("toolbar.tiltHint")} checked={tilt} onChange={setTiltEnabled} />
-        <Switch label={t("toolbar.airspace")} hint={airspace ? t(`toolbar.airspace.${overlay.airspace ?? "loading"}` as "toolbar.airspace.ok") : t("toolbar.airspaceHint")} checked={airspace} onChange={setAirspaceEnabled} />
-        <Switch label={t("toolbar.surface")} hint={surface ? t(`toolbar.surface.${overlay.surface ?? "loading"}` as "toolbar.surface.ok") : t("toolbar.surfaceHint")} checked={surface} onChange={setSurfaceEnabled} />
-        <Switch label={t("toolbar.density")} hint={t("toolbar.densityHint")} checked={density} onChange={setDensityEnabled} />
-        <Switch label={t("toolbar.radar")} hint={radar.enabled ? (radar.frameTime ? t("toolbar.radarFrame", { time: new Date(radar.frameTime * 1000).toISOString().slice(11, 16) }) : t("toolbar.radarNone")) : t("toolbar.radarHint")} checked={radar.enabled} onChange={setRadarEnabled} />
+        </details>
         <Switch label={t("toolbar.labels")} hint={t("toolbar.labelsHint")} checked={labelsEnabled} onChange={onLabelsChange} />
         {onTrailsChange && <Switch label={t("toolbar.trails")} hint={t("toolbar.trailsHint")} checked={trailsEnabled} onChange={onTrailsChange} />}
         <Switch label={t("toolbar.favOnly")} hint={favoriteCount ? t("toolbar.favSaved", { count: favoriteCount }) : t("toolbar.favNone")} checked={favoritesOnly} onChange={onFavoritesOnlyChange} />
         <Switch label={t("toolbar.airportMarkers")} hint={t("toolbar.airportMarkersHint")} checked={airportsEnabled} onChange={onAirportsChange} />
+        <details className="map-legend">
+          <summary>{t("toolbar.legend")}</summary>
+          <p>{t("toolbar.legendBody")}</p>
+        </details>
       </Popover>
     </div>
   );

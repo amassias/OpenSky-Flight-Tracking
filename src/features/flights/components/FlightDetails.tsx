@@ -1,3 +1,4 @@
+import { useMediaQuery } from "../../../shared/hooks/useMediaQuery";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { Bookmark } from "../../../shared/components/customIcons";
@@ -255,14 +256,16 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
   const t = useT();
   const heading = flight.true_track ?? flight.nav_heading ?? null;
 
+  const mobile = useMediaQuery("(max-width: 900px)");
+
   return (
     <motion.aside
-      layout="position"
+      layout={mobile ? false : "position"}
       className="details-drawer dock-panel"
       aria-label="Selected flight details"
-      initial={{ opacity: 1, x: -8 }}
-      animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: -20, transition: { duration: 0.16, ease: "easeIn" } }}
+      initial={{ opacity: 1, x: mobile ? 0 : -8, y: mobile ? 12 : 0 }}
+      animate={{ opacity: 1, x: 0, y: 0 }}
+      exit={{ opacity: 0, x: mobile ? 0 : -20, y: mobile ? 10 : 0, transition: { duration: 0.16, ease: "easeIn" } }}
       transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
     >
       <div className="dock-content" id="selected-flight-content" key={flight.icao24}>

@@ -12,16 +12,10 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("a first visit opens no dialog, shows one dismissible hint, and the tour stays behind the help icon", async ({ page }) => {
+test("the first visit keeps the map clear and makes the tour available on request", async ({ page }) => {
   await page.goto("/");
-  const hint = page.getByRole("status").filter({ hasText: "Tap an aircraft" });
-  await expect(hint).toBeVisible();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-
-  await hint.getByRole("button", { name: "Dismiss hint" }).click();
-  await expect(hint).toHaveCount(0);
-  await page.reload();
-  await expect(page.getByRole("status").filter({ hasText: "Tap an aircraft" })).toHaveCount(0);
+  await expect(page.locator(".flight-map canvas").first()).toBeVisible();
+  await expect(page.locator(".map-hint, .map-data-guide")).toHaveCount(0);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Show the tour" }).click();
@@ -33,16 +27,15 @@ test("a first visit opens no dialog, shows one dismissible hint, and the tour st
   await expect(tour).toHaveCount(0);
 });
 
-test("on a phone the hint does not overlap the status banner or the map controls", async ({ page, isMobile }) => {
+test("on a phone the map opens without the traffic panel", async ({ page, isMobile }) => {
   test.skip(!isMobile, "Phone layout only.");
   await page.goto("/");
-  const hint = page.locator(".map-hint");
-  await expect(hint).toBeVisible();
-  const boxes = await page.locator(".map-hint, .map-status, .map-controls > *:visible, .traffic-reopen, .map-altitude-legend:visible").evaluateAll((els) =>
-    els.map((el) => { const r = el.getBoundingClientRect(); return { name: el.className, top: r.top, bottom: r.bottom, left: r.left, right: r.right }; }));
-  const mine = boxes.find((b) => String(b.name).includes("map-hint"))!;
-  for (const other of boxes.filter((b) => b !== mine)) {
-    const overlap = mine.left < other.right && other.left < mine.right && mine.top < other.bottom && other.top < mine.bottom;
-    expect(overlap, `hint overlaps ${other.name}`).toBe(false);
-  }
+  await expect(page.locator(".flight-map canvas").first()).toBeVisible();
+  const traffic = page.getByRole("complementary", { name: "Traffic", exact: true });
+  await expect(traffic).toHaveCount(0);
+  await page.getByRole("button", { name: /Open traffic panel/ }).click();
+  await expect(traffic).toBeVisible();
+  await page.getByRole("button", { name: "Collapse traffic panel" }).click();
+  await expect(traffic).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Open traffic panel/ })).toBeVisible();
 });

@@ -1,4 +1,6 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useT } from "../shared/i18n";
+import { useMediaQuery } from "../shared/hooks/useMediaQuery";
+import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { listEmptyMessage, type LiveCause } from "../features/map/liveStatus";
 import { flushSync } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -28,7 +30,6 @@ import { getUnits, setUnits } from "../shared/units";
 import { NO_FILTERS, activeFilterCount, filterAircraft, type MapFilters } from "../features/map/mapFilters";
 import type { Airport, Flight, FlightMode, LiveAircraft, LiveFlightsResponse, MapTheme } from "../shared/types";
 import { matchingFlightTrack, emergencyInfo, liveAircraftToFlight, todayUtc } from "../shared/utils";
-import { MapHint } from "./components/MapHint";
 
 // Panels that only appear after an interaction load on demand, keeping them out of the entry chunk.
 const AirportTab = lazy(() => import("../features/airports/components/AirportTab").then(module => ({ default: module.AirportTab })));
@@ -71,6 +72,8 @@ function isTyping(target: EventTarget | null) {
 }
 
 export function App() {
+  const t = useT();
+  const mobile = useMediaQuery("(max-width: 900px)");
   const [initialTheme] = useState(systemTheme);
   const [initialParams] = useState(() => new URLSearchParams(window.location.search));
   const [theme, setTheme] = usePersistentState<MapTheme>("skytrace-theme", initialTheme);
@@ -83,15 +86,15 @@ export function App() {
   const [favoriteAirportsOnly, setFavoriteAirportsOnly] = usePersistentState("skytrace-favorite-airports-only", false);
   const [airportPinsEnabled, setAirportPinsEnabled] = usePersistentState("skytrace-airport-pins", true);
   const [trafficOpen, setTrafficOpen] = usePersistentState("skytrace-traffic-open", window.innerWidth > 900);
-  const [tourSeen, setTourSeen] = usePersistentState("skytrace-onboarded", false);
-  // First visits get a non-blocking hint instead of an automatic modal tour; the tour stays behind the help icon.
+  const [mapMenu, setMapMenu] = useState<"Filters" | "Display" | "Nearby" | null>(null);
   const [tourOpen, setTourOpen] = useState(false);
-  const closeTour = useCallback(() => { setTourOpen(false); setTourSeen(true); }, [setTourSeen]);
+  const closeTour = useCallback(() => setTourOpen(false), []);
   // Altitude and ground filters are kept between visits; the free-text filter
   // stays per session so the map never opens mysteriously narrowed (B12).
   const [storedFilters, setStoredFilters] = usePersistentState<MapFilters>("skytrace-filters", NO_FILTERS);
   const [filterQuery, setFilterQuery] = useState("");
   const filters = useMemo(() => ({ ...NO_FILTERS, ...storedFilters, query: filterQuery }), [filterQuery, storedFilters]);
+  const deferredFilters = useDeferredValue(filters);
   const setFilters = useCallback((next: MapFilters) => {
     setStoredFilters({ ...next, query: "" });
     setFilterQuery(next.query);
@@ -385,10 +388,10 @@ export function App() {
     }
   }, [setToast, watchNotify]));
   const filteredLive = useMemo(
-    () => filterAircraft(liveStates, filters).map((flight) => ({ ...flight, data_source: "live-nearby" as const })),
-    [filters, liveStates],
+    () => filterAircraft(liveStates, deferredFilters).map((flight) => ({ ...flight, data_source: "live-nearby" as const })),
+    [deferredFilters, liveStates],
   );
-  const filtersActive = activeFilterCount(filters) > 0;
+  const filtersActive = activeFilterCount(deferredFilters) > 0;
 
   // Airport board: recorded movements, falling back to the live map around
   // the airport when OpenSky history cannot be reached.
@@ -450,6 +453,7 @@ export function App() {
   }, [detailAirports, detailsFlight]);
 
   const selectFlight = useCallback((flight: Flight) => {
+    setMapMenu(null);
     restoredFlight.current = true;
     setSheetExpanded(false);
     setPreviewFlight(null);
@@ -484,6 +488,7 @@ export function App() {
   }, [selectFlight]);
 
   const openAirport = useCallback((airport: Airport, options: { date?: string; mode?: FlightMode } = {}) => {
+    setMapMenu(null);
     restoredFlight.current = true;
     setPreviewFlight(null);
     setSheetExpanded(false);
@@ -635,6 +640,8 @@ export function App() {
           onUserLocation={setUserPosition}
           airports={airportPinsEnabled ? favoriteAirportsOnly ? favorites : mapAirports : []}
           nearbyAirports={mapAirports}
+          nearbyOpen={mapMenu === "Nearby"}
+          onNearbyOpenChange={open => setMapMenu(open ? "Nearby" : null)}
           airportCatalogLoading={airportCatalog.isPending}
           airportCatalogError={airportCatalog.isError}
           onRetryAirportCatalog={() => { void airportCatalog.refetch(); }}
@@ -642,7 +649,7 @@ export function App() {
           previewFlight={previewFlight}
           track={currentTrack}
           theme={theme}
-          filters={filters}
+          filters={deferredFilters}
           labelsEnabled={labelsEnabled}
           trailsEnabled={trailsEnabled}
           liveEnabled={liveEnabled && liveAvailable}
@@ -666,6 +673,8 @@ export function App() {
           {sharedFlight.isError && <><p>{readableApiError(sharedFlight.error)}</p><button type="button" className="text-button" onClick={() => sharedFlight.refetch()}>Retry aircraft</button></>}
         </div>}
         <MapToolbar
+          menu={mapMenu}
+          onMenuChange={setMapMenu}
           filters={filters}
           onFiltersChange={setFilters}
           labelsEnabled={labelsEnabled}
@@ -735,16 +744,17 @@ export function App() {
             <motion.div
               key="traffic"
               className="traffic-slot"
-              initial={{ opacity: 0, x: 24 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 18, transition: { duration: 0.16, ease: "easeIn" } }}
+              inert={mobile && dockOpen}
+              initial={{ opacity: 0, x: mobile ? 0 : 16, y: mobile ? 14 : 0 }}
+              animate={{ opacity: 1, x: 0, y: 0 }}
+              exit={{ opacity: 0, x: mobile ? 0 : 12, y: mobile ? 10 : 0, transition: { duration: 0.16, ease: "easeIn" } }}
               transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
             >
               <TrafficPanel
                 tab={tab}
                 onTabChange={setTab}
-                onClose={() => setTrafficOpen(false)}
-                liveCount={liveSummary.total}
+                onClose={() => { setTrafficOpen(false); requestAnimationFrame(() => document.getElementById("open-traffic")?.focus({ preventScroll: true })); }}
+                mobile={mobile}
                 airportLabel={airportCode}
                 alerts={(
                   <>
@@ -761,10 +771,9 @@ export function App() {
                   </div>
                 ) : (
                   <>
-                    <div className="stats-row">
-                      <div><strong className="mono">{liveSummary.total}</strong><span>In view</span></div>
-                      <div><strong className="mono">{liveSummary.live_airborne}</strong><span>Airborne</span></div>
-                      <div><strong className="mono">{liveSummary.live_on_ground}</strong><span>On ground</span></div>
+                    <div className="traffic-summary">
+                      <span>{t("traffic.airborneCount", { count: liveSummary.live_airborne })}</span>
+                      <span>{t("traffic.groundCount", { count: liveSummary.live_on_ground })}</span>
                     </div>
                     {filtersActive && (
                       <div className="data-notice-inline" role="status">
@@ -838,7 +847,7 @@ export function App() {
           )}
         </AnimatePresence>
         {!trafficOpen && !mapExpanded && (
-          <button type="button" className="traffic-reopen" onClick={() => setTrafficOpen(true)} aria-label={`Traffic ${liveSummary.total} Open traffic panel`}>
+          <button id="open-traffic" type="button" className="traffic-reopen" onClick={() => { setMapMenu(null); setTrafficOpen(true); requestAnimationFrame(() => document.getElementById(`traffic-tab-${tab}`)?.focus({ preventScroll: true })); }} aria-label={`Traffic ${liveSummary.total} Open traffic panel`}>
             <List size={15} aria-hidden="true" />
             <span>Traffic</span>
             <b className="mono">{liveSummary.total}</b>
@@ -846,7 +855,6 @@ export function App() {
         )}
       </main>
 
-      {!tourSeen && !tourOpen && !selectedFlight && <MapHint onDismiss={() => setTourSeen(true)} />}
       {tourOpen && <Suspense fallback={null}><Onboarding onClose={closeTour} /></Suspense>}
       <Suspense fallback={null}><AnimatePresence>{shortcutsOpen && <ShortcutsDialog onClose={closeShortcuts} />}</AnimatePresence></Suspense>
 
