@@ -1,0 +1,39 @@
+name: Check for new OpenSky aircraft-database snapshots
+
+# data/aircraft-history is rebuilt from every published OpenSky snapshot (see
+# scripts/build_aircraft_history.py). OpenSky publishes them irregularly, and the series has to be
+# downloaded in full (about 100 MB each), so the rebuild stays a deliberate human step. This job
+# only watches for a snapshot newer than the last one used and opens one issue when it appears.
+on:
+  schedule:
+    - cron: "23 6 5 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Look for a newer snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(python3 -c "import json;print(json.load(open('data/aircraft-history/index.json'))['snapshots'][-1])")
+          echo "Last snapshot used: $last"
+          found=""
+          for offset in $(seq 1 24); do
+            candidate=$(date -u -d "${last}-01 +${offset} month" +%Y-%m)
+            code=$(curl -s -o /dev/null -w '%{http_code}' -I "https://s3.opensky-network.org/data-samples/metadata/aircraft-database-complete-${candidate}.csv")
+            if [ "$code" = "200" ]; then found="$candidate"; fi
+          done
+          if [ -z "$found" ]; then echo "No snapshot newer than $last."; exit 0; fi
+          title="OpenSky published an aircraft-database snapshot for $found"
+          if [ -n "$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number')" ]; then
+            echo "Already reported."; exit 0
+          fi
+          gh issue create --title "$title" --body "A snapshot newer than $last exists. Download the series and run \`python3 scripts/build_aircraft_history.py <folder>\` (see the script's header), then open a pull request with data/aircraft-history. This issue was opened by .github/workflows/check-opensky-snapshots.yml." \
+            || echo "::warning::Could not open an issue; snapshot $found exists."
