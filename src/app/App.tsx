@@ -26,8 +26,8 @@ import { TrafficPanel, type TrafficTab } from "./components/TrafficPanel";
 import { usePersistentState } from "../shared/hooks/usePersistentState";
 import { getUnits, setUnits } from "../shared/units";
 import { NO_FILTERS, activeFilterCount, filterAircraft, type MapFilters } from "../features/map/mapFilters";
-import type { Airport, Flight, FlightMode, LiveAircraft, LiveFlightsResponse, MapTheme, MapView } from "../shared/types";
-import { matchingFlightTrack, emergencyInfo, liveAircraftToFlight, parseMapView, todayUtc } from "../shared/utils";
+import type { Airport, Flight, FlightMode, LiveAircraft, LiveFlightsResponse, MapTheme } from "../shared/types";
+import { matchingFlightTrack, emergencyInfo, liveAircraftToFlight, todayUtc } from "../shared/utils";
 import { MapHint } from "./components/MapHint";
 
 // Panels that only appear after an interaction load on demand, keeping them out of the entry chunk.
@@ -40,6 +40,7 @@ if (typeof window !== "undefined") {
 }
 import { embedMode } from "./embed";
 import { buildUrlQuery } from "./urlState";
+import { useMapViewState } from "./useMapViewState";
 const Onboarding = lazy(() => import("./components/Onboarding").then(module => ({ default: module.Onboarding })));
 const ShortcutsDialog = lazy(() => import("./components/ShortcutsDialog").then(module => ({ default: module.ShortcutsDialog })));
 
@@ -127,19 +128,7 @@ export function App() {
   const [liveFallbackSnapshot, setLiveFallbackSnapshot] = useState<LiveFallbackSnapshot | null>(null);
   const [mapCenter, setMapCenter] = useState<[number, number] | null>(null);
   const [userPosition, setUserPosition] = useState<[number, number] | null>(null);
-  const [sharedView] = useState(() => initialParams.get("airport") || initialParams.get("icao24") ? null : parseMapView(initialParams.get("at")));
-  const [mapView, setMapView] = useState<MapView | null>(sharedView);
-  // The position only reaches the URL while no airport or flight is open, so
-  // other moves (follow mode settles every second) skip the app re-render.
-  const urlTracksMapRef = useRef(true);
-  // Always current, so closing a flight writes where the map is now.
-  const latestViewRef = useRef<MapView | null>(sharedView);
-  const handleViewChange = useCallback((view: MapView) => {
-    const next = { latitude: Number(view.latitude.toFixed(3)), longitude: Number(view.longitude.toFixed(3)), zoom: view.zoom };
-    latestViewRef.current = next;
-    if (!urlTracksMapRef.current) return;
-    setMapView((current) => current && current.latitude === next.latitude && current.longitude === next.longitude && current.zoom === next.zoom ? current : next);
-  }, []);
+  const { sharedView, mapView, urlTracksMapRef, latestViewRef, handleViewChange } = useMapViewState(initialParams);
   const restoredAirport = useRef(false);
   const restoredFlight = useRef(false);
 
@@ -313,7 +302,7 @@ export function App() {
     // Follow mode settles the map every second; Safari throttles (and throws
     // on) frequent replaceState calls, so skip the ones that change nothing.
     if (next !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(null, "", next);
-  }, [airportView, mapView, request, selectedFlight, sharedIcao24]);
+  }, [airportView, latestViewRef, mapView, request, selectedFlight, sharedIcao24, urlTracksMapRef]);
 
   const titleAirport = request ? request.airport.iata || request.airport.icao : null;
   useEffect(() => {
