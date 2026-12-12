@@ -84,7 +84,7 @@ Rédigé le 2026-12-11 à partir de `main` (commit `31d8cd5`), du README, de `PR
 | F19 | Livré : « 3D terrain view » incline la carte sur le relief réel (AWS), désactivé par défaut, avec avertissement batterie. L'altitude des avions n'est pas dessinée à l'échelle. |
 | F20 | Livré : `/embed?at=lat,lon,zoom` (carte seule, `panel=1` pour garder le panneau), cadrable dans une iframe. Mêmes quotas que l'application. |
 | F21 | Livré en documentation : `docs/API.md` décrit les points d'accès en lecture seule, les conditions d'usage et les sources à citer. Pas de clé ni d'offre supérieure : les licences des sources l'interdisent. |
-| F22 | Livré : « Airport layout » (pistes, taxiways, aires) depuis OpenStreetMap via Overpass avec plusieurs serveurs de secours. Non vérifié sur données réelles : l'instance principale d'Overpass bannit l'adresse de ma machine de test et les miroirs étaient en panne. |
+| F22 | Livré : « Airport layout » (pistes, taxiways, aires) depuis OpenStreetMap via Overpass avec plusieurs serveurs de secours. Vérifié le 2026-12-12 sur Genève avec de vraies données OSM (2 pistes, 155 taxiways, 8 aires) servies par un miroir suisse ; l'instance principale bannit l'adresse de ma machine de test, donc la chaîne complète via les serveurs mondiaux n'a pas pu être exercée d'ici. |
 
 ## Ordre proposé
 
