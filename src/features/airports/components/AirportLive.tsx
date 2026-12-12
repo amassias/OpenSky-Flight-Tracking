@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, Moon, PlaneLanding, PlaneTakeoff, Radio, Sun, TriangleAlert } from "../../../shared/components/icons";
 import { RunwayIcon, WindArrow } from "../../../shared/components/customIcons";
 import { api, readableApiError } from "../../../shared/api";
-import { PHASE_LABEL, boardRowToFlight, localTime, mergeSchedule, minutesUntil, relativeAge, runwayLength, scheduleEntryToFlight, scheduledOnlyFlight, sunTimes, surfaceName, utcOffsetLabel, visibilityText, type ScheduleEntry, type ScheduleTone } from "../airportLive";
+import { PHASE_LABEL, boardRowToFlight, localTime, mergeSchedule, minutesUntil, resolveScheduledEntry, relativeAge, runwayLength, scheduleEntryToFlight, sunTimes, surfaceName, utcOffsetLabel, visibilityText, type ScheduleEntry, type ScheduleTone } from "../airportLive";
 import { WeatherGuide } from "./WeatherGuide";
 import { observedRunways } from "../airportTraffic";
 import { useT } from "../../../shared/i18n";
@@ -393,17 +393,7 @@ export function LiveBoard({ airport, mode, selectedIcao24, liveAircraft = NO_AIR
     setResolvingId(id);
     setResolveNotice(null);
     try {
-      let flight: Flight | null = null;
-      const idents = [entry.flight.atc_ident, entry.flight.ident_icao, entry.flight.ident].filter((value, index, all): value is string => Boolean(value) && all.indexOf(value) === index);
-      for (const ident of idents) {
-        // A provider hiccup must not hide the registration fallback below.
-        const result = await api.callsignLookup(ident).catch(() => null);
-        if (result?.aircraft) { flight = scheduleEntryToFlight(entry, result.aircraft); break; }
-      }
-      if (!flight && entry.flight.registration) {
-        const lookup = await api.aircraftLookup(entry.flight.registration);
-        if (lookup.icao24) flight = scheduledOnlyFlight(entry, lookup.icao24);
-      }
+      const flight = await resolveScheduledEntry(entry, api);
       if (token !== resolveToken.current) return;
       if (flight) onSelect(flight);
       else setResolveNotice(`${entry.flight.ident_iata || entry.flight.ident || "This flight"} has no aircraft assigned yet.`);

@@ -1,4 +1,5 @@
 import type { Airport, BoardFlight, BoardPhase, Flight, FlightAwareDetails, FlightMode, LiveAircraft, MetarReport } from "../../shared/types";
+import { ApiError } from "../../shared/api";
 import { distanceKm } from "../../shared/utils";
 import type { UnitSystem } from "../../shared/units";
 
@@ -260,4 +261,32 @@ export function scheduledOnlyFlight(entry: ScheduleEntry, icao24: string): Fligh
     route_provider: "FlightAware",
     flightaware: flight,
   };
+}
+
+export interface ScheduleLookups {
+  callsignLookup: (callsign: string) => Promise<{ aircraft?: LiveAircraft | null }>;
+  aircraftLookup: (registration: string) => Promise<{ icao24?: string | null }>;
+}
+
+/**
+ * Finds the aircraft for a scheduled row that is not on the map: by each callsign it may fly under,
+ * then by registration. An unknown tail or callsign (400/404) means "not assigned yet", never a
+ * network failure; only a real failure rejects, so the caller can say it could not reach the flight.
+ */
+export async function resolveScheduledEntry(entry: ScheduleEntry, lookups: ScheduleLookups): Promise<Flight | null> {
+  const notFound = (error: unknown) => {
+    if (error instanceof ApiError && (error.status === 400 || error.status === 404)) return null;
+    throw error;
+  };
+  const idents = [entry.flight.atc_ident, entry.flight.ident_icao, entry.flight.ident].filter((value, index, all): value is string => Boolean(value) && all.indexOf(value) === index);
+  for (const ident of idents) {
+    // A provider hiccup must not hide the registration fallback below.
+    const result = await lookups.callsignLookup(ident).catch(() => null);
+    if (result?.aircraft) return scheduleEntryToFlight(entry, result.aircraft);
+  }
+  if (entry.flight.registration) {
+    const lookup = await lookups.aircraftLookup(entry.flight.registration).catch(notFound);
+    if (lookup?.icao24) return scheduledOnlyFlight(entry, lookup.icao24);
+  }
+  return null;
 }
