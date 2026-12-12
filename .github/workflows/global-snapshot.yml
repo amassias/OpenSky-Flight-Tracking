@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: global-snapshot
@@ -31,9 +32,20 @@ jobs:
         if: env.SKYTRACE_ALLOW_ANONYMOUS == 'true' || env.OAUTH_CONFIGURED == 'true'
         with:
           python-version: "3.12"
+      - name: Skip when the published snapshot is already recent
+        id: recent
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          date=$(gh api "repos/${{ github.repository }}/branches/data/global-snapshot" --jq .commit.commit.committer.date 2>/dev/null || true)
+          if [ -n "$date" ]; then
+            age=$(( $(date -u +%s) - $(date -u -d "$date" +%s) ))
+            echo "Published snapshot is ${age}s old."
+            if [ "$age" -lt 600 ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; fi
+          fi
       - name: Fetch the world from OpenSky
         id: fetch
-        if: env.SKYTRACE_ALLOW_ANONYMOUS == 'true' || env.OAUTH_CONFIGURED == 'true'
+        if: (env.SKYTRACE_ALLOW_ANONYMOUS == 'true' || env.OAUTH_CONFIGURED == 'true') && steps.recent.outputs.skip != 'true'
         env:
           OPEN_SKY_CLIENT_ID: ${{ secrets.OPEN_SKY_CLIENT_ID }}
           OPEN_SKY_CLIENT_SECRET: ${{ secrets.OPEN_SKY_CLIENT_SECRET }}
@@ -58,3 +70,25 @@ jobs:
           git add -A
           git commit -q -m "Global snapshot $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" data/global-snapshot
+
+  # GitHub's cron skips slots for hours at a time (observed 2026-12-11: no scheduled run between
+  # 16:54 and 04:11). The schedule above only has to revive this chain: each run waits, then starts
+  # the next one with workflow_dispatch, which the repository token is allowed to do. The wait is
+  # sized so the chain stays at one run per 15 minutes, inside the anonymous OpenSky quota.
+  chain:
+    needs: publish
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Wait, then start the next run unless another is already waiting
+        run: |
+          sleep 780
+          others=$(gh run list --repo "${{ github.repository }}" --workflow global-snapshot.yml --status queued --json databaseId --jq length)
+          if [ "$others" -eq 0 ]; then
+            gh workflow run global-snapshot.yml --repo "${{ github.repository }}"
+          else
+            echo "A run is already queued; not starting another."
+          fi
