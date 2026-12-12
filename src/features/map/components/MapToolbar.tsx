@@ -4,7 +4,7 @@ import { ALTITUDE_FILTER_MAX_FT, NO_FILTERS, activeFilterCount, type MapFilters 
 import { usePersistentState } from "../../../shared/hooks/usePersistentState";
 import { BUILT_IN_PRESETS, removePreset, sameFilters, savePreset, type FilterPreset } from "../mapFilterPresets";
 import { setRadarEnabled, useRadar } from "../radar";
-import { WORLD_CLOUD_MAX_AGE, setBasemap, setCloudsEnabled, setReliefEnabled, useBasemap, useCloudsEnabled, useOverlayInfo, useReliefEnabled, setDensityEnabled, useDensityEnabled } from "../overlays";
+import { WORLD_CLOUD_MAX_AGE, setBasemap, setCloudsEnabled, setReliefEnabled, useBasemap, useCloudsEnabled, useOverlayInfo, useReliefEnabled, setDensityEnabled, useDensityEnabled, setAirspaceEnabled, useAirspaceEnabled, setSurfaceEnabled, useSurfaceEnabled } from "../overlays";
 import { getLanguage, setLanguage, useT, type Language } from "../../../shared/i18n";
 import { setUnits, useUnits, type UnitSystem } from "../../../shared/units";
 
@@ -81,6 +81,8 @@ export function MapToolbar({ filters, onFiltersChange, labelsEnabled, onLabelsCh
   const relief = useReliefEnabled();
   const clouds = useCloudsEnabled();
   const density = useDensityEnabled();
+  const airspace = useAirspaceEnabled();
+  const surface = useSurfaceEnabled();
   const overlay = useOverlayInfo();
   const minimum = filters.minAltitudeFt ?? 0;
   const maximum = filters.maxAltitudeFt ?? ALTITUDE_FILTER_MAX_FT;
@@ -156,6 +158,8 @@ export function MapToolbar({ filters, onFiltersChange, labelsEnabled, onLabelsCh
         </div>
         <Switch label={t("toolbar.relief")} hint={t("toolbar.reliefHint")} checked={relief} onChange={setReliefEnabled} />
         <Switch label={t("toolbar.clouds")} hint={clouds ? (overlay.meteosatTime ? t("toolbar.cloudsMeteosat", { time: overlay.meteosatTime.slice(11, 16), age: WORLD_CLOUD_MAX_AGE }) : t("toolbar.cloudsWorld", { age: WORLD_CLOUD_MAX_AGE })) : t("toolbar.cloudsHint")} checked={clouds} onChange={setCloudsEnabled} />
+        <Switch label={t("toolbar.airspace")} hint={airspace ? t(`toolbar.airspace.${overlay.airspace ?? "loading"}` as "toolbar.airspace.ok") : t("toolbar.airspaceHint")} checked={airspace} onChange={setAirspaceEnabled} />
+        <Switch label={t("toolbar.surface")} hint={surface ? t(`toolbar.surface.${overlay.surface ?? "loading"}` as "toolbar.surface.ok") : t("toolbar.surfaceHint")} checked={surface} onChange={setSurfaceEnabled} />
         <Switch label={t("toolbar.density")} hint={t("toolbar.densityHint")} checked={density} onChange={setDensityEnabled} />
         <Switch label={t("toolbar.radar")} hint={radar.enabled ? (radar.frameTime ? t("toolbar.radarFrame", { time: new Date(radar.frameTime * 1000).toISOString().slice(11, 16) }) : t("toolbar.radarNone")) : t("toolbar.radarHint")} checked={radar.enabled} onChange={setRadarEnabled} />
         <Switch label={t("toolbar.labels")} hint={t("toolbar.labelsHint")} checked={labelsEnabled} onChange={onLabelsChange} />

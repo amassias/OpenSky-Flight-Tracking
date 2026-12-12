@@ -1219,3 +1219,4 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
 .compare-chart figcaption small { flex-basis: 100%; color: var(--muted, #8a93a0); }
 .compare-key::before { content: ""; display: inline-block; width: 14px; height: 0; margin-right: 5px; vertical-align: middle; border-top: 3px solid var(--accent, #4aa3ff); }
 .compare-pinned-key::before { border-top: 3px dashed #e0a030; }
+.airspace-popup { font-size: 12px; color: #111; } .airspace-popup small { color: #555; }

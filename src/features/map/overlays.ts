@@ -81,12 +81,18 @@ function preference<T extends string>(key: string, fallback: T, allowed: readonl
 const basemapPreference = preference<"street" | "satellite">("skytrace-basemap", "street", ["street", "satellite"]);
 const reliefPreference = preference<"on" | "off">("skytrace-relief", "off", ["on", "off"]);
 const densityPreference = preference<"on" | "off">("skytrace-density", "off", ["on", "off"]);
+const airspacePreference = preference<"on" | "off">("skytrace-airspace", "off", ["on", "off"]);
+const surfacePreference = preference<"on" | "off">("skytrace-surface", "off", ["on", "off"]);
 const cloudsPreference = preference<"on" | "off">("skytrace-clouds", "off", ["on", "off"]);
 
 export const setBasemap = basemapPreference.set;
 export const setReliefEnabled = (next: boolean) => reliefPreference.set(next ? "on" : "off");
 export const setDensityEnabled = (next: boolean) => densityPreference.set(next ? "on" : "off");
 export const useDensityEnabled = () => useSyncExternalStore(densityPreference.subscribe, densityPreference.get, densityPreference.get) === "on";
+export const setAirspaceEnabled = (next: boolean) => airspacePreference.set(next ? "on" : "off");
+export const useAirspaceEnabled = () => useSyncExternalStore(airspacePreference.subscribe, airspacePreference.get, airspacePreference.get) === "on";
+export const setSurfaceEnabled = (next: boolean) => surfacePreference.set(next ? "on" : "off");
+export const useSurfaceEnabled = () => useSyncExternalStore(surfacePreference.subscribe, surfacePreference.get, surfacePreference.get) === "on";
 export const setCloudsEnabled = (next: boolean) => cloudsPreference.set(next ? "on" : "off");
 
 export const useBasemap = () => useSyncExternalStore(basemapPreference.subscribe, basemapPreference.get, basemapPreference.get);
@@ -98,6 +104,10 @@ export interface OverlayInfo {
   satelliteDate?: string | null;
   /** Meteosat image time (ISO); null when only the world mosaic can be shown. */
   meteosatTime?: string | null;
+  /** What the airspace layer is doing: drawing, waiting for zoom, outside coverage, or failing. */
+  airspace?: "ok" | "zoom" | "outside" | "error" | "loading";
+  /** Same for the airport surface layer; "no-airport" when none is open. */
+  surface?: "ok" | "zoom" | "no-airport" | "error" | "loading" | "empty";
 }
 
 const infoListeners = new Set<Listener>();
