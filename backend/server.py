@@ -161,109 +161,11 @@ class FlightServerHandler(http.server.SimpleHTTPRequestHandler):
 
     def _handle_api_request(self, path, query_params):
         try:
-            if path == "/api/health":
-                self.send_json_response(200, self.handle_health())
+            route = API_ROUTES.get(path)
+            if route is None:
+                self.send_error_response(404, f"Unknown API endpoint: {path}")
                 return
-
-            if path == "/api/search-airports":
-                query = query_params.get("q", [""])[0].strip()
-                limit = _safe_int(query_params.get("limit", ["15"])[0], default=15)
-                limit = max(1, min(limit, 100))
-                self.send_json_response(200, self.handle_search_airports(query, limit))
-                return
-
-            if path == "/api/map-airports":
-                self.send_json_response(200, self.handle_get_map_airports())
-                return
-
-            if path == "/api/airports":
-                self.send_json_response(200, self.handle_get_popular_airports())
-                return
-
-            if path in ("/api/flights", "/api/fetch-flights"):
-                airport = query_params.get("airport", ["LFPG"])[0]
-                date_str = query_params.get("date", [datetime.now(timezone.utc).strftime("%Y-%m-%d")])[0]
-                mode = query_params.get("mode", ["departure"])[0]
-                payload = self.handle_flights(airport, date_str, mode)
-                self.send_json_response(200, payload)
-                return
-
-            if path == "/api/airport-conditions":
-                self.send_json_response(200, self.handle_airport_conditions(query_params.get("airport", [""])[0]))
-                return
-
-            if path == "/api/aircraft-history":
-                self.send_json_response(200, self.handle_aircraft_history(query_params.get("icao24", [""])[0]))
-                return
-
-            if path == "/api/aircraft-flights":
-                self.send_json_response(200, self.handle_aircraft_flights(query_params.get("registration", [""])[0]))
-                return
-
-            if path == "/api/aircraft-lookup":
-                self.send_json_response(200, self.handle_aircraft_lookup(query_params.get("q", [""])[0]))
-                return
-
-            if path == "/api/emergencies":
-                self.send_json_response(200, self.handle_emergencies())
-                return
-
-            if path == "/api/callsign-lookup":
-                self.send_json_response(200, self.handle_callsign_lookup(query_params.get("callsign", [""])[0]))
-                return
-
-            if path == "/api/airport-schedule":
-                self.send_json_response(200, self.handle_airport_schedule(
-                    query_params.get("airport", [""])[0], query_params.get("direction", ["departure"])[0]))
-                return
-
-            if path == "/api/airport-board":
-                self.send_json_response(200, self.handle_airport_board(query_params.get("airport", [""])[0]))
-                return
-
-            if path == "/api/global-snapshot":
-                self.send_json_response(200, shared_global_snapshot().get())
-                return
-
-            if path == "/api/live-flights":
-                lamin = query_params.get("lamin", [None])[0]
-                lomin = query_params.get("lomin", [None])[0]
-                lamax = query_params.get("lamax", [None])[0]
-                lomax = query_params.get("lomax", [None])[0]
-                time_param = query_params.get("time", [None])[0]
-                fallback_only = query_params.get("fallback", ["0"])[0].strip().lower() in {"1", "true", "yes"}
-
-                if None in (lamin, lomin, lamax, lomax):
-                    raise ValueError("Missing bounding box parameters: lamin, lomin, lamax, lomax")
-
-                payload = self.handle_live_flights(lamin, lomin, lamax, lomax, time_param, fallback_only)
-                self.send_json_response(200, payload)
-                return
-
-            if path == "/api/flight-route":
-                self.send_json_response(200, self.handle_flight_route(query_params.get("callsign", [""])[0]))
-                return
-
-            if path == "/api/aircraft-enrichment":
-                self.send_json_response(200, aircraft_enrichment(query_params.get("operator", [""])[0], query_params.get("type", [""])[0], query_params.get("registration", [""])[0]))
-                return
-
-            if path == "/api/flight-info":
-                icao24 = query_params.get("icao24", [""])[0]
-                callsign = query_params.get("callsign", [""])[0]
-                payload = self.handle_flight_info(icao24, callsign)
-                self.send_json_response(200, payload)
-                return
-
-            if path == "/api/track":
-                icao24 = query_params.get("icao24", [""])[0]
-                time_param = query_params.get("time", ["0"])[0]
-                payload = self.handle_track(icao24, time_param, query_params.get("callsign", [""])[0])
-                self.send_json_response(200, payload)
-                return
-
-            self.send_error_response(404, f"Unknown API endpoint: {path}")
-
+            self.send_json_response(200, route(self, _Query(query_params)))
         except ValueError as exc:
             self.send_error_response(400, str(exc))
         except OpenSkyAPIError as exc:
@@ -1427,6 +1329,64 @@ class FlightServerHandler(http.server.SimpleHTTPRequestHandler):
             "attempted_times": attempted_times,
         }
 
+
+
+class _Query:
+    """First value of each query parameter, with a default, so route lambdas stay one line."""
+
+    def __init__(self, params):
+        self._params = params
+
+    def get(self, name, default=""):
+        values = self._params.get(name)
+        return values[0] if values else default
+
+
+def _route_flights(handler, q):
+    date_str = q.get("date", datetime.now(timezone.utc).strftime("%Y-%m-%d"))
+    return handler.handle_flights(q.get("airport", "LFPG"), date_str, q.get("mode", "departure"))
+
+
+def _route_search_airports(handler, q):
+    limit = max(1, min(_safe_int(q.get("limit", "15"), default=15), 100))
+    return handler.handle_search_airports(q.get("q").strip(), limit)
+
+
+def _route_live_flights(handler, q):
+    box = [q.get(name, None) for name in ("lamin", "lomin", "lamax", "lomax")]
+    if None in box:
+        raise ValueError("Missing bounding box parameters: lamin, lomin, lamax, lomax")
+    fallback_only = q.get("fallback", "0").strip().lower() in {"1", "true", "yes"}
+    return handler.handle_live_flights(*box, q.get("time", None), fallback_only)
+
+
+def _route_enrichment(handler, q):
+    return aircraft_enrichment(q.get("operator"), q.get("type"), q.get("registration"))
+
+
+# One entry per public endpoint; each takes (handler, query) and returns the JSON payload.
+API_ROUTES = {
+    "/api/health": lambda h, q: h.handle_health(),
+    "/api/search-airports": _route_search_airports,
+    "/api/map-airports": lambda h, q: h.handle_get_map_airports(),
+    "/api/airports": lambda h, q: h.handle_get_popular_airports(),
+    "/api/flights": _route_flights,
+    "/api/fetch-flights": _route_flights,
+    "/api/airport-conditions": lambda h, q: h.handle_airport_conditions(q.get("airport")),
+    "/api/aircraft-history": lambda h, q: h.handle_aircraft_history(q.get("icao24")),
+    "/api/aircraft-flights": lambda h, q: h.handle_aircraft_flights(q.get("registration")),
+    "/api/aircraft-lookup": lambda h, q: h.handle_aircraft_lookup(q.get("q")),
+    "/api/emergencies": lambda h, q: h.handle_emergencies(),
+    "/api/callsign-lookup": lambda h, q: h.handle_callsign_lookup(q.get("callsign")),
+    "/api/airport-schedule": lambda h, q: h.handle_airport_schedule(q.get("airport"), q.get("direction", "departure")),
+    "/api/airport-board": lambda h, q: h.handle_airport_board(q.get("airport")),
+    "/api/global-snapshot": lambda h, q: shared_global_snapshot().get(),
+    "/api/live-flights": _route_live_flights,
+    "/api/flight-route": lambda h, q: h.handle_flight_route(q.get("callsign")),
+    "/api/aircraft-enrichment": _route_enrichment,
+    "/api/flight-info": lambda h, q: h.handle_flight_info(q.get("icao24"), q.get("callsign")),
+    "/api/track": lambda h, q: h.handle_track(q.get("icao24"), q.get("time", "0"), q.get("callsign")),
+}
 
 
 def run_server():
