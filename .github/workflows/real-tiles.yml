@@ -1,0 +1,30 @@
+name: Real-tile captures
+
+# Weekly check of the app against real OpenStreetMap tiles and the live API (B41). Not a pixel diff:
+# real tiles and traffic change every minute. It fails when tiles do not paint, the interface is
+# missing or the Content-Security-Policy blocks something, and keeps the screenshots for review.
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run capture:real
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: real-tiles
+          path: test-results/real-tiles/
+          retention-days: 30
