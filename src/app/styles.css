@@ -210,12 +210,11 @@ input { caret-color: var(--accent); }
 .callsign { overflow: hidden; font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; text-overflow: ellipsis; white-space: nowrap; }
 .airline { overflow: hidden; color: var(--muted); font-size: .8125rem; text-overflow: ellipsis; white-space: nowrap; }
 .route { align-self: start; color: var(--text); font-size: .875rem; font-weight: 500; }
-.flight-meta { display: flex; grid-column: 1 / -1; align-items: center; min-width: 0; gap: 5px; overflow: hidden; color: var(--quiet); font-size: .8125rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.flight-meta { display: flex; grid-column: 1 / -1; align-items: center; min-width: 0; gap: 10px; overflow: hidden; color: var(--quiet); font-size: .8125rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .flight-status-label { font-weight: 600; }
 .status-text-airborne { color: var(--ok); }
 .status-text-on_ground { color: var(--muted); }
 .status-text-completed { color: var(--muted); }
-.flight-meta > * + *:not(.flight-measures)::before { content: "·"; margin-right: 5px; }
 .flight-measures { display: grid; flex: 0 0 auto; grid-template-columns: 6.5ch 12px 6ch; align-items: center; gap: 4px; margin-left: auto; text-align: right; }
 .flight-speed { text-align: right; }
 .flight-plane { margin-left: 8px; color: var(--quiet); transform: rotate(-45deg); transition: color .2s var(--ease-out), transform .3s var(--ease-out); }
@@ -297,7 +296,7 @@ input { caret-color: var(--accent); }
 @keyframes emergency-ring { 0% { opacity: .9; transform: scale(.8); } 100% { opacity: 0; transform: scale(1.6); } }
 .flight-card.is-emergency { background: color-mix(in srgb, var(--danger) 9%, transparent); }
 .flight-emergency { display: inline-flex; align-items: center; gap: 4px; color: var(--danger); font-weight: 600; }
-.airline .airframe { color: var(--quiet); }
+.airline .row-airframe { color: var(--quiet); }
 .flight-altitude { text-align: right; }
 .flight-trend { display: inline-flex; align-items: center; justify-content: center; }
 .trend { flex: 0 0 auto; }
@@ -794,10 +793,9 @@ input { caret-color: var(--accent); }
 .board-dest { display: flex; align-items: baseline; gap: 7px; min-width: 0; }
 .board-code { flex: 0 0 auto; font-size: .9375rem; font-weight: 700; letter-spacing: .01em; }
 .board-place { overflow: hidden; color: var(--text); font-size: .9375rem; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
-.board-ident { display: flex; align-items: baseline; gap: 5px; min-width: 0; overflow: hidden; color: var(--quiet); font-size: .8125rem; white-space: nowrap; }
+.board-ident { display: flex; align-items: baseline; gap: 9px; min-width: 0; overflow: hidden; color: var(--quiet); font-size: .8125rem; white-space: nowrap; }
 .board-ident .mono { flex: 0 0 auto; color: var(--muted); font-weight: 600; }
 .board-airline { overflow: hidden; text-overflow: ellipsis; }
-.board-airline::before { content: "·"; margin-right: 5px; }
 .is-cancelled { color: var(--quiet); text-decoration: line-through; }
 .board-progress { display: flex; align-items: center; gap: 7px; margin-top: 3px; color: var(--quiet); font-size: .8125rem; }
 .board-progress-track { position: relative; flex: 1; height: 3px; overflow: hidden; border-radius: var(--r-xs); background: var(--fill-strong); }
@@ -1188,3 +1186,26 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
 .embed .topbar, .embed .traffic-reopen, .embed .onboarding, .embed .map-hint { display: none !important; }
 .embed:not(.embed-panel) .traffic-panel { display: none !important; }
 .embed-badge { position: absolute; left: 8px; bottom: 26px; z-index: 5; padding: 3px 8px; border-radius: 6px; background: rgba(13, 21, 32, .78); color: #fff; font-size: 12px; font-weight: 600; text-decoration: none; }
+
+/* Trip planner: seat map and sun side for a flight not yet airborne. */
+.trip-button { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; color: var(--accent); border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: transparent; font: inherit; font-size: .8125rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.trip-button:hover { background: var(--fill); }
+.trip-card { max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
+.trip-field { display: grid; gap: 4px; margin-bottom: 12px; }
+.trip-field label { color: var(--muted); font-size: .8125rem; }
+.trip-field input, .trip-field select { width: 100%; min-width: 0; min-height: 44px; padding: 0 12px; color: var(--text); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel-solid); font: inherit; font-size: 1rem; }
+.trip-field input:focus-visible, .trip-field select:focus-visible, .trip-options button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.trip-options { display: grid; margin: 0; padding: 4px; list-style: none; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.trip-options button { width: 100%; min-height: 40px; padding: 4px 8px; color: var(--text); border: 0; border-radius: var(--r-xs); background: transparent; font: inherit; font-size: .875rem; text-align: left; cursor: pointer; }
+.trip-options button:hover { background: var(--fill); }
+.sun-summary p { margin: 0 0 4px; font-size: .875rem; }
+.sun-summary .sun-verdict { font-weight: 600; font-size: var(--type-body); }
+@media (max-width: 900px) {
+  .trip-button { width: 44px; height: 44px; justify-content: center; padding: 0; border: 0; }
+  .trip-button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+.above-me { align-self: flex-start; min-height: 36px; margin: 8px 12px; padding: 0 14px; color: var(--accent); border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: transparent; font: inherit; font-size: .8125rem; font-weight: 600; cursor: pointer; }
+.above-me[aria-pressed="true"] { color: var(--text); background: var(--fill); }
+.above-me-note { margin: 0 12px 8px; color: var(--muted); font-size: .8125rem; }
+@media (pointer: coarse) { .above-me { min-height: 44px; } }

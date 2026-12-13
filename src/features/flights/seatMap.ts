@@ -17,13 +17,17 @@ const AIRCRAFT_PAGES: Readonly<Record<string, string>> = {
 
 export type SeatMapLink = { url: string; kind: "aircraft" | "airline" | "search" };
 
+export function airlinePage(operator: string): string | undefined {
+  return AIRLINE_PAGES[operator];
+}
+
 export function seatMapLink(flight: Pick<Flight, "callsign" | "airline_code" | "airline_name" | "aircraft_type" | "military">): SeatMapLink | null {
   const operator = operatorCode(flight);
   const type = flight.aircraft_type?.trim().toUpperCase();
-  if (flight.military || !operator || !type) return null;
+  if (flight.military || !type) return null;
   const aircraft = AIRCRAFT_PAGES[`${operator}:${type}`];
   if (aircraft) return { url: `https://www.aerolopa.com/${aircraft}`, kind: "aircraft" };
-  const airline = AIRLINE_PAGES[operator];
+  const airline = airlinePage(operator);
   if (airline) return { url: `https://www.aerolopa.com/${airline}`, kind: "airline" };
   if (!flight.airline_name) return null;
   return { url: `https://www.google.com/search?q=${encodeURIComponent(`aerolopa ${flight.airline_name} ${type} seat map`)}`, kind: "search" };

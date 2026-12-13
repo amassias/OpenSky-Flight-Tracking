@@ -19,7 +19,7 @@ describe("cabin section", () => {
   });
 
   it("is absent when the airline is unknown", () => {
-    const { container } = render(<AircraftCabin flight={flight({ callsign: "F-HTYA" })} />);
+    const { container } = render(<AircraftCabin flight={flight({ callsign: "F-HTYA", airline_name: "" })} />);
     expect(container).toBeEmptyDOMElement();
   });
 });

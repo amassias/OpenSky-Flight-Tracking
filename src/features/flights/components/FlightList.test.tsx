@@ -186,3 +186,19 @@ describe("FlightList row layout", () => {
     }
   });
 });
+
+describe("FlightList above me", () => {
+  const around = [
+    { icao24: "far001", callsign: "FAR1", status: "airborne", latitude: 49.5, longitude: 2.5 },
+    { icao24: "near01", callsign: "NEAR1", status: "airborne", latitude: 49.05, longitude: 2.55 },
+  ] as Flight[];
+
+  it("orders aircraft by distance from the visitor, whatever sort was chosen", () => {
+    window.localStorage.setItem("skytrace-list-sort-live", JSON.stringify("airline_asc"));
+    render(<FlightList variant="live" fromYou referencePoint={[49.0, 2.55]} flights={around} selectedFlight={null} loading={false} hasSearched onSelect={vi.fn()} onRetry={vi.fn()} />);
+    const cards = screen.getAllByTitle("Distance and direction from you");
+    expect(cards[0]).toHaveTextContent("3.0 NM N");
+    expect(screen.getByRole("combobox", { name: "Sort order" })).toBeDisabled();
+    window.localStorage.clear();
+  });
+});

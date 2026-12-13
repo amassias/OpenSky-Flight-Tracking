@@ -6,6 +6,7 @@
 | --- | --- |
 | `src/app/` | Démarrage React, assemblage des écrans, styles globaux et navigation générale |
 | `src/features/map/` | Carte, marqueurs, mouvement, projection, filtres et labels |
+| `src/features/trip/` | Préparer mon vol et côté du soleil |
 | `src/features/flights/` | Détails d’un vol, airframe, lien vers le plan de cabine, trace, télémétrie et historique |
 | `src/features/airports/` | Recherche d’aéroports, tableaux de vols et météo |
 | `src/features/alerts/` | Watchlist et alertes |

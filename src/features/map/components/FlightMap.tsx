@@ -537,13 +537,15 @@ interface MapControllerProps {
   track?: TrackResponse;
   fitRequest: number;
   locateRequest: number;
+  /** Closest zoom the camera takes on the visitor: wide enough to hold aircraft when listing them. */
+  locateZoom: number;
   onLocationFound: (location: UserLocation) => void;
   onLocationError: (message: string) => void;
   /** The camera announces where it is headed before it gets there, so the traffic for the destination loads while it is flying. */
   onPrefetch: (visible: Bounds) => void;
 }
 
-function MapController({ airport, airportFocusRequest, flight, track, fitRequest, locateRequest, onLocationFound, onLocationError, onPrefetch }: MapControllerProps) {
+function MapController({ airport, airportFocusRequest, flight, track, fitRequest, locateRequest, locateZoom, onLocationFound, onLocationError, onPrefetch }: MapControllerProps) {
   const { map } = useMapHandle();
   const selection = useRef<{ id: string; fitted: boolean; revealed: boolean } | null>(null);
   const centeredAirport = useRef<string | null>(null);
@@ -616,11 +618,11 @@ function MapController({ airport, airportFocusRequest, flight, track, fitRequest
       const camera = map.cameraForBounds([[Math.min(...ring.map((p) => p[0])), Math.min(...ring.map((p) => p[1]))], [Math.max(...ring.map((p) => p[0])), Math.max(...ring.map((p) => p[1]))]], { maxZoom: toGlZoom(11) });
       const zoom = camera?.zoom != null ? fromGlZoom(camera.zoom) : 11;
       map.stop();
-      flyCamera(map, [latitude, longitude], Math.min(zoom, 11), { animate: !prefersReducedMotion(), duration: 0.9 });
+      flyCamera(map, [latitude, longitude], Math.min(zoom, locateZoom), { animate: !prefersReducedMotion(), duration: 0.9 });
     }, (error) => {
       onLocationError(`Geolocation error: ${error.message || "location is unavailable"}.`);
     }, { enableHighAccuracy: true, timeout: 10_000, maximumAge: 0 });
-  }, [locateRequest, map, onLocationError, onLocationFound]);
+  }, [locateRequest, locateZoom, map, onLocationError, onLocationFound]);
   return null;
 }
 
@@ -1072,6 +1074,8 @@ interface FlightMapProps {
   onViewChange?: (view: MapView) => void;
   /** The visitor's position once they share it with "Locate me". */
   onUserLocation?: (position: [number, number]) => void;
+  /** Changes when the list asks for the visitor's position. */
+  locateSignal?: number;
 }
 
 export function FlightMap({
@@ -1109,6 +1113,7 @@ export function FlightMap({
   initialView = null,
   onViewChange,
   onUserLocation,
+  locateSignal = 0,
 }: FlightMapProps) {
   const isMobile = useMediaQuery("(max-width: 900px)");
   const hoverStore = useMemo(() => new AircraftHoverStore(), []);
@@ -1174,6 +1179,7 @@ export function FlightMap({
     setMapEpoch((value) => value + 1);
   }, [handle]);
   const [locateRequest, setLocateRequest] = useState(0);
+  const [locateZoom, setLocateZoom] = useState(11);
   const [fitRequest, setFitRequest] = useState(0);
   // Follow keeps the selected aircraft centred as it moves, like FR24's
   // follow mode. It ends when the user drags the map or picks another aircraft.
@@ -1296,8 +1302,15 @@ export function FlightMap({
   }, []);
   const requestLocation = useCallback(() => {
     setLocationError(null);
+    setLocateZoom(11);
     setLocateRequest((value) => value + 1);
   }, []);
+  useEffect(() => {
+    if (!locateSignal) return;
+    setLocationError(null);
+    setLocateZoom(9);
+    setLocateRequest((value) => value + 1);
+  }, [locateSignal]);
   const closestAirports = useMemo(() => userLocation
     ? nearestAirports(nearbyAirports, [userLocation.latitude, userLocation.longitude]) : [], [nearbyAirports, userLocation]);
   const hasTrace = Boolean(track?.track.path && track.track.path.length > 1);
@@ -1336,6 +1349,7 @@ export function FlightMap({
           track={track}
           fitRequest={fitRequest}
           locateRequest={locateRequest}
+          locateZoom={locateZoom}
           onLocationFound={handleLocationFound}
           onLocationError={handleLocationError}
           onPrefetch={handleVisible}

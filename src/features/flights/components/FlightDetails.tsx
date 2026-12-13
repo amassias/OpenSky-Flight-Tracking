@@ -1,5 +1,5 @@
 import { useMediaQuery } from "../../../shared/hooks/useMediaQuery";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Suspense, lazy, useEffect, useMemo, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { Bookmark } from "../../../shared/components/customIcons";
 import { ChevronDown, Copy, Plane, Share2, TrendDown, TrendUp, TriangleAlert, X } from "../../../shared/components/icons";
@@ -50,6 +50,10 @@ interface FlightDetailsProps {
   /** The visitor's position, when shared, for "distance from you". */
   observer?: [number, number] | null;
 }
+
+// Loaded on demand to stay out of the initial bundle.
+const LiveSun = lazy(() => import("../../trip/LiveSun"));
+const ArrivalWeather = lazy(() => import("../../airports/components/ArrivalWeather"));
 
 const TRACE_SOURCES: Record<string, { name: string; url: string }> = {
   "theairtraffic.com": { name: "TheAirTraffic", url: "https://theairtraffic.com/" },
@@ -371,6 +375,9 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
       )}
 
       <AircraftCabin flight={flight} />
+
+      <Suspense fallback={null}><LiveSun flight={flight} /></Suspense>
+      <Suspense fallback={null}><ArrivalWeather flight={flight} /></Suspense>
 
       {operations && (
         <Section title={t("details.operations")}>

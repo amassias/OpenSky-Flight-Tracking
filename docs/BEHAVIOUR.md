@@ -73,6 +73,18 @@ The browser suite checks the seat-map link and the altitude graph in both themes
 
 Validation evidence: [14 October global quality audit](audits/2026-10-14-global-quality.md).
 
+## Plan my flight, sun side and destination weather
+
+**Plan my flight** takes two airports, a departure time in the departure airport’s zone, an airline and an aircraft type. It needs no live flight. The address holds the choices (`?trip=1&from=…&to=…&when=…&airline=…&type=…`), so the page can be shared. The seat map link follows the rules above; an airline outside the list is searched by name.
+
+The sun side is worked out in the browser (`src/features/trip/sunSide.ts`): the sun’s position at 120 points of the direct route, with a cruise of 800 km/h plus 30 minutes for taxi, climb and approach. It is an estimate. Real routes, delays and turns differ, and within 15° of the nose or tail neither side counts. A flight in the air shows the same from its current position to its destination, unless it is within 100 km.
+
+The flight panel also shows the latest NOAA observation at the destination, with its age. It is the weather now, not a forecast for the arrival time.
+
+## Above me
+
+**Above me**, in the In view list, asks the browser for the visitor’s position, centres the map there and lists aircraft nearest first with distance and direction. The position is not sent to SkyTrace; the map requests the area it shows, as it always does.
+
 ## Airline logos
 
 Logo maintenance: `python3 scripts/check_airline_logos.py` validates the catalogue, sourced local files and aircraft-model metadata offline (also run by CI). `python3 scripts/check_airline_logos.py --online` checks enabled remote PNGs without editing the catalogue; `--iata AZ,VF,U2` limits network checks. A failed image retains the operator badge. Review reused designators against the dated IATA source before enabling a logo. Local replacements are unchanged source assets; `public/airline-logos/README.md` records attribution. Ten FAA-sourced type families extend `data/aircraft-types.json` to 69 entries, with provenance in `data/aircraft-type-sources.json`; a shared type code never confirms the exact airframe variant.

@@ -1,8 +1,7 @@
 import { useT } from "../../../shared/i18n";
-import type { Flight } from "../../../shared/types";
 import { seatMapLink } from "../seatMap";
 
-export function AircraftCabin({ flight }: { flight: Flight }) {
+export function AircraftCabin({ flight }: { flight: Parameters<typeof seatMapLink>[0] }) {
   const t = useT();
   const link = seatMapLink(flight);
   if (!link) return null;

@@ -31,6 +31,8 @@ interface FlightListProps {
   onRetry: () => void;
   /** Map centre for the "Nearest" sort; live positions are measured from it. */
   referencePoint?: [number, number] | null;
+  /** The reference point is the visitor's own position: nearest first. */
+  fromYou?: boolean;
   /** Live variant: what to say when no aircraft are listed, when the cause is known. */
   emptyMessage?: string;
 }
@@ -43,6 +45,7 @@ interface FlightCardProps {
   now?: number;
   /** Where distance and direction are measured from; set only when the board is sorted by distance. */
   from?: [number, number] | null;
+  fromYou?: boolean;
 }
 
 function ViewSummary({ flights }: { flights: Flight[] }) {
@@ -64,7 +67,7 @@ function ViewSummary({ flights }: { flights: Flight[] }) {
   );
 }
 
-const FlightCard = memo(function FlightCard({ flight, selected, onSelect, onPreview, now, from }: FlightCardProps) {
+const FlightCard = memo(function FlightCard({ flight, selected, onSelect, onPreview, now, from, fromYou }: FlightCardProps) {
   useUnits();
   const t = useT();
   const where = from && flight.latitude != null && flight.longitude != null
@@ -99,7 +102,7 @@ const FlightCard = memo(function FlightCard({ flight, selected, onSelect, onPrev
             <span className="callsign mono">{flight.callsign || flight.icao24.toUpperCase()}</span>
             {flightNumber && <span className="flight-number mono" title="Flight number on tickets">{flightNumber}</span>}
           </span>
-          <span className="airline">{operator}{flight.airline_name && airframe ? <span className="airframe">, {airframe}</span> : null}</span>
+          <span className="airline">{operator}{flight.airline_name && airframe ? <span className="row-airframe">, {airframe}</span> : null}</span>
         </span>
         <span className="route mono">
           {flight.data_source === "live-nearby" ? flight.aircraft_type || "" : routeLabel(flight)}
@@ -111,7 +114,7 @@ const FlightCard = memo(function FlightCard({ flight, selected, onSelect, onPrev
             ? <span className="flight-emergency"><TriangleAlert size={11} aria-hidden="true" /> {emergency.code}: {emergency.label}</span>
             : <span className={`flight-status-label status-text-${statusKey}`}>{status}</span>}
           {now != null && (age == null || age > 60) && <span className={`flight-position-age freshness-${freshness}`} title="Age of the last received coordinates; Airborne describes the last reported state">{positionAgeLabel(age)}</span>}
-          {where && <span className="flight-bearing mono" title={t("list.fromCentre")}>{where}</span>}
+          {where && <span className="flight-bearing mono" title={t(fromYou ? "list.fromYou" : "list.fromCentre")}>{where}</span>}
           {time != null && <span className="flight-time">{formatTime(time)} UTC</span>}
           <span className="flight-measures">
             <span className="flight-altitude">{formatAltitude(flight.baro_altitude ?? flight.geo_altitude)}</span>
@@ -140,6 +143,7 @@ export function FlightList({
   onPreview,
   onRetry,
   referencePoint: liveReferencePoint = null,
+  fromYou = false,
   emptyMessage,
 }: FlightListProps) {
   // Following an aircraft moves the camera continuously. While a pointer or the keyboard is on
@@ -155,7 +159,8 @@ export function FlightList({
   const now = useNowSeconds(live);
   const [status, setStatus] = usePersistentState<StatusFilter>("skytrace-list-status", "all");
   // Recorded movements read best by time; aircraft in view by distance.
-  const [sort, setSort] = usePersistentState<SortOrder>(live ? "skytrace-list-sort-live" : "skytrace-list-sort", live ? "distance_asc" : "time_desc");
+  const [chosenSort, setSort] = usePersistentState<SortOrder>(live ? "skytrace-list-sort-live" : "skytrace-list-sort", live ? "distance_asc" : "time_desc");
+  const sort: SortOrder = fromYou ? "distance_asc" : chosenSort;
 
   const visibleFlights = useMemo(() => {
     const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -261,7 +266,7 @@ export function FlightList({
         <label className="select-control" title="Sort flights">
           <ArrowDownUp size={14} aria-hidden="true" />
           <span className="sr-only">{t("list.sortLabel")}</span>
-          <select value={sort} onChange={(event) => setSort(event.target.value as SortOrder)}>
+          <select value={sort} disabled={fromYou} onChange={(event) => setSort(event.target.value as SortOrder)}>
             {!live && <option value="time_desc">{t("list.sortLatest")}</option>}
             {!live && <option value="time_asc">{t("list.sortEarliest")}</option>}
             <option value="airline_asc">{t("list.sortAirline")}</option>
@@ -333,6 +338,7 @@ export function FlightList({
             onSelect={onSelect}
             onPreview={onPreview}
             from={live && sort === "distance_asc" ? referencePoint : null}
+            fromYou={fromYou}
           />
         ))}
         {hasMore && (

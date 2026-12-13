@@ -22,6 +22,10 @@ describe("seat map link", () => {
     expect(link?.url).toBe("https://www.google.com/search?q=aerolopa%20Example%20Air%20B738%20seat%20map");
   });
 
+  it("searches by name when there is no operator code, as for an airline typed by hand", () => {
+    expect(seatMapLink(flight("", "A320", "Example Air"))?.kind).toBe("search");
+  });
+
   it("offers nothing without an airline, a type, or for military aircraft", () => {
     expect(seatMapLink(flight("F-HTYA", "A359"))).toBeNull();
     expect(seatMapLink(flight("AFR123", null, "Air France"))).toBeNull();

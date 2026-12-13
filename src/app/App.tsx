@@ -44,6 +44,7 @@ import { buildUrlQuery } from "./urlState";
 import { deriveAirportBoard, liveSnapshotSummary } from "./liveBoard";
 import { useMapViewState } from "./useMapViewState";
 const Onboarding = lazy(() => import("./components/Onboarding").then(module => ({ default: module.Onboarding })));
+const TripPlanner = lazy(() => import("../features/trip/TripPlanner").then(module => ({ default: module.TripPlanner })));
 const ShortcutsDialog = lazy(() => import("./components/ShortcutsDialog").then(module => ({ default: module.ShortcutsDialog })));
 
 interface FlightRequest {
@@ -99,6 +100,8 @@ export function App() {
     setStoredFilters({ ...next, query: "" });
     setFilterQuery(next.query);
   }, [setStoredFilters]);
+  const [tripOpen, setTripOpen] = useState(() => initialParams.get("trip") === "1");
+  const closeTrip = useCallback(() => setTripOpen(false), []);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const closeShortcuts = useCallback(() => setShortcutsOpen(false), []);
   const [tab, setTab] = useState<TrafficTab>(initialParams.get("airport") ? "airport" : "live");
@@ -123,6 +126,13 @@ export function App() {
   const [liveFallbackSnapshot, setLiveFallbackSnapshot] = useState<LiveFallbackSnapshot | null>(null);
   const [mapCenter, setMapCenter] = useState<[number, number] | null>(null);
   const [userPosition, setUserPosition] = useState<[number, number] | null>(null);
+  // "Above me": the live list measures from the visitor instead of the map centre.
+  const [aboveMe, setAboveMe] = useState(false);
+  const [locateSignal, setLocateSignal] = useState(0);
+  const toggleAboveMe = () => {
+    if (!aboveMe) setLocateSignal(value => value + 1);
+    setAboveMe(!aboveMe);
+  };
   const { sharedView, mapView, urlTracksMapRef, latestViewRef, handleViewChange } = useMapViewState(initialParams);
   const restoredAirport = useRef(false);
   const restoredFlight = useRef(false);
@@ -290,6 +300,8 @@ export function App() {
   });
 
   useEffect(() => {
+    // The trip planner writes its own address while it is open.
+    if (tripOpen) return;
     const openingSharedFlight = Boolean(sharedIcao24 && !restoredFlight.current);
     urlTracksMapRef.current = !request && !selectedFlight && !openingSharedFlight;
     const query = buildUrlQuery({ request, airportView, selectedFlight, openingSharedFlight, sharedIcao24, view: latestViewRef.current ?? mapView });
@@ -297,7 +309,7 @@ export function App() {
     // Follow mode settles the map every second; Safari throttles (and throws
     // on) frequent replaceState calls, so skip the ones that change nothing.
     if (next !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(null, "", next);
-  }, [airportView, latestViewRef, mapView, request, selectedFlight, sharedIcao24, urlTracksMapRef]);
+  }, [airportView, latestViewRef, mapView, request, selectedFlight, sharedIcao24, tripOpen, urlTracksMapRef]);
 
   const titleAirport = request ? request.airport.iata || request.airport.icao : null;
   useEffect(() => {
@@ -612,6 +624,7 @@ export function App() {
         onToggleTheme={toggleTheme}
         onShowTour={() => setTourOpen(true)}
         onShowShortcuts={() => setShortcutsOpen(true)}
+        onPlanTrip={() => setTripOpen(true)}
         search={(
           <OmniSearch
             focusRequest={searchFocusRequest}
@@ -638,6 +651,7 @@ export function App() {
           initialView={sharedView}
           onViewChange={handleViewChange}
           onUserLocation={setUserPosition}
+          locateSignal={locateSignal}
           airports={airportPinsEnabled ? favoriteAirportsOnly ? favorites : mapAirports : []}
           nearbyAirports={mapAirports}
           nearbyOpen={mapMenu === "Nearby"}
@@ -775,6 +789,8 @@ export function App() {
                       <span>{t("traffic.airborneCount", { count: liveSummary.live_airborne })}</span>
                       <span>{t("traffic.groundCount", { count: liveSummary.live_on_ground })}</span>
                     </div>
+                    <button type="button" className="above-me" aria-pressed={aboveMe} onClick={toggleAboveMe}>{t("above.toggle")}</button>
+                    {aboveMe && <p className="above-me-note" role="status">{t(userPosition ? "above.note" : "above.locating")}</p>}
                     {filtersActive && (
                       <div className="data-notice-inline" role="status">
                         {t("traffic.filtersOn")}{filters.query && <>: <strong>{filters.query}</strong></>}. {t("traffic.filtersShown", { shown: filteredLive.length, total: liveStates.length })}
@@ -791,7 +807,8 @@ export function App() {
                       onSelect={selectFlight}
                       onPreview={setPreviewFlight}
                       onRetry={() => undefined}
-                      referencePoint={mapCenter}
+                      referencePoint={aboveMe && userPosition ? userPosition : mapCenter}
+                      fromYou={aboveMe && Boolean(userPosition)}
                     />
                   </>
                 )}
@@ -856,6 +873,7 @@ export function App() {
       </main>
 
       {tourOpen && <Suspense fallback={null}><Onboarding onClose={closeTour} /></Suspense>}
+      {tripOpen && <Suspense fallback={null}><TripPlanner onClose={closeTrip} /></Suspense>}
       <Suspense fallback={null}><AnimatePresence>{shortcutsOpen && <ShortcutsDialog onClose={closeShortcuts} />}</AnimatePresence></Suspense>
 
       <AnimatePresence>

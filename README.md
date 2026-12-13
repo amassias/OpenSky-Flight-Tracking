@@ -8,8 +8,10 @@ A live flight tracker: see the aircraft above you, follow a flight on the map, o
 
 ## Features
 
+- **Plan my flight**: the airline’s seat map and which side of the cabin gets the sun, before you fly.
+- **Above me**: the aircraft nearest to your position, with distance and direction.
 - Live map with filters, aircraft trails and 7500/7600/7700 emergency squawks.
-- Flight details: route, altitude and speed, photo, airframe history, trace replay, GPX and CSV export.
+- Flight details: route, altitude and speed, seat map, sun side, weather at the destination, photo, airframe history, trace replay, GPX and CSV export.
 - Search by callsign, ticket number (`AF1234` finds `AFR1234`), registration, type, airline or airport.
 - Airport pages: scheduled flights, live traffic around the field, weather, runways and US delays.
 - Watchlist with take-off, landing and emergency alerts while the page is open.
