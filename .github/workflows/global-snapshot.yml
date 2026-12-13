@@ -41,7 +41,8 @@ jobs:
           if [ -n "$date" ]; then
             age=$(( $(date -u +%s) - $(date -u -d "$date" +%s) ))
             echo "Published snapshot is ${age}s old."
-            if [ "$age" -lt 600 ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; fi
+            # 870 s between fetches keeps a day at 96 calls x 4 credits, under the anonymous 400.
+            if [ "$age" -lt 870 ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; fi
           fi
       - name: Fetch the world from OpenSky
         id: fetch
@@ -74,7 +75,7 @@ jobs:
   # GitHub's cron skips slots for hours at a time (observed 2026-12-11: no scheduled run between
   # 16:54 and 04:11). The schedule above only has to revive this chain: each run waits, then starts
   # the next one with workflow_dispatch, which the repository token is allowed to do. The wait is
-  # sized so the chain stays at one run per 15 minutes, inside the anonymous OpenSky quota.
+  # sized so the chain stays just over 15 minutes apart, inside the anonymous OpenSky quota.
   chain:
     needs: publish
     if: always()
@@ -85,7 +86,7 @@ jobs:
     steps:
       - name: Wait, then start the next run unless another is already waiting
         run: |
-          sleep 780
+          sleep 870
           others=$(gh run list --repo "${{ github.repository }}" --workflow global-snapshot.yml --status queued --json databaseId --jq length)
           if [ "$others" -eq 0 ]; then
             gh workflow run global-snapshot.yml --repo "${{ github.repository }}"
