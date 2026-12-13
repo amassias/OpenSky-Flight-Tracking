@@ -4,7 +4,7 @@ import { useNowSeconds } from "../../features/map/aircraftMotion";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Database, MapPin, Plane, Search, X } from "../../shared/components/icons";
-import { api } from "../../shared/api";
+import { ApiError, api } from "../../shared/api";
 import { looksLikeRegistration } from "../../features/flights/airframe";
 import type { AirframeRegistry, Airport, LiveAircraft } from "../../shared/types";
 import { callsignsForFlightNumber, flightNumberForCallsign } from "../../shared/utils";
@@ -168,7 +168,11 @@ export function OmniSearch({ aircraft, recent, popular, focusRequest = 0, onSele
   const showAircraftGroup = aircraftCount > 0;
   const airportStart = aircraftCount + airframeCount;
   const showAirportGroup = options.length > airportStart;
-  const empty = trimmed.length >= 2 && !globalAircraft.isError && !searching && !(airframeQuery && airframe.isFetching) && options.length === 0;
+  // A 400 or 404 is the registry answering "no such airframe"; anything else is a source that failed.
+  const registryDown = airframeQuery && airframe.isError && !(airframe.error instanceof ApiError && (airframe.error.status === 400 || airframe.error.status === 404));
+  const airportsDown = trimmed.length >= 2 && airportSearch.isError && !searching;
+  // "No matches" is only true once every source that could answer has answered.
+  const empty = trimmed.length >= 2 && !searching && !(airframeQuery && airframe.isFetching) && !globalAircraft.isError && !registryDown && !airportsDown && options.length === 0;
 
   return (
     <div className="omni-search" role="search" ref={container}>
@@ -253,9 +257,10 @@ export function OmniSearch({ aircraft, recent, popular, focusRequest = 0, onSele
             );
           })}
           {searching && options.length === 0 && <p className="omni-empty">{t("omni.searching")}</p>}
-          {empty && <p className="omni-empty">No live aircraft or airport matches “{trimmed}”.</p>}
+          {empty && <p className="omni-empty">{t("omni.noMatch", { query: trimmed })}</p>}
           {globalAircraft.isError && <p className="omni-empty" role="alert">{t("omni.worldwideDown")}</p>}
-          {airportSearch.isError && trimmed.length >= 2 && !searching && <p className="omni-empty" role="alert">{t("omni.airportsDown")}</p>}
+          {registryDown && <p className="omni-empty" role="alert">{t("omni.registryDown")}</p>}
+          {airportsDown && <p className="omni-empty" role="alert">{t("omni.airportsDown")}</p>}
           <details className="omni-hint"><summary>{t("omni.hintSummary")}</summary><p>{t("omni.hintBody")}</p></details>
         </div>
       )}

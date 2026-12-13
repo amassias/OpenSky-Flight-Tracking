@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import { ensureLanguage, setLanguage } from "../../shared/i18n";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { OmniSearch } from "./OmniSearch";
@@ -165,4 +166,39 @@ describe("OmniSearch", () => {
     expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes("callsign=BAW52T"))).toBe(true);
   });
 
+});
+
+describe("OmniSearch source failures", () => {
+  afterEach(() => { act(() => setLanguage("en")); window.localStorage.clear(); });
+
+  function renderWith(answers: (path: string) => Response) {
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => answers(new URL(String(input)).pathname)));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={client}><OmniSearch aircraft={[]} recent={[]} popular={[]} onSelectAircraft={vi.fn()} onSelectAirport={vi.fn()} onSelectAirframe={vi.fn()} /></QueryClientProvider>);
+    return screen.getByRole("combobox");
+  }
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+  it("reports a failing registry and keeps the airport results", async () => {
+    const input = renderWith((path) => path === "/api/aircraft-lookup" ? json({ success: false, error: "down" }, 503) : json([airport]));
+    await userEvent.type(input, "F-HABC");
+    expect(await screen.findByText(/Aircraft registry is unavailable/)).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: /Charles de Gaulle/ })).toBeInTheDocument();
+  });
+
+  it("does not claim there is no match while a source is failing", async () => {
+    const input = renderWith((path) => path === "/api/search-airports" ? json({ success: false, error: "down" }, 503) : json({ success: true }));
+    await userEvent.type(input, "zzzz");
+    expect(await screen.findByText(/Airport search is unavailable/)).toBeInTheDocument();
+    expect(screen.queryByText(/No live aircraft or airport matches/)).not.toBeInTheDocument();
+  });
+
+  it("treats an unknown registration as an empty result, in French too", async () => {
+    await ensureLanguage("fr");
+    act(() => setLanguage("fr"));
+    const input = renderWith((path) => path === "/api/aircraft-lookup" ? json({ success: false, error: "No aircraft found" }, 400) : json([]));
+    await userEvent.type(input, "F-ZZZZ");
+    expect(await screen.findByText(/Aucun avion en direct ni aéroport ne correspond/)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
 });

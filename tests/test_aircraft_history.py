@@ -4,7 +4,7 @@ import pytest
 
 from backend import aircraft_history
 from backend import server
-from backend.api_client import OpenSkyClient
+from backend.api_client import OpenSkyAPIError, OpenSkyClient
 from backend.registrations import n_number_to_icao24
 
 
@@ -143,3 +143,17 @@ def test_faa_builder_keeps_organisations_and_drops_people():
     assert keep("SMITH FAMILY TRUST", "1") is None
     assert keep("UTAH STATE UNIVERSITY", "5") == "Utah State University"
     assert keep("", "3") is None
+
+
+def test_registry_outage_is_not_reported_as_an_unknown_aircraft():
+    client = OpenSkyClient()
+    client.session = Mock()
+    client.session.get.return_value = registry_response({}, status=503)
+    with pytest.raises(OpenSkyAPIError) as caught:
+        client.get_aircraft_registry("F-HBXA", required=True)
+    assert caught.value.status_code == 503
+    # Callers that only want extra detail still get nothing, and the failure is not kept for hours.
+    assert client.get_aircraft_registry("F-HBXA") is None
+    client.session.get.return_value = registry_response({"response": "unknown aircraft"}, status=404)
+    client._aircraft_registry_cache.clear()
+    assert client.get_aircraft_registry("F-ZZZZ", required=True) is None

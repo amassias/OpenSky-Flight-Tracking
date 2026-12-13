@@ -537,11 +537,13 @@ class OpenSkyClient(PublicAdsbMixin, EmergencyFeedMixin, FlightAwareMixin):
     _flightaware_airport = staticmethod(flightaware._flightaware_airport)
     _normalize_flightaware_flight = staticmethod(flightaware._normalize_flightaware_flight)
 
-    def get_aircraft_registry(self, query: str) -> Optional[Dict[str, Any]]:
+    def get_aircraft_registry(self, query: str, required: bool = False) -> Optional[Dict[str, Any]]:
         """Current registry entry for an ICAO24 hex code or a registration (ADSBDB, free, keyless).
 
         Gives the registered owner and operator code today; the bundled
         snapshots supply the history. Cached for a day, misses for six hours.
+        None means "no such airframe"; an outage is never cached and, with
+        `required`, raises instead of looking like an unknown aircraft.
         """
         key = "".join(str(query or "").upper().split())
         if not key or len(key) > 12 or not all(character.isalnum() or character == "-" for character in key):
@@ -557,6 +559,8 @@ class OpenSkyClient(PublicAdsbMixin, EmergencyFeedMixin, FlightAwareMixin):
                 headers={"Accept": "application/json", "User-Agent": "SkyTrace/2.0 (+https://github.com/amassias/OpenSky-Flight-Tracking; registry lookup)"},
                 timeout=5,
             )
+            if response.status_code == 429 or response.status_code >= 500:
+                return self._registry_unavailable(required)
             payload = response.json() if response.status_code == 200 else None
             body = payload.get("response") if isinstance(payload, dict) else None
             # An unknown aircraft answers {"response": "unknown aircraft"}: a string, not an object.
@@ -573,12 +577,18 @@ class OpenSkyClient(PublicAdsbMixin, EmergencyFeedMixin, FlightAwareMixin):
                 }
                 result = {name: value for name, value in result.items() if value}
         except (requests.RequestException, ValueError, TypeError):
-            result = None
+            return self._registry_unavailable(required)
         if len(self._aircraft_registry_cache) >= 512:
             self._aircraft_registry_cache.pop(min(self._aircraft_registry_cache, key=lambda item: self._aircraft_registry_cache[item][0]), None)
         self._aircraft_registry_cache[key] = (now + (86_400 if result else 21_600), result)
         return result
 
+
+    @staticmethod
+    def _registry_unavailable(required: bool) -> None:
+        if required:
+            raise OpenSkyAPIError("The aircraft registry is unavailable right now.", status_code=503)
+        return None
 
     @staticmethod
     def _normalize_callsign_route(flight_route: Any, callsign: str) -> Optional[Dict[str, Any]]:

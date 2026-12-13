@@ -611,7 +611,8 @@ class ApiHandlersMixin:
         # US registrations convert to their ICAO24 code arithmetically; other
         # countries are looked up in ADSBDB's registry.
         code = n_number_to_icao24(text)
-        registry = self._client().get_aircraft_registry(text)
+        # An outage only matters when the registry is the sole way to the hex code.
+        registry = self._client().get_aircraft_registry(text, required=not code)
         code = (registry or {}).get("icao24") or code
         if not code:
             raise ValueError(f"No aircraft found for {text}.")
