@@ -63,8 +63,9 @@ jobs:
           cd "$RUNNER_TEMP"
           rm -rf publish && mkdir publish && mv snapshot.json publish/
           cd publish
-          # Vercel builds every branch push; this branch has nothing to build.
-          echo '{ "ignoreCommand": "exit 0" }' > vercel.json
+          # This branch has nothing to deploy. An ignored build would still count against the
+          # daily deployment limit (about 96 pushes a day), so no deployment is created at all.
+          echo '{ "git": { "deploymentEnabled": false } }' > vercel.json
           git init -q -b data/global-snapshot
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
