@@ -241,7 +241,7 @@ export function FlightList({
   }
 
   return (
-    <section className="flight-list-section" aria-label="Flight results">
+    <section className="flight-list-section" aria-label={t("list.aria")}>
       <div className="list-toolbar">
         <label className="compact-search">
           <Search size={15} aria-hidden="true" />
@@ -250,7 +250,7 @@ export function FlightList({
         </label>
         <label className="select-control" title="Filter by status">
           <Filter size={14} aria-hidden="true" />
-          <span className="sr-only">Flight status</span>
+          <span className="sr-only">{t("list.statusLabel")}</span>
           <select value={status} onChange={(event) => setStatus(event.target.value as StatusFilter)}>
             <option value="all">{t("list.allStatus")}</option>
             <option value="airborne">{t("status.airborne")}</option>
@@ -276,7 +276,7 @@ export function FlightList({
       {filtersActive && flights.length > 0 && (
         <div className="list-filter-count" role="status">
           <span className="mono">{t("list.shown", { shown: visibleFlights.length, total: flights.length })}</span>
-          <button type="button" onClick={clearFilters}>Clear</button>
+          <button type="button" onClick={clearFilters}>{t("list.clear")}</button>
         </div>
       )}
 
@@ -307,7 +307,7 @@ export function FlightList({
             <Plane size={26} aria-hidden="true" />
             <h3>{live ? (emptyMessage ? "Live traffic unavailable" : "No aircraft in view") : notice ? "Historical data unavailable" : "No movements found"}</h3>
             {/* The notice itself is already shown above the list; say what to do instead of repeating it. */}
-            <p>{live ? emptyMessage ?? listEmptyMessage(null) : notice ? "Try again in a moment, or switch to Live for the aircraft around this airport now." : "No recorded flights for this airport and date. Try the previous day."}</p>
+            <p>{live ? emptyMessage ?? listEmptyMessage(null) : notice ? t("list.retryLive") : t("list.emptyHistory")}</p>
             {notice && <button type="button" className="secondary-button" onClick={onRetry}>Try again</button>}
           </div>
         )}

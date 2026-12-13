@@ -765,9 +765,9 @@ export function App() {
                 )}
                 live={mapUnavailable ? (
                   <div className="data-notice-inline">
-                    The map is unavailable. Use search or browse airports to find traffic.
-                    <button type="button" onClick={focusSearch}>Search flights</button>
-                    <button type="button" onClick={browseAirports}>Browse airports</button>
+                    {t("traffic.mapUnavailable")}
+                    <button type="button" onClick={focusSearch}>{t("traffic.searchFlights")}</button>
+                    <button type="button" onClick={browseAirports}>{t("traffic.browseAirports")}</button>
                   </div>
                 ) : (
                   <>
@@ -777,8 +777,8 @@ export function App() {
                     </div>
                     {filtersActive && (
                       <div className="data-notice-inline" role="status">
-                        Map filters are on{filters.query && <> · <strong>{filters.query}</strong></>} · {filteredLive.length} of {liveStates.length} aircraft shown.
-                        <button type="button" onClick={() => setFilters(NO_FILTERS)}>Reset</button>
+                        {t("traffic.filtersOn")}{filters.query && <> · <strong>{filters.query}</strong></>} · {t("traffic.filtersShown", { shown: filteredLive.length, total: liveStates.length })}
+                        <button type="button" onClick={() => setFilters(NO_FILTERS)}>{t("traffic.reset")}</button>
                       </div>
                     )}
                     <FlightList
@@ -821,9 +821,9 @@ export function App() {
                     heading={boardHeading}
                   >
                     <div className="stats-row">
-                      <div><strong className="mono">{summaryValue(airportSummary?.total)}</strong><span>{showingLiveFallback ? "Live aircraft" : "Flights"}</span></div>
-                      <div><strong className="mono">{summaryValue(airportSummary?.live_airborne)}</strong><span>Airborne</span></div>
-                      <div><strong className="mono">{summaryValue(airportSummary?.unique_airlines)}</strong><span>Airlines</span></div>
+                      <div><strong className="mono">{summaryValue(airportSummary?.total)}</strong><span>{t(showingLiveFallback ? "traffic.statLiveAircraft" : "traffic.statFlights")}</span></div>
+                      <div><strong className="mono">{summaryValue(airportSummary?.live_airborne)}</strong><span>{t("traffic.statAirborne")}</span></div>
+                      <div><strong className="mono">{summaryValue(airportSummary?.unique_airlines)}</strong><span>{t("traffic.statAirlines")}</span></div>
                     </div>
                     {!showingLiveFallback && <HourlyTraffic flights={airportFlights} timeZone={request?.airport.timezone} mode={mode} />}
                     <FlightList
@@ -847,9 +847,9 @@ export function App() {
           )}
         </AnimatePresence>
         {!trafficOpen && !mapExpanded && (
-          <button id="open-traffic" type="button" className="traffic-reopen" onClick={() => { setMapMenu(null); setTrafficOpen(true); requestAnimationFrame(() => document.getElementById(`traffic-tab-${tab}`)?.focus({ preventScroll: true })); }} aria-label={`Traffic ${liveSummary.total} Open traffic panel`}>
+          <button id="open-traffic" type="button" className="traffic-reopen" onClick={() => { setMapMenu(null); setTrafficOpen(true); requestAnimationFrame(() => document.getElementById(`traffic-tab-${tab}`)?.focus({ preventScroll: true })); }} aria-label={t("traffic.reopenAria", { count: liveSummary.total })}>
             <List size={15} aria-hidden="true" />
-            <span>Traffic</span>
+            <span>{t("traffic.reopen")}</span>
             <b className="mono">{liveSummary.total}</b>
           </button>
         )}

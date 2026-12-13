@@ -1,14 +1,11 @@
 import { ApiError } from "../../shared/api";
 import type { DegradedReason } from "../../shared/types";
+import { translate } from "../../shared/i18n";
 
 /** Why the live feed is degraded: our server, OpenSky, or the OpenSky credit budget. */
 export type LiveCause = "backend" | "provider" | "quota";
 
-const CAUSE_TEXT: Record<LiveCause, string> = {
-  backend: "SkyTrace cannot be reached",
-  provider: "OpenSky is not answering",
-  quota: "OpenSky credit budget reached",
-};
+const CAUSE_KEY = { backend: "live.causeBackend", provider: "live.causeProvider", quota: "live.causeQuota" } as const;
 
 export function causeFromError(error: unknown): LiveCause {
   if (error instanceof ApiError) {
@@ -45,20 +42,21 @@ interface LiveStatusInput {
 
 /** Map status line. The last snapshot stays visible and is labelled with its age. */
 export function describeLiveStatus({ count, cause, ageSeconds, reducedCoverage, usingGlobalContext }: LiveStatusInput): string {
-  if (!cause) return `${count} aircraft`;
-  if (count === 0) return `Live traffic unavailable · ${CAUSE_TEXT[cause]}`;
-  const parts = [`${count} aircraft`];
-  if (reducedCoverage) parts.push("reduced coverage");
+  const counted = translate("live.statusCount", { count });
+  if (!cause) return counted;
+  if (count === 0) return translate("live.statusDown", { cause: translate(CAUSE_KEY[cause]) });
+  const parts = [counted];
+  if (reducedCoverage) parts.push(translate("live.statusReduced"));
   if (ageSeconds != null) {
-    const source = usingGlobalContext ? "global snapshot" : reducedCoverage ? "local observations" : "snapshot";
-    parts.push(`${source} from ${Math.max(0, Math.round(ageSeconds))} s ago`);
+    const source = translate(usingGlobalContext ? "live.sourceGlobal" : reducedCoverage ? "live.sourceLocal" : "live.sourceSnapshot");
+    parts.push(translate("live.statusAge", { source, seconds: Math.max(0, Math.round(ageSeconds)) }));
   }
-  parts.push(CAUSE_TEXT[cause]);
+  parts.push(translate(CAUSE_KEY[cause]));
   return parts.join(" · ");
 }
 
 /** What the empty "In view" list says: the real cause, or advice to move the map. */
 export function listEmptyMessage(cause: LiveCause | null): string {
-  if (!cause) return "Zoom out or move the map to a busier area. The list follows what the map shows.";
-  return `${CAUSE_TEXT[cause]}, so live aircraft cannot be listed right now. SkyTrace retries automatically.`;
+  if (!cause) return translate("live.listHint");
+  return translate("live.listDown", { cause: translate(CAUSE_KEY[cause]) });
 }
