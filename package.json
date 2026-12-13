@@ -13,6 +13,7 @@
     "test:e2e": "playwright test",
     "check": "npm run lint && npm run test && npm run build",
     "check:size": "node scripts/check-bundle-size.mjs",
+    "verify": "npm run check && npm run check:size && python3 -m pytest -q",
     "capture:real": "node scripts/capture-real-tiles.mjs"
   },
   "dependencies": {

@@ -1,18 +1,38 @@
 # Working on SkyTrace
 
-Read [CONTEXT.md](CONTEXT.md) for vocabulary, [PRODUCT.md](PRODUCT.md) and [DESIGN.md](DESIGN.md) for intent, [GitHub Issues](https://github.com/amassias/OpenSky-Flight-Tracking/issues) for open work and [docs/adr](docs/adr) for decisions already made.
+Read [ARCHITECTURE.md](ARCHITECTURE.md) for how the parts fit, [CONTEXT.md](CONTEXT.md) for vocabulary, [PRODUCT.md](PRODUCT.md) and [DESIGN.md](DESIGN.md) for intent, [GitHub Issues](https://github.com/amassias/OpenSky-Flight-Tracking/issues) for open work and [docs/adr](docs/adr) for decisions already made.
 
 Read [docs/REPOSITORY.md](docs/REPOSITORY.md) before moving files or changing entry points, imports, asset paths or catalogue generators.
 
 Open work is tracked only in GitHub Issues. [docs/FEATURE_BACKLOG.md](docs/FEATURE_BACKLOG.md) records feature ideas and what was delivered; [docs/BACKLOG.md](docs/BACKLOG.md) is a pointer to the archive. Neither is a task queue.
 
+## Where to change what
+
+| Task | Start at |
+| --- | --- |
+| Map, markers, layers, live merging | `src/features/map/` (layer order: `src/features/map/mapLayers.ts`) |
+| Flight detail panel | `src/features/flights/` |
+| Airport boards and weather | `src/features/airports/`, `backend/airport_live.py` |
+| Alerts and watchlist | `src/features/alerts/` |
+| Page assembly, URL state, traffic panel | `src/app/` |
+| An API endpoint | `backend/api_handlers.py`, then `API_ROUTES` in `backend/server.py`, a route in `api/index.py` and a rewrite in `vercel.json` |
+| Visible text | `src/shared/i18n.ts` and `src/shared/i18n.fr.ts` (the compiler requires both) |
+
 ## Feedback loop (run before every commit)
 
 ```bash
-npm run check                 # eslint, vitest, tsc + vite build
-python3 -m pytest -q          # server, catalogue and enrichment
+npm run verify                           # lint, vitest, build, bundle size, pytest
 npx playwright test --project=chromium   # when the UI changed
 ```
+
+One test file: `npx vitest run src/shared/api.test.ts` or `python3 -m pytest tests/test_server.py -q`.
+
+## Traps
+
+- A push to `main` deploys production. The `data/global-snapshot` branch is machine-written and must not create deployments.
+- The index bundle has a size budget (`scripts/check-bundle-size.mjs`): load heavy or rare code on demand.
+- The service worker keeps the app shell: a fresh deploy may need a reload before it shows.
+- Tests import some names from `backend.server`; keep the re-exports when moving code.
 
 ## Rules
 

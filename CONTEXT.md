@@ -5,7 +5,7 @@ Shared vocabulary for code, docs, issues and agents. Use these words exactly; if
 | Term | Meaning |
 | --- | --- |
 | **Live feed** | Aircraft states reaching the map, made of the Global snapshot and, when zoomed in, the Local feed. Each aircraft keeps the source and age of its latest fix. |
-| **Global snapshot** | Every aircraft in the world in one shared state list, refreshed about every two minutes (115 s at the default credit budget). Covers any zoom level. |
+| **Global snapshot** | Every aircraft in the world in one shared state list, refreshed about every two minutes (115 s at the default credit budget); on the deployed site the published copy is renewed about every 15 minutes. Covers any zoom level. |
 | **Local feed** | Aircraft within the visible area at close zoom, refreshed every few seconds. Merged with the Global snapshot by aircraft: whichever fix is newest wins, so a fresher Local fix replaces the snapshot's and an older one never does (see ADR 0008). |
 | **Fix** | One reported coordinate pair with its own timestamp. Its age is shown separately from the aircraft's airborne/ground state. |
 | **Projection** | Dead-reckoning between fixes along track and ground speed, capped at 150 s. Unknown-age fixes are never projected. |

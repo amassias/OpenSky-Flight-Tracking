@@ -1,6 +1,9 @@
 # Documentation SkyTrace
 
+- [Architecture](../ARCHITECTURE.md) et [schéma draw.io](architecture.drawio) : fonctionnement et flux de données.
 - [Carte du dépôt](REPOSITORY.md) : responsabilités, points d’entrée, chemins et contrôles.
+- [API publique](API.md) : points d’accès en lecture seule et conditions d’usage.
+- [Fonctionnalités](FEATURE_BACKLOG.md) : idées et livraisons (les tâches actives sont dans GitHub).
 - [Produit](../PRODUCT.md) : besoins et parcours couverts.
 - [Design](../DESIGN.md) : règles de présentation et interactions.
 - [Vocabulaire](../CONTEXT.md) : termes métier et principes de fiabilité.
