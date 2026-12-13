@@ -2,6 +2,7 @@
 
 - [Architecture](../ARCHITECTURE.md) et [schéma draw.io](architecture.drawio) : fonctionnement et flux de données.
 - [Carte du dépôt](REPOSITORY.md) : responsabilités, points d’entrée, chemins et contrôles.
+- [BEHAVIOUR.md](BEHAVIOUR.md): what each screen shows, data sources and limits.
 - [API publique](API.md) : points d’accès en lecture seule et conditions d’usage.
 - [Fonctionnalités](FEATURE_BACKLOG.md) : idées et livraisons (les tâches actives sont dans GitHub).
 - [Produit](../PRODUCT.md) : besoins et parcours couverts.

@@ -6,7 +6,7 @@ from pathlib import Path
 from backend import server
 
 ROOT = Path(__file__).resolve().parent.parent
-DOCS = ["AGENTS.md", "ARCHITECTURE.md", "docs/README.md", "docs/REPOSITORY.md"]
+DOCS = ["AGENTS.md", "ARCHITECTURE.md", "README.md", "docs/README.md", "docs/BEHAVIOUR.md", "docs/REPOSITORY.md"]
 TOP = ("src/", "backend/", "api/", "docs/", "scripts/", "e2e/", "tests/", "data/", "public/", ".github/")
 # Named in the guides but not files of this checkout: a build output and the data branch.
 GENERATED = ("dist/", "data/global-snapshot")
