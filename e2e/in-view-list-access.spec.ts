@@ -80,3 +80,18 @@ test('a dense map including its markers has no WCAG A/AA violations', async ({ p
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(results.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).join(', ')}`)).toEqual([]);
 });
+
+test('closing and reopening the traffic panel keeps keyboard focus on it', async ({ page, isMobile }) => {
+  await mockApi(page, snapshot(5));
+  await page.goto('/?at=48,5,5');
+  await expect(page.locator('.map-status')).toContainText('5 aircraft', { timeout: 10_000 });
+  // A phone starts with the traffic panel collapsed.
+  if (isMobile) await page.getByRole('button', { name: /open traffic panel/i }).click();
+  const close = page.getByRole('button', { name: 'Collapse traffic panel' });
+  await close.focus();
+  await page.keyboard.press('Enter');
+  const reopen = page.getByRole('button', { name: /open traffic panel/i });
+  await expect(reopen).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('tab', { name: /in view/i })).toBeFocused();
+});
