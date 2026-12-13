@@ -20,8 +20,9 @@ test.beforeEach(async ({page})=>{
 test('shows the matching operational route and a dated position',async ({page})=>{
   await expect(page.getByText('Santiago',{exact:true})).toBeVisible();
   await expect(page.locator('.route-source-note').getByRole('link', { name: /FlightAware/ })).toBeVisible();
-  await expect(page.locator('.position-observation')).toContainText('UTC');
-  await expect(page.getByText('Usual route · unconfirmed')).not.toBeVisible();
+  await expect(page.locator('.position-observation')).toContainText('Position updated');
+  await expect(page.locator('.position-observation span').first()).toHaveAttribute('title', /UTC$/);
+  await expect(page.getByText('Usual route, not confirmed')).not.toBeVisible();
 });
 
 test('a 10000 point trace stays compact and can be inspected by keyboard',async ({page})=>{
@@ -31,7 +32,7 @@ test('a 10000 point trace stays compact and can be inspected by keyboard',async 
   await slider.focus();
   await page.keyboard.press('Home');
   await expect(slider).toHaveValue('0');
-  await expect(page.locator('.altitude-hover-readout')).toContainText('UTC · Altitude');
+  await expect(page.locator('.altitude-hover-readout')).toContainText('UTC, altitude');
   await page.keyboard.press('ArrowRight');
   await expect(slider).toHaveValue('1');
   expect((await new AxeBuilder({page}).include('.altitude-profile').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze()).violations).toEqual([]);

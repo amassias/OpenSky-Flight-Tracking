@@ -28,7 +28,7 @@ export function AirportSearch({
   const listboxId = useId();
   const input = useRef<HTMLInputElement>(null);
   const container = useRef<HTMLDivElement>(null);
-  const [query, setQuery] = useState(selected ? `${selected.icao} · ${selected.name}` : "");
+  const [query, setQuery] = useState(selected ? `${selected.icao}, ${selected.name}` : "");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -48,7 +48,7 @@ export function AirportSearch({
   }, [query]);
 
   useEffect(() => {
-    if (!open) setQuery(selected ? `${selected.icao} · ${selected.name}` : "");
+    if (!open) setQuery(selected ? `${selected.icao}, ${selected.name}` : "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected]);
 
@@ -83,7 +83,7 @@ export function AirportSearch({
 
   function choose(airport: Airport) {
     onSelect(airport);
-    setQuery(`${airport.icao} · ${airport.name}`);
+    setQuery(`${airport.icao}, ${airport.name}`);
     setOpen(false);
   }
 
@@ -164,7 +164,7 @@ export function AirportSearch({
                   <span className="airport-code mono">{airport.iata || airport.icao}</span>
                   <span className="airport-copy">
                     <strong>{airport.name}</strong>
-                    <small><MapPin size={11} /> {airport.region || airport.country} · {airport.icao}</small>
+                    <small><MapPin size={11} /> {airport.region || airport.country}, {airport.icao}</small>
                   </span>
                 </button>
                 <button type="button" className={`favorite-button ${favorite ? "selected" : ""}`} aria-label={`${favorite ? "Remove" : "Add"} ${airport.name} ${favorite ? "from" : "to"} favorites`} onClick={() => onToggleFavorite(airport)}>

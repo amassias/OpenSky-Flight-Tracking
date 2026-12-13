@@ -107,7 +107,7 @@ describe("App", () => {
     renderApp();
     await openAirportFromSearch();
     expect(await screen.findByText("Scheduled departures")).toBeInTheDocument();
-    expect(screen.getByText("Gate K45 · T2F")).toBeInTheDocument();
+    expect(screen.getByText("Gate K45, T2F")).toBeInTheDocument();
     expect(screen.getByText("Delayed 25 min")).toBeInTheDocument();
     // AFR1234 is also taxiing in the live board: one row, not two.
     expect(screen.getAllByText("AF1234")).toHaveLength(1);

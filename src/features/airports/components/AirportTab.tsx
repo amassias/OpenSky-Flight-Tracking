@@ -92,7 +92,7 @@ export function AirportTab({
           <header className="airport-identity">
             <div>
               <h2><span className="mono">{selected.iata || selected.icao}</span> {selected.name}</h2>
-              <p>{[selected.city, selected.country].filter(Boolean).join(" · ")}</p>
+              <p>{[selected.city, selected.country].filter(Boolean).join(", ")}</p>
             </div>
             <div className="airport-identity-actions">
             {onShare && <button type="button" className="icon-button" aria-label="Share this airport" title="Share this airport" onClick={onShare}><Share2 size={14} /></button>}

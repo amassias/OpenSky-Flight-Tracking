@@ -25,7 +25,7 @@ The browser merges both by aircraft in `src/features/map/useLiveTraffic.ts`: the
 | Route and registry | ADSBDB | API |
 | Schedules and gates (needs a key) | FlightAware AeroAPI | API |
 | Weather and US delays | NOAA Aviation Weather, FAA NAS Status | API |
-| Airports, airlines, aircraft types, cabins | bundled files in `data/` | API |
+| Airports, airlines, aircraft types | bundled files in `data/` | API |
 | Map tiles and layers | OpenStreetMap, NASA GIBS, DWD, EUMETSAT, AWS terrain, RainViewer, FAA ArcGIS, Overpass | Browser |
 | Aircraft photos | Planespotters | Browser |
 

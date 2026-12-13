@@ -20,7 +20,7 @@ export function HourlyTraffic({ flights, timeZone, mode }: { flights: readonly F
       </figcaption>
       <div className="hourly-bars" role="img" aria-label={t("hourly.summary", { total, hour: label(busiest) })}>
         {counts.map((count, hour) => (
-          <span key={hour} className={count === peak ? "is-peak" : undefined} style={{ height: `${Math.max(count ? 8 : 2, (count / peak) * 100)}%` }} title={`${label(hour)} · ${count}`} />
+          <span key={hour} className={count === peak ? "is-peak" : undefined} style={{ height: `${Math.max(count ? 8 : 2, (count / peak) * 100)}%` }} title={`${label(hour)}: ${count}`} />
         ))}
       </div>
       <div className="hourly-axis mono" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>

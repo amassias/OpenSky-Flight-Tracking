@@ -49,7 +49,7 @@ function ViewSummary({ flights }: { flights: Flight[] }) {
   useUnits();
   const t = useT();
   const stats = useMemo(() => viewStats(flights), [flights]);
-  const ranking = (items: Array<{ name: string; count: number }>) => items.map((item) => `${item.name} ${item.count}`).join(" · ");
+  const ranking = (items: Array<{ name: string; count: number }>) => items.map((item) => `${item.name} ${item.count}`).join(", ");
   return (
     <details className="view-summary">
       <summary>{t("list.summary", { count: stats.total })}</summary>
@@ -76,7 +76,7 @@ const FlightCard = memo(function FlightCard({ flight, selected, onSelect, onPrev
   const time = flight.primary_time ?? flight.first_seen ?? flight.last_seen;
   const emergency = emergencyInfo(flight);
   const trend = flight.on_ground ? null : verticalTrend(flight.vertical_rate);
-  const airframe = [flight.registration_source === "schedule" ? null : flight.registration, flight.data_source === "live-nearby" ? null : flight.aircraft_type].filter(Boolean).join(" · ");
+  const airframe = [flight.registration_source === "schedule" ? null : flight.registration, flight.data_source === "live-nearby" ? null : flight.aircraft_type].filter(Boolean).join(", ");
   const operator = flight.airline_name || airframe || "Unidentified operator";
   const flightNumber = flightNumberForCallsign(flight.callsign);
   const model = flight.data_source === "live-nearby" ? aircraftModel(flight.aircraft_type) : null;
@@ -99,7 +99,7 @@ const FlightCard = memo(function FlightCard({ flight, selected, onSelect, onPrev
             <span className="callsign mono">{flight.callsign || flight.icao24.toUpperCase()}</span>
             {flightNumber && <span className="flight-number mono" title="Flight number on tickets">{flightNumber}</span>}
           </span>
-          <span className="airline">{operator}{flight.airline_name && airframe ? <span className="airframe"> · {airframe}</span> : null}</span>
+          <span className="airline">{operator}{flight.airline_name && airframe ? <span className="airframe">, {airframe}</span> : null}</span>
         </span>
         <span className="route mono">
           {flight.data_source === "live-nearby" ? flight.aircraft_type || "" : routeLabel(flight)}
@@ -108,7 +108,7 @@ const FlightCard = memo(function FlightCard({ flight, selected, onSelect, onPrev
         </span>
         <span className="flight-meta">
           {emergency
-            ? <span className="flight-emergency"><TriangleAlert size={11} aria-hidden="true" /> {emergency.code} · {emergency.label}</span>
+            ? <span className="flight-emergency"><TriangleAlert size={11} aria-hidden="true" /> {emergency.code}: {emergency.label}</span>
             : <span className={`flight-status-label status-text-${statusKey}`}>{status}</span>}
           {now != null && (age == null || age > 60) && <span className={`flight-position-age freshness-${freshness}`} title="Age of the last received coordinates; Airborne describes the last reported state">{positionAgeLabel(age)}</span>}
           {where && <span className="flight-bearing mono" title={t("list.fromCentre")}>{where}</span>}

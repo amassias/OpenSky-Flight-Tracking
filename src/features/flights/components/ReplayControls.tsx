@@ -59,8 +59,8 @@ export function ReplayControls({ path, icao24 }: { path: TrackPoint[]; icao24: s
       <input type="range" aria-label={t("replay.position")} min={bounds.start} max={end} step={1} value={Math.round(replay.time)}
         onChange={(event) => { setReplayPlaying(false); setReplayTime(Number(event.target.value)); }} />
       <p className="replay-readout mono" role="status">
-        {utcTime(replay.time)} UTC · {sample?.onGround ? t("list.onGround") : sample?.altitude != null ? formatAltitude(sample.altitude) : "—"}
-        {sample?.inGap && <span className="replay-gap"> · {t("replay.gap")}</span>}
+        {utcTime(replay.time)} UTC, {sample?.onGround ? t("list.onGround") : sample?.altitude != null ? formatAltitude(sample.altitude) : "—"}
+        {sample?.inGap && <span className="replay-gap">, {t("replay.gap")}</span>}
       </p>
     </div>
   );

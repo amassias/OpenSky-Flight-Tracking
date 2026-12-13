@@ -11,7 +11,7 @@ export function PositionObservation({ flight }: { flight: Flight }) {
   const age = observation.age < 60 ? `${Math.floor(observation.age)} s ago` : `${Math.floor(observation.age / 60)} min ago`;
   const time = new Date(observation.time * 1000).toISOString().slice(11, 19);
   return <div className={`position-observation ${observation.state === "delayed" ? "is-delayed" : ""}`}>
-    <span>{observation.state === "delayed" ? "Position delayed" : "Position"} · <time dateTime={new Date(observation.time * 1000).toISOString()}>{time} UTC</time> · {age}</span>
+    <span title={`${time} UTC`}>{observation.state === "delayed" ? "Position delayed, updated" : "Position updated"} <time dateTime={new Date(observation.time * 1000).toISOString()}>{age}</time></span>
     {isPositionEstimated(flight, now) && <span className="position-estimate" title="Projected from the last reported speed and heading, up to 150 seconds">Estimated map position</span>}
   </div>;
 }

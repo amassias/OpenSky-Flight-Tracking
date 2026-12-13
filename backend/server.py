@@ -25,7 +25,7 @@ from backend import aircraft_history
 from backend import airport_live
 from backend.api_client import OpenSkyAPIError, OpenSkyClient
 from backend.registrations import looks_like_icao24, n_number_to_icao24
-from backend.aircraft_enrichment import AIRCRAFT_TYPES, aircraft_enrichment
+from backend.aircraft_types import AIRCRAFT_TYPES
 from backend.data_loader import get_airline_name, load_airlines, load_airports, search_airports
 from backend.api_handlers import ApiHandlersMixin
 from backend.api_handlers import (  # noqa: F401  (re-exported: tests and callers use these names from backend.server)
@@ -279,10 +279,6 @@ def _route_live_flights(handler, q):
     return handler.handle_live_flights(*box, q.get("time", None), fallback_only)
 
 
-def _route_enrichment(handler, q):
-    return aircraft_enrichment(q.get("operator"), q.get("type"), q.get("registration"))
-
-
 # One entry per public endpoint; each takes (handler, query) and returns the JSON payload.
 API_ROUTES = {
     "/api/health": lambda h, q: h.handle_health(),
@@ -302,7 +298,6 @@ API_ROUTES = {
     "/api/global-snapshot": lambda h, q: shared_global_snapshot().get(),
     "/api/live-flights": _route_live_flights,
     "/api/flight-route": lambda h, q: h.handle_flight_route(q.get("callsign")),
-    "/api/aircraft-enrichment": _route_enrichment,
     "/api/flight-info": lambda h, q: h.handle_flight_info(q.get("icao24"), q.get("callsign")),
     "/api/track": lambda h, q: h.handle_track(q.get("icao24"), q.get("time", "0"), q.get("callsign")),
 }

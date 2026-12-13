@@ -30,7 +30,6 @@ A failure is `{"success": false, "error": "…"}` with an HTTP status: `400` bad
 | `/api/aircraft-history` | `icao24` | Owner and registration history for an airframe (static snapshots, not live). |
 | `/api/aircraft-flights` | `registration` | Recent flights of a registration. |
 | `/api/aircraft-lookup` | `q` (registration or hex) | Airframe facts and photo credit when known. |
-| `/api/aircraft-enrichment` | `operator`, `type`, `registration` | Cabin and type facts used by the detail panel. |
 | `/api/search-airports` | `q`, `limit` (1 to 100) | Airports matching a name, city or code. |
 | `/api/airports`, `/api/map-airports` | none | Busy airports; all airports with coordinates for map pins. |
 | `/api/airport-conditions` | `airport` (ICAO) | METAR and TAF, runways, frequencies, wind-favoured runway, FAA delays where covered. |

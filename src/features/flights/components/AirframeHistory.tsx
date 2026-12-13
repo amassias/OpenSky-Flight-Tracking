@@ -37,7 +37,7 @@ export function AirframeHistory({ flight }: AirframeHistoryProps) {
   if (history.isError) {
     return (
       <div role="status">
-        <p className="track-error">Airframe history unavailable · {readableApiError(history.error)}</p>
+        <p className="track-error">Airframe history unavailable: {readableApiError(history.error)}</p>
         <button className="secondary-button" type="button" onClick={() => history.refetch()}>Try again</button>
       </div>
     );
@@ -74,7 +74,7 @@ export function AirframeHistory({ flight }: AirframeHistoryProps) {
         <>
           <h4 className="airframe-subhead">
             History
-            <small>{registrations.length > 1 ? `${registrations.length} registrations · ` : ""}{owners.length} {owners.length === 1 ? "owner or operator" : "owners and operators"}</small>
+            <small>{registrations.length > 1 ? `${registrations.length} registrations, ` : ""}{owners.length} {owners.length === 1 ? "owner or operator" : "owners and operators"}</small>
           </h4>
           <ol className="airframe-timeline">
             {entries.map((entry, index) => (
@@ -91,7 +91,7 @@ export function AirframeHistory({ flight }: AirframeHistoryProps) {
                         entry.owner && entry.operator && entry.operator !== entry.owner ? `Operated by ${entry.operator}` : null,
                         entry.location,
                         entry.event,
-                      ].filter(Boolean).join(" · ")}
+                      ].filter(Boolean).join(", ")}
                     </p>
                   ) : null}
                   <p className="timeline-period">
@@ -111,7 +111,7 @@ export function AirframeHistory({ flight }: AirframeHistoryProps) {
         ) : recentFlights.isPending ? (
           <div className="chart-skeleton" role="status" aria-label="Loading recent flights" />
         ) : recentFlights.isError ? (
-          <p className="track-error" role="status">Recent flights unavailable · {readableApiError(recentFlights.error)}</p>
+          <p className="track-error" role="status">Recent flights unavailable: {readableApiError(recentFlights.error)}</p>
         ) : !recentFlights.data.available ? (
           <p className="track-error" role="status">Recent flights unavailable</p>
         ) : recentFlights.data.flights.length === 0 ? (

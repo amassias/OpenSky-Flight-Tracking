@@ -48,15 +48,15 @@ export function GlobalAlerts({ onSelect }: { onSelect: (flight: Flight) => void 
         <button className="text-button" type="button" disabled={alerts.isFetching} onClick={() => alerts.refetch()}>{t("alerts.retry")}</button>
       </div>}
       {snapshot && <>
-        <p className="alerts-freshness"><span className={`system-dot ${delayed ? "warning" : "online"}`} aria-hidden="true" />{delayed ? t("alerts.lastObservation") : t("alerts.latestSnapshot")} · {formatTime(snapshot.time)} UTC · {age < 60 ? t("alerts.lessThanMinute") : t("alerts.minutesAgo", { count: Math.floor(age / 60) })}</p>
+        <p className="alerts-freshness"><span className={`system-dot ${delayed ? "warning" : "online"}`} aria-hidden="true" />{delayed ? t("alerts.lastObservation") : t("alerts.latestSnapshot")}: {formatTime(snapshot.time)} UTC, {age < 60 ? t("alerts.lessThanMinute") : t("alerts.minutesAgo", { count: Math.floor(age / 60) })}</p>
         {!snapshot.states.length && <p>{delayed ? t("alerts.noneDelayed") : t("alerts.none")}</p>}
         {snapshot.states.map(aircraft => {
           const emergency = emergencyInfo(aircraft);
           return <button className="global-alert-row" type="button" key={aircraft.icao24} disabled={delayed} onClick={() => onSelect(liveAircraftToFlight(aircraft))}>
             <strong>{aircraft.callsign || aircraft.registration || aircraft.icao24.toUpperCase()}</strong>
             {aircraft.airline_name && <span className="alert-operator">{aircraft.airline_name}</span>}
-            <span>{emergency?.code} · {emergency?.label}</span>
-            <small>{[aircraft.registration, aircraft.aircraft_type].filter(Boolean).join(" · ")}</small>
+            <span>{emergency?.code}: {emergency?.label}</span>
+            <small>{[aircraft.registration, aircraft.aircraft_type].filter(Boolean).join(", ")}</small>
             <span className="alert-action">{delayed ? t("alerts.awaiting") : t("alerts.view")}</span>
           </button>;
         })}
@@ -67,8 +67,8 @@ export function GlobalAlerts({ onSelect }: { onSelect: (flight: Flight) => void 
         <ul>
           {earlier.map((entry) => <li key={`${entry.icao24}-${entry.firstSeen}`}>
             <strong>{entry.callsign || entry.icao24.toUpperCase()}</strong>
-            <span>{entry.code} · {entry.label}</span>
-            <small className="mono">{t("alerts.logSeen", { from: formatTime(entry.firstSeen), to: formatTime(entry.lastSeen) })}{entry.latitude != null && entry.longitude != null ? ` · ${entry.latitude.toFixed(2)}, ${entry.longitude.toFixed(2)}` : ""}</small>
+            <span>{entry.code}: {entry.label}</span>
+            <small className="mono">{t("alerts.logSeen", { from: formatTime(entry.firstSeen), to: formatTime(entry.lastSeen) })}{entry.latitude != null && entry.longitude != null ? `, at ${entry.latitude.toFixed(2)}, ${entry.longitude.toFixed(2)}` : ""}</small>
           </li>)}
         </ul>
         <button className="text-button" type="button" onClick={() => { writeEmergencyLog([]); setLog([]); }}>{t("alerts.logClear")}</button>

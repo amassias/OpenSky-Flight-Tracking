@@ -47,8 +47,8 @@ describe("AirframeHistory", () => {
     expect(screen.getByText("Seen in Nov 2020")).toBeInTheDocument();
     // An individual's registration is described without a name.
     expect(screen.getByText("Private owner")).toBeInTheDocument();
-    expect(screen.getByText("Wichita, KS · Exported to Canada")).toBeInTheDocument();
-    expect(screen.getByText(/3 registrations · 3 owners and operators/)).toBeInTheDocument();
+    expect(screen.getByText("Wichita, KS, Exported to Canada")).toBeInTheDocument();
+    expect(screen.getByText(/3 registrations, 3 owners and operators/)).toBeInTheDocument();
   });
 
   it("loads recent flights only when asked", async () => {

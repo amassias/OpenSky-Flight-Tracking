@@ -229,7 +229,7 @@ export function OmniSearch({ aircraft, recent, popular, focusRequest = 0, onSele
                     <span className="omni-icon"><Plane size={14} aria-hidden="true" /></span>
                     <span className="omni-copy">
                       <strong className="mono">{option.flight.callsign || option.flight.icao24.toUpperCase()}</strong>
-                      <small>{[flightNumberForCallsign(option.flight.callsign), option.flight.airline_name, option.flight.aircraft_type, option.flight.registration].filter(Boolean).join(" · ") || t("omni.aircraft")}</small>
+                      <small>{[flightNumberForCallsign(option.flight.callsign), option.flight.airline_name, option.flight.aircraft_type, option.flight.registration].filter(Boolean).join(", ") || t("omni.aircraft")}</small>
                     </span>
                     <span className="omni-tag">{age == null || age > 60 ? positionAgeLabel(age) : t("omni.show")}</span>
                   </>
@@ -238,7 +238,7 @@ export function OmniSearch({ aircraft, recent, popular, focusRequest = 0, onSele
                     <span className="omni-icon"><Database size={14} aria-hidden="true" /></span>
                     <span className="omni-copy">
                       <strong className="mono">{option.registration || option.icao24.toUpperCase()}</strong>
-                      <small>{[option.registry?.type, option.registry?.owner, option.icao24.toUpperCase()].filter(Boolean).join(" · ")}</small>
+                      <small>{[option.registry?.type, option.registry?.owner, option.icao24.toUpperCase()].filter(Boolean).join(", ")}</small>
                     </span>
                     <span className="omni-tag">{t("omni.history")}</span>
                   </>
@@ -247,7 +247,7 @@ export function OmniSearch({ aircraft, recent, popular, focusRequest = 0, onSele
                     <span className="omni-icon omni-code mono">{option.airport.iata || option.airport.icao}</span>
                     <span className="omni-copy">
                       <strong>{option.airport.name}</strong>
-                      <small><MapPin size={10} aria-hidden="true" /> {option.airport.region || option.airport.country} · {option.airport.icao}</small>
+                      <small><MapPin size={10} aria-hidden="true" /> {option.airport.region || option.airport.country}, {option.airport.icao}</small>
                     </span>
                     <span className="omni-tag">{t("omni.board")}</span>
                   </>

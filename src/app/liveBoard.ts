@@ -50,7 +50,7 @@ export function deriveAirportBoard({ request, history, historyFetching, snapshot
     : history?.flights ?? [];
   const showingLiveFallback = history?.source === "live-nearby" || useLiveSnapshot;
   const notice = livePreviewDuringLoad
-    ? `Loading ${request?.mode}s · showing live traffic around ${request?.airport.icao} meanwhile.`
+    ? `Loading ${request?.mode}s. Showing live traffic around ${request?.airport.icao} meanwhile.`
     : clientLiveFallback
     ? `History is unavailable for ${request?.date}. Showing live traffic around ${request?.airport.icao} instead.`
     : history?.source === "live-nearby"
@@ -61,7 +61,7 @@ export function deriveAirportBoard({ request, history, historyFetching, snapshot
     title: showingLiveFallback
       ? `Live traffic around ${code}`
       : `${request.mode === "departure" ? "Departures from" : "Arrivals at"} ${code}`,
-    subtitle: showingLiveFallback ? request.airport.name : `${request.date} · ${request.airport.name}`,
+    subtitle: showingLiveFallback ? request.airport.name : `${request.date}, ${request.airport.name}`,
   } : null;
   return {
     nearby,

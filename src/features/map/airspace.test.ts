@@ -27,7 +27,7 @@ describe("airspace", () => {
 
   it("describes name, class and limits", () => {
     expect(describeAirspace({ NAME: "NEWARK CLASS B", CLASS: "B", LOWER_VAL: 0, LOWER_UOM: "FT", UPPER_VAL: 10000, UPPER_UOM: "FT" }))
-      .toEqual({ title: "NEWARK CLASS B", detail: "Class B · surface to 10,000 ft" });
+      .toEqual({ title: "NEWARK CLASS B", detail: "Class B, surface to 10,000 ft" });
   });
 
   it("keeps polygons only and tolerates garbage", () => {

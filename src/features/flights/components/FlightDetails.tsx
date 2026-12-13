@@ -15,8 +15,7 @@ import { useAirframeHistory } from "../hooks/useAirframeHistory";
 import { operationsMatchFlight } from "../flightEvents";
 import { FlightEvents } from "./FlightEvents";
 import { AircraftCabin } from "./AircraftCabin";
-import { aircraftModel, aircraftManufacturer } from "../../../shared/aircraftIdentity";
-import { aircraftIconKind } from "../../../shared/utils";
+import { aircraftModel } from "../../../shared/aircraftIdentity";
 import { AltitudeChart } from "./AltitudeChart";
 import { CompareChart } from "./CompareChart";
 import { shareCardBlob, shareCardContent } from "../shareCard";
@@ -59,7 +58,6 @@ const TRACE_SOURCES: Record<string, { name: string; url: string }> = {
 };
 
 const profileValue = (value?: string | number | null, fallback = "—") => value == null || value === "" ? fallback : String(value);
-const formatAge = (value?: number | null) => value == null || !Number.isFinite(value) ? "—" : `${value < 10 ? value.toFixed(1) : Math.round(value)} s ago`;
 const formatFeet = (value?: number | null) => value == null || !Number.isFinite(value) ? "—" : `${Math.round(value).toLocaleString("en-US")} ft`;
 
 function formatOperationalTime(value?: string | null) {
@@ -252,7 +250,6 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
   // route unless it happens to be flying: say so instead of "Resolving…".
   const offline = !routeLoading && flight.latitude == null && flight.longitude == null && !hasRoute && !flight.on_ground;
 
-  const hasProfile = Boolean(flight.military || flight.registration || flight.aircraft_type || flight.aircraft_description || flight.aircraft_owner || flight.aircraft_year);
   const t = useT();
   const heading = flight.true_track ?? flight.nav_heading ?? null;
 
@@ -277,7 +274,7 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
       <header className="details-heading">
         <div className="details-title">
           <h2 className="mono">{flight.callsign || flight.icao24.toUpperCase()}</h2>
-          {(flight.airline_name || flight.aircraft_owner || flight.aircraft_type) && <p>{flight.airline_name || [flight.aircraft_owner, flight.aircraft_type].filter(Boolean).join(" · ")}</p>}
+          {(flight.airline_name || flight.aircraft_owner || flight.aircraft_type) && <p>{flight.airline_name || [flight.aircraft_owner, flight.aircraft_type].filter(Boolean).join(", ")}</p>}
         </div>
         <div className="details-actions">
           {onToggleWatch && <button type="button" className={`icon-button ${watched ? "is-on" : ""}`} onClick={onToggleWatch} aria-pressed={watched} aria-label={watched ? "Stop watching this aircraft" : "Watch this aircraft"} title={watched ? "Stop watching" : "Watch this aircraft"}><Bookmark size={16} /></button>}
@@ -289,7 +286,7 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
 
       <div className="details-chips">
         <span className={`details-status status-${statusKey}`}><span className={`status-dot status-${statusKey}`} />{offline ? "No live position" : statusLabel(flight.status, flight.on_ground)}</span>
-        {emergency && <span className="details-emergency"><TriangleAlert size={12} aria-hidden="true" /> {/^[0-9]+$/.test(emergency.code) ? `Squawk ${emergency.code}` : "Emergency"} · {emergency.label}</span>}
+        {emergency && <span className="details-emergency"><TriangleAlert size={12} aria-hidden="true" /> {/^[0-9]+$/.test(emergency.code) ? `Squawk ${emergency.code}` : "Emergency"}: {emergency.label}</span>}
         {flightNumber && <span className="details-chip mono" title="Flight number on tickets">{flightNumber}</span>}
         {flight.aircraft_type && <span className="details-chip mono">{flight.aircraft_type}</span>}
         {flight.registration && flight.registration_source !== "schedule" && <span className="details-chip mono">{flight.registration}</span>}
@@ -334,13 +331,13 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
           <RouteProgressBar key={`${flight.icao24}:${flight.callsign}`} progress={progress} pending={false} />
           <div className="route-hero-foot mono">
             <span>{Math.round(progress)}% {flightawareProgress != null ? "reported progress" : "estimated progress"}</span>
-            {geometry && <span>{distanceText(geometry.remainingKm)} remaining{remaining ? ` · ~${remaining}` : ""}</span>}
+            {geometry && <span>{distanceText(geometry.remainingKm)} remaining{remaining ? `, about ${remaining}` : ""}</span>}
           </div>
         </>}
         {routeLoading && !hasRoute && <p className="conditions-note" role="status">Looking up route…</p>}
       </section>}
 
-      {usualRoute && <p className="conditions-note route-source-note">Usual route · unconfirmed</p>}
+      {usualRoute && <p className="conditions-note route-source-note">Usual route, not confirmed</p>}
       {flight.route_source === "flightaware" && <p className="conditions-note route-source-note"><a href="https://www.flightaware.com/" target="_blank" rel="noreferrer">FlightAware ↗</a></p>}
       <div className="live-readouts" aria-label="Last reported flight readouts">
         {(flight.on_ground || flight.baro_altitude != null || flight.geo_altitude != null) && <div>
@@ -366,7 +363,6 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
         {flight.squawk && <div>
           <span>Squawk</span>
           <strong className={`mono ${emergency ? "signal-alert-text" : ""}`}>{profileValue(flight.squawk)}</strong>
-          <small className="mono">{flight.icao24.toUpperCase()}</small>
         </div>}
       </div>
       {fromYou && <p className="from-you mono">{fromYou}</p>}
@@ -374,7 +370,7 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
         </>
       )}
 
-      <AircraftCabin key={`${flight.icao24}:${flight.aircraft_type}`} flight={flight} />
+      <AircraftCabin flight={flight} />
 
       {operations && (
         <Section title={t("details.operations")}>
@@ -393,25 +389,23 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
             {operations.estimated_in != null && <div><span>Estimated arrival</span><strong className="mono">{formatOperationalTime(operations.estimated_in)}</strong></div>}
             {operations.actual_in != null && <div><span>Actual in-gate</span><strong className="mono">{formatOperationalTime(operations.actual_in)}</strong></div>}
             {operations.arrival_delay != null && <div><span>Arrival delay</span><strong className="mono">{formatDelay(operations.arrival_delay)}</strong></div>}
-            {(operations.gate_orig || operations.terminal_orig) && <div><span>Origin gate / terminal</span><strong className="mono">{[operations.gate_orig, operations.terminal_orig].filter(Boolean).join(" · ")}</strong></div>}
-            {(operations.gate_dest || operations.terminal_dest) && <div><span>Destination gate / terminal</span><strong className="mono">{[operations.gate_dest, operations.terminal_dest].filter(Boolean).join(" · ")}</strong></div>}
+            {(operations.gate_orig || operations.terminal_orig) && <div><span>Origin gate / terminal</span><strong className="mono">{[operations.gate_orig, operations.terminal_orig].filter(Boolean).join(" / ")}</strong></div>}
+            {(operations.gate_dest || operations.terminal_dest) && <div><span>Destination gate / terminal</span><strong className="mono">{[operations.gate_dest, operations.terminal_dest].filter(Boolean).join(" / ")}</strong></div>}
           </div>
           {operations.route && <p className="operations-route"><span>Filed route</span><strong className="mono">{operations.route}</strong></p>}
         </Section>
       )}
 
-      {hasProfile && <Section title={t("details.aircraft")}>
+      <Section title={t("details.aircraft")}>
         <div className="aircraft-profile-grid">
           {flight.registration && <div><span>Registration</span><strong className="mono">{flight.registration}{flight.registration_source === "schedule" ? " (scheduled)" : ""}</strong></div>}
           {flight.military && <div><span>{t("details.militaryLabel")}</span><strong>{t("details.military")}</strong></div>}
-          {flight.aircraft_type && <div><span>Type code</span><strong className="mono">{flight.aircraft_type}</strong></div>}
           {flight.aircraft_description && <div className="aircraft-profile-wide"><span>Aircraft</span><strong>{flight.aircraft_description}</strong></div>}
-          {aircraftManufacturer(flight.aircraft_description) && <div><span>Manufacturer</span><strong>{aircraftManufacturer(flight.aircraft_description)}</strong></div>}
           {(flight.airline_name || flight.aircraft_owner) && <div className="aircraft-profile-wide"><span>{flight.airline_name ? "Operator" : "Registered owner"}</span><strong>{flight.airline_name || flight.aircraft_owner}</strong>{flight.airline_name && onFilterOperator && <button type="button" className="text-button" onClick={() => onFilterOperator(flight.airline_name!)}>{t("details.filterOperator")}</button>}</div>}
           {flight.aircraft_year && <div><span>Build year</span><strong className="mono">{flight.aircraft_year}</strong>{Number(flight.aircraft_year) >= 1900 && Number(flight.aircraft_year) <= new Date().getUTCFullYear() && <small>About {new Date().getUTCFullYear() - Number(flight.aircraft_year)} years old</small>}</div>}
-          {aircraftIconKind(flight) !== "unknown" && <div><span>Category</span><strong>{({ helicopter: "Helicopter", glider: "Glider", balloon: "Balloon / airship", small: "Light aircraft", turboprop: "Turboprop", regional: "Regional jet", airliner: "Narrow-body jet", heavy: "Wide-body / heavy", unknown: "" })[aircraftIconKind(flight)]}</strong></div>}
+          <div><span>ICAO24</span><strong className="mono"><CopyHex icao24={flight.icao24} /></strong></div>
         </div>
-      </Section>}
+      </Section>
 
       {(airframeHistory.data && hasAirframeRecord(airframeHistory.data, flight)) && <Section title={t("details.airframeHistory")} aside={t("details.airframeAside")}>
         <AirframeHistory flight={flight} />
@@ -438,23 +432,6 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
           {trackError && <div className="track-refresh-notice"><p>Updates delayed</p><button type="button" className="text-button" onClick={onRetryTrack}>Retry track</button></div>}
         </> : <div className="track-refresh-notice" role="status"><p className="track-error" title={trackError}>Track unavailable</p><button className="text-button" type="button" onClick={onRetryTrack}>Retry track</button></div>}
       </Section>}
-
-      <Section title={t("details.signal")} aside={emergency ? emergency.label : undefined}>
-        <div className="signal-profile-grid">
-          {(flight.seen_position_seconds != null) && <div><span>Last position</span><strong className="mono">{formatAge(flight.seen_position_seconds)}</strong></div>}
-          {(flight.seen_seconds != null) && <div><span>Last message</span><strong className="mono">{formatAge(flight.seen_seconds)}</strong></div>}
-          {(flight.nav_altitude_mcp != null) && <div><span>Selected altitude</span><strong className="mono">{formatFeet(flight.nav_altitude_mcp)}</strong></div>}
-          {(flight.nav_qnh != null) && <div><span>QNH</span><strong className="mono">{flight.nav_qnh == null ? "—" : `${flight.nav_qnh} hPa`}</strong></div>}
-          {(flight.nav_heading != null) && <div><span>Selected heading</span><strong className="mono">{flight.nav_heading == null ? "—" : `${Math.round(flight.nav_heading)}°`}</strong></div>}
-          {(Boolean(flight.nav_modes?.length)) && <div><span>Nav modes</span><strong className="mono">{flight.nav_modes?.length ? flight.nav_modes.join(" · ") : "—"}</strong></div>}
-          {(flight.messages != null) && <div><span>Messages</span><strong className="mono">{flight.messages == null ? "—" : flight.messages.toLocaleString("en-US")}</strong></div>}
-          {(flight.rssi != null) && <div><span>Signal</span><strong className="mono">{flight.rssi == null ? "—" : `${flight.rssi.toFixed(1)} dBFS`}</strong></div>}
-          {(Boolean(flight.emergency)) && <div><span>Emergency</span><strong className={flight.emergency && flight.emergency !== "none" ? "signal-alert-text" : ""}>{profileValue(flight.emergency, "None reported")}</strong></div>}
-          {(flight.nic != null || flight.nac_p != null) && <div><span>NIC / NACp</span><strong className="mono">{flight.nic == null && flight.nac_p == null ? "—" : `${profileValue(flight.nic)} / ${profileValue(flight.nac_p)}`}</strong></div>}
-          {(flight.rc != null) && <div><span>Accuracy radius</span><strong className="mono">{flight.rc == null ? "—" : `${Math.round(flight.rc)} m`}</strong></div>}
-          <div><span>ICAO24</span><strong className="mono"><CopyHex icao24={flight.icao24} /></strong></div>
-        </div>
-      </Section>
 
       <nav className="external-trackers" aria-label="Open this aircraft on other trackers">
         <span>Also on</span>
@@ -496,7 +473,7 @@ function AircraftPhotoFigure({ flight, photo, loading }: AircraftPhotoFigureProp
         {identity && <span className="aircraft-photo-identity mono">{identity}</span>}
       </a>
       <figcaption>
-        <a href={photo.link} target="_blank" rel="noopener"><span>{photo.attribution ?? `© ${photo.photographer}`}</span> · {photo.source ?? "Planespotters.net"}</a>
+        <a href={photo.link} target="_blank" rel="noopener"><span>{photo.attribution ?? `© ${photo.photographer}`}</span>, {photo.source ?? "Planespotters.net"}</a>
         {photo.licenseName && (photo.licenseUrl
           ? <a href={photo.licenseUrl} target="_blank" rel="noopener">{photo.licenseName}</a>
           : <span>{photo.licenseName}</span>)}

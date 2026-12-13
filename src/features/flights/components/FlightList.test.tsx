@@ -48,7 +48,7 @@ describe("FlightList live board", () => {
     await userEvent.selectOptions(screen.getByRole("combobox", { name: /sort order/i }), "distance_asc");
     const order = () => screen.getAllByRole("button", { pressed: false }).map((card) => card.textContent ?? "").filter((text) => /FAR1|NEAR1|SOS1/.test(text)).map((text) => text.match(/FAR1|NEAR1|SOS1/)![0]);
     expect(order()).toEqual(["SOS1", "NEAR1", "FAR1"]);
-    expect(screen.getByText(/7700 · General emergency/)).toBeInTheDocument();
+    expect(screen.getByText(/7700: General emergency/)).toBeInTheDocument();
     unmount();
     renderBoard();
     expect(screen.getByRole("combobox", { name: /sort order/i })).toHaveValue("distance_asc");
@@ -58,7 +58,7 @@ describe("FlightList live board", () => {
     window.localStorage.clear();
     render(<FlightList flights={live} variant="live" selectedFlight={null} loading={false} hasSearched onSelect={vi.fn()} onRetry={vi.fn()} referencePoint={[49.0097, 2.5479]} />);
     expect(screen.getAllByTitle("Distance and direction from the map centre").length).toBe(3);
-    expect(screen.getByText("View summary · 3 aircraft")).toBeInTheDocument();
+    expect(screen.getByText("View summary: 3 aircraft")).toBeInTheDocument();
   });
 
   it("keeps the pressed order while the camera moves, then re-sorts on release (issue #31)", async () => {
@@ -80,7 +80,7 @@ describe("FlightList live board", () => {
 
   it("names the airframe and shows climb/descent when the operator is unknown", () => {
     renderBoard();
-    expect(screen.getByText("F-HABC · A359")).toBeInTheDocument();
+    expect(screen.getByText("F-HABC, A359")).toBeInTheDocument();
     expect(screen.getByLabelText("Climbing")).toBeInTheDocument();
     expect(screen.getByLabelText("Descending")).toBeInTheDocument();
   });
@@ -128,7 +128,7 @@ describe("FlightList exploration and recovery", () => {
     const onSelect = vi.fn();
     const onRetry = vi.fn();
     render(<FlightList flights={aircraft} selectedFlight={null} loading={false} errorMessage="Network unavailable" hasSearched onSelect={onSelect} onRetry={onRetry} />);
-    expect(screen.getByText("Refresh failed · previous results kept")).toBeInTheDocument();
+    expect(screen.getByText("Refresh failed, previous results kept")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /LOW/ }));
     expect(onSelect).toHaveBeenCalledWith(aircraft[0]);
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));

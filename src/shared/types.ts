@@ -491,24 +491,4 @@ export interface MapView {
   zoom: number;
 }
 
-export interface DataSource { name: string; url: string; checked_at: string }
-export interface CabinConfiguration {
-  id: string;
-  note?: string;
-  aircraft_type: string;
-  total_seats: number;
-  classes: { name: string; seats: number }[];
-  source: DataSource;
-  seat_map_url: string;
-  assignment_source?: DataSource;
-  amenities?: { wifi?: string; power?: string; entertainment?: string };
-}
-export interface AircraftEnrichment {
-  success: boolean;
-  operator_code: string;
-  aircraft_type: string;
-  model?: string | null;
-  match_level: "airframe" | "operator_type" | null;
-  configurations: CabinConfiguration[];
-}
 export type FlightRouteResponse = Partial<Flight> & { success: boolean; callsign: string };

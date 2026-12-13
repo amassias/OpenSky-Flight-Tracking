@@ -240,4 +240,4 @@ Observation time is visible beside selected-flight information. Altitude graphs 
 
 Altitude profile uses one accent line and a light area fill, a zero baseline (negative observations remain visible), compact unit-aware grid labels, three UTC time labels and a persistent inspection readout. The native range control retains keyboard and touch access to every observation; missing altitudes remain gaps. Inspired by the inspection and time-axis patterns in FlightAware and Flightradar24, without adding unsupported speed observations.
 
-Cabin configurations show full published class names and exact seat counts immediately. Each variant has a native, initially folded "Show seat inventory" disclosure with one symbol per seat. Changing aircraft resets the disclosures. Loading, unavailable configuration and recoverable error states are explicit. Grid positions do not imply actual rows or aisles; the explicit published-map link provides physical layouts. Class colours stay stable across variants and themes.
+The Cabin section is a single link to the published seat map, with one line when the visitor has to pick the version. No seat counts and no drawn seats.

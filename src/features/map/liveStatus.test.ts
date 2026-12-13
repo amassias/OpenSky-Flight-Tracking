@@ -22,7 +22,7 @@ describe("describeLiveStatus", () => {
   });
   it("labels a kept snapshot with its age and the cause", () => {
     expect(describeLiveStatus({ count: 9000, cause: "provider", ageSeconds: 40, reducedCoverage: false }))
-      .toBe("9000 aircraft · snapshot from 40 s ago · OpenSky is not answering");
+      .toBe("9000 aircraft, snapshot from 40 s ago, OpenSky is not answering");
     expect(describeLiveStatus({ count: 9000, cause: "quota", ageSeconds: 95, reducedCoverage: false }))
       .toContain("OpenSky credit budget reached");
     expect(describeLiveStatus({ count: 9000, cause: "backend", ageSeconds: 12, reducedCoverage: false }))
@@ -34,7 +34,7 @@ describe("describeLiveStatus", () => {
   });
   it("names the cause when there is nothing to show", () => {
     expect(describeLiveStatus({ count: 0, cause: "quota", ageSeconds: null, reducedCoverage: false }))
-      .toBe("Live traffic unavailable · OpenSky credit budget reached");
+      .toBe("Live traffic unavailable: OpenSky credit budget reached");
   });
 });
 

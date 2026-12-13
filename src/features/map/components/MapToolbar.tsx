@@ -149,7 +149,7 @@ export function MapToolbar({ menu, onMenuChange, filters, onFiltersChange, label
           <div className="segmented" role="group" aria-label={t("toolbar.units")}>
             {(["aviation", "metric"] as const).map((option) => (
               <button key={option} type="button" className={units === option ? "active" : ""} aria-pressed={units === option} onClick={() => setUnits(option)}>
-                {option === "aviation" ? "ft · kt" : "m · km/h"}
+                {option === "aviation" ? "ft, kt" : "m, km/h"}
               </button>
             ))}
           </div>

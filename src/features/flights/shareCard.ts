@@ -14,7 +14,7 @@ export interface ShareCardContent {
 export function shareCardContent(flight: Flight, path: readonly TrackPoint[], observedAt: Date = new Date()): ShareCardContent {
   const altitudes = path.map((point) => point[3]).filter((value): value is number => value != null && Number.isFinite(value));
   const step = Math.max(1, Math.ceil(altitudes.length / 120));
-  const subtitle = [flight.airline_name, flight.aircraft_type, flight.registration].filter(Boolean).join(" · ");
+  const subtitle = [flight.airline_name, flight.aircraft_type, flight.registration].filter(Boolean).join(", ");
   return {
     title: flight.callsign?.trim() || flight.registration || flight.icao24.toUpperCase(),
     subtitle: subtitle || routeLabel(flight),
@@ -24,7 +24,7 @@ export function shareCardContent(flight: Flight, path: readonly TrackPoint[], ob
       { label: "Speed", value: formatSpeed(flight.velocity) },
     ],
     profile: altitudes.filter((_, index) => index % step === 0 || index === altitudes.length - 1),
-    footer: `Observed ${observedAt.toISOString().slice(0, 16).replace("T", " ")} UTC · skytrace · Data: OpenSky, adsb.fi, adsb.lol`,
+    footer: `Observed ${observedAt.toISOString().slice(0, 16).replace("T", " ")} UTC, SkyTrace. Data: OpenSky, adsb.fi, adsb.lol`,
   };
 }
 

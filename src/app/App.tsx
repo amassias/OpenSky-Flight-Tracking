@@ -301,8 +301,8 @@ export function App() {
 
   const titleAirport = request ? request.airport.iata || request.airport.icao : null;
   useEffect(() => {
-    document.title = detailsFlight ? `${detailsFlight.callsign || detailsFlight.icao24.toUpperCase()} · SkyTrace`
-      : titleAirport ? `${titleAirport} · SkyTrace` : "SkyTrace · Live flight tracker";
+    document.title = detailsFlight ? `${detailsFlight.callsign || detailsFlight.icao24.toUpperCase()} | SkyTrace`
+      : titleAirport ? `${titleAirport} | SkyTrace` : "SkyTrace | Live flight tracker";
   }, [detailsFlight?.callsign, detailsFlight?.icao24, titleAirport]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keeps the mobile browser chrome in step with the map theme.
@@ -702,7 +702,7 @@ export function App() {
                 <button key={aircraft.icao24} type="button" onClick={() => selectFlight(liveAircraftToFlight(aircraft))}>
                   <TriangleAlert size={14} aria-hidden="true" />
                   <strong>{/^[0-9]+$/.test(info.code) ? `Squawk ${info.code}` : "Emergency"}</strong>
-                  <span>{aircraft.callsign || aircraft.icao24.toUpperCase()} · {info.label}</span>
+                  <span>{aircraft.callsign || aircraft.icao24.toUpperCase()}: {info.label}</span>
                 </button>
               ))}
               {emergencies.length > 2 && <span className="emergency-more">+{emergencies.length - 2} more</span>}
@@ -777,7 +777,7 @@ export function App() {
                     </div>
                     {filtersActive && (
                       <div className="data-notice-inline" role="status">
-                        {t("traffic.filtersOn")}{filters.query && <> · <strong>{filters.query}</strong></>} · {t("traffic.filtersShown", { shown: filteredLive.length, total: liveStates.length })}
+                        {t("traffic.filtersOn")}{filters.query && <>: <strong>{filters.query}</strong></>}. {t("traffic.filtersShown", { shown: filteredLive.length, total: liveStates.length })}
                         <button type="button" onClick={() => setFilters(NO_FILTERS)}>{t("traffic.reset")}</button>
                       </div>
                     )}

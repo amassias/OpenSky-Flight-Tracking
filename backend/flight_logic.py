@@ -8,7 +8,7 @@ import re
 import time
 from datetime import date, datetime, timezone
 
-from backend.aircraft_enrichment import AIRCRAFT_TYPES
+from backend.aircraft_types import AIRCRAFT_TYPES
 
 
 def _safe_int(value, default=None):

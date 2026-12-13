@@ -6,7 +6,7 @@
 | --- | --- |
 | `src/app/` | Démarrage React, assemblage des écrans, styles globaux et navigation générale |
 | `src/features/map/` | Carte, marqueurs, mouvement, projection, filtres et labels |
-| `src/features/flights/` | Détails d’un vol, airframe, cabine, trace, télémétrie et historique |
+| `src/features/flights/` | Détails d’un vol, airframe, lien vers le plan de cabine, trace, télémétrie et historique |
 | `src/features/airports/` | Recherche d’aéroports, tableaux de vols et météo |
 | `src/features/alerts/` | Watchlist et alertes |
 | `src/shared/` | API navigateur, types, unités, identité, catalogues générés et composants communs |
@@ -30,7 +30,7 @@ Les tests frontend restent à côté du module testé. Un fichier va dans une fo
 - `python3 -m backend.server` démarre le serveur local depuis la racine du dépôt.
 - `api/index.py` expose les routes FastAPI pour Vercel. `vercel.json` conserve leurs URL publiques.
 - `api/opensky-proxy.ts` reste le proxy Node OpenSky.
-- `backend/server.py`, `backend/data_loader.py`, `backend/airport_live.py`, `backend/aircraft_history.py` et `backend/aircraft_enrichment.py` résolvent les ressources depuis la racine du dépôt, indépendamment de leur nouveau dossier.
+- `backend/server.py`, `backend/data_loader.py`, `backend/airport_live.py`, `backend/aircraft_history.py` et `backend/aircraft_types.py` résolvent les ressources depuis la racine du dépôt, indépendamment de leur nouveau dossier.
 
 Les configurations du build, les fichiers de dépendances et `.env.example` restent à la racine pour les outils. Les secrets locaux restent ignorés par Git.
 

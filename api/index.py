@@ -10,7 +10,6 @@ from fastapi.responses import JSONResponse
 from backend.api_client import OpenSkyAPIError
 from backend import server
 from backend.server import FlightServerHandler
-from backend.aircraft_enrichment import aircraft_enrichment
 
 
 app = FastAPI(
@@ -217,12 +216,6 @@ def global_snapshot_route():
 @app.get("/api/flight-route")
 def flight_route(callsign: str = ""):
     return execute(lambda: service.handle_flight_route(callsign))
-
-
-@app.get("/aircraft-enrichment")
-@app.get("/api/aircraft-enrichment")
-def enrichment(operator: str = "", type: str = "", registration: str = ""):
-    return execute(lambda: aircraft_enrichment(operator, type, registration))
 
 
 @app.get("/flight-info")

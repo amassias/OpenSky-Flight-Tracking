@@ -84,7 +84,7 @@ describe("FlightDetails", () => {
       flightaware: { provider: "FlightAware", progress_percent: 50, ident: "AFR123", actual_out: new Date(Date.now()-3600_000).toISOString(),
         origin: { latitude: 49, longitude: 2.5 }, destination: { latitude: 51.47, longitude: -0.45 } },
     });
-    expect(screen.getByText("Usual route · unconfirmed")).toBeInTheDocument();
+    expect(screen.getByText("Usual route, not confirmed")).toBeInTheDocument();
     expect(screen.getByText("50% reported progress")).toBeInTheDocument();
     expect(screen.queryByText(/NM flown|to go$/)).not.toBeInTheDocument();
   });
@@ -105,7 +105,7 @@ describe("route availability", () => {
     renderDetails({ route_source: "callsign", departure_airport: "LFPG", arrival_airport: "EGLL",
       departure_latitude: 49, departure_longitude: 2.5, arrival_latitude: 51.47, arrival_longitude: -0.45,
       latitude: 50, longitude: 1, velocity: 200 });
-    expect(screen.getByText("Usual route · unconfirmed")).toBeInTheDocument();
+    expect(screen.getByText("Usual route, not confirmed")).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /Flight progress/ })).toBeInTheDocument();
     expect(screen.queryByText(/to go/)).toBeNull();
   });

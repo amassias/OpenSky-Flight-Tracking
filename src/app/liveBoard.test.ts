@@ -12,7 +12,7 @@ describe("deriveAirportBoard", () => {
     const board = deriveAirportBoard({ request, history: recorded({}), historyFetching: false, snapshotAirportIcao: "LFPG", liveStates: [near] });
     expect(board.flights.map((flight) => flight.icao24)).toEqual(["ccc333"]);
     expect(board.showingLiveFallback).toBe(false);
-    expect(board.heading).toEqual({ title: "Departures from CDG", subtitle: "2026-12-12 · Paris Charles de Gaulle" });
+    expect(board.heading).toEqual({ title: "Departures from CDG", subtitle: "2026-12-12, Paris Charles de Gaulle" });
   });
 
   it("previews live traffic around the airport while history loads, and says so", () => {

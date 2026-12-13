@@ -14,7 +14,7 @@ test("catalog airport opens arrivals and departures from a blue map marker", asy
     await route.fulfill({ json: body });
   });
   await page.goto("/");
-  const marker = page.getByTitle("Paris Orly · Arrivals & departures", { exact: true });
+  const marker = page.getByTitle("Paris Orly: arrivals and departures", { exact: true });
   await expect(marker).toBeVisible();
   await expect(marker.locator("i")).toHaveCSS("background-color", /rgb\((41, 151, 255|0, 102, 204)\)/);
   await page.screenshot({ path: testInfo.outputPath("blue-airports.png") });
@@ -46,13 +46,13 @@ async function catalogApi(page: import("@playwright/test").Page, options: { unav
 test("groups nearby airports and expands the group to selectable markers", async ({ page }) => {
   await catalogApi(page);
   await page.goto("/");
-  const cluster = page.getByTitle("2 airports · Zoom to explore", { exact: true });
+  const cluster = page.getByTitle("2 airports. Zoom to explore", { exact: true });
   await expect(cluster).toBeVisible();
   await cluster.click();
   await expect(page.locator(".flight-map.map-camera-moving")).toHaveCount(0);
   await cluster.click();
-  await expect(page.getByTitle("Paris Orly · Arrivals & departures", { exact: true })).toBeVisible();
-  await expect(page.getByTitle("Second test airport · Arrivals & departures", { exact: true })).toBeVisible();
+  await expect(page.getByTitle("Paris Orly: arrivals and departures", { exact: true })).toBeVisible();
+  await expect(page.getByTitle("Second test airport: arrivals and departures", { exact: true })).toBeVisible();
 });
 
 test("shows only saved airports and persists the map preference", async ({ page }) => {
@@ -62,7 +62,7 @@ test("shows only saved airports and persists the map preference", async ({ page 
   await page.getByRole("button", { name: "Display", exact: true }).click();
   await page.getByText("Favourite airports only", { exact: true }).click();
   await expect(page.locator(".airport-cluster-wrap")).toHaveCount(0);
-  await expect(page.getByTitle("Paris Orly · Arrivals & departures", { exact: true })).toBeVisible();
+  await expect(page.getByTitle("Paris Orly: arrivals and departures", { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.locator(".airport-pin-wrap")).toHaveCount(1);
 });
@@ -88,7 +88,7 @@ test("clearly labels nearby traffic when recorded movements are unavailable", as
   await page.getByRole("button", { name: "Display", exact: true }).click();
   await page.getByText("Favourite airports only", { exact: true }).click();
   await page.getByRole("button", { name: "Display", exact: true }).click();
-  await page.getByTitle("Paris Orly · Arrivals & departures", { exact: true }).click();
+  await page.getByTitle("Paris Orly: arrivals and departures", { exact: true }).click();
   await page.getByRole("button", { name: "History", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Live traffic around ORY" })).toBeVisible();
   await expect(page.locator(".flight-card").filter({ hasText: "NEAR123" })).toBeVisible();

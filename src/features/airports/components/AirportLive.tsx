@@ -25,7 +25,7 @@ function temperature(value?: number | null) {
 
 function delayHeadline(delay: NonNullable<AirportConditionsResponse["delays"]>[number]) {
   const span = delay.avg ? `avg ${delay.avg}` : delay.min && delay.max ? `${delay.min} – ${delay.max}` : delay.max ? `up to ${delay.max}` : null;
-  return [delay.direction ? `${delay.direction} delays` : delay.category, span].filter(Boolean).join(" · ");
+  return [delay.direction ? `${delay.direction} delays` : delay.category, span].filter(Boolean).join(", ");
 }
 
 /** Local clock, sun times and the latest weather, runways and delays for one airport. */
@@ -52,7 +52,7 @@ export function AirportConditions({ airport, liveAircraft = NO_AIRCRAFT }: { air
   return (
     <section className="airport-conditions" aria-label={`Conditions at ${airport.iata || airport.icao}`}>
       <div className="airport-clock">
-        <span><strong className="mono">{localTime(now, airport.timezone)}</strong> local · {utcOffsetLabel(now, airport.timezone)}</span>
+        <span><strong className="mono">{localTime(now, airport.timezone)}</strong> local, {utcOffsetLabel(now, airport.timezone)}</span>
         {sun && (
           <span className="airport-sun" title="Sunrise and sunset, local time">
             {isDay ? <Sun size={12} aria-hidden="true" /> : <Moon size={12} aria-hidden="true" />}
@@ -66,7 +66,7 @@ export function AirportConditions({ airport, liveAircraft = NO_AIRCRAFT }: { air
         <div className="conditions-card is-loading" role="status" aria-label="Loading weather" />
       ) : conditions.isError ? (
         <div className="conditions-card conditions-empty" role="status">
-          Weather unavailable · {readableApiError(conditions.error)}
+          Weather unavailable: {readableApiError(conditions.error)}
           <button type="button" onClick={() => conditions.refetch()}>Retry</button>
         </div>
       ) : (
@@ -90,7 +90,7 @@ export function AirportConditions({ airport, liveAircraft = NO_AIRCRAFT }: { air
                 <span title="Cloud cover">{weather.cover === "CAVOK" ? "CAVOK" : weather.ceiling_ft != null ? `Ceiling ${weather.ceiling_ft.toLocaleString("en-US")} ft` : weather.clouds.length ? `${weather.clouds[0].cover} ${weather.clouds[0].base_ft?.toLocaleString("en-US") ?? ""} ft` : "No ceiling"}</span>
                 {weather.qnh_hpa != null && <span className="mono">QNH {weather.qnh_hpa}</span>}
                 {weather.weather && <span className="mono">{weather.weather}</span>}
-                <span className="weather-age">{weather.station_distance_km != null ? `${weather.station} · ${distanceText(weather.station_distance_km, units)} away · ` : ""}{relativeAge(weather.observed_at, now) ?? ""}</span>
+                <span className="weather-age">{weather.station_distance_km != null ? `${weather.station}, ${distanceText(weather.station_distance_km, units)} away, ` : ""}{relativeAge(weather.observed_at, now) ?? ""}</span>
               </div>
             </>
           ) : (
@@ -100,14 +100,14 @@ export function AirportConditions({ airport, liveAircraft = NO_AIRCRAFT }: { air
           {favoured.size > 0 && (
             <div className="runway-favoured">
               <RunwayIcon size={13} aria-hidden="true" />
-              <span>Wind favours <strong className="mono">{[...favoured].join(" · ")}</strong></span>
+              <span>Wind favours <strong className="mono">{[...favoured].join(", ")}</strong></span>
             </div>
           )}
 
           {observed.length > 0 && (
             <div className="runway-favoured runway-observed">
               <RunwayIcon size={13} aria-hidden="true" />
-              <span>{t("airport.runwayObserved")} <strong className="mono">{observed.map((item) => `${item.ident} (${item.aircraft})`).join(" · ")}</strong></span>
+              <span>{t("airport.runwayObserved")} <strong className="mono">{observed.map((item) => `${item.ident} (${item.aircraft})`).join(", ")}</strong></span>
             </div>
           )}
 
@@ -159,9 +159,9 @@ export function AirportConditions({ airport, liveAircraft = NO_AIRCRAFT }: { air
               <p className="conditions-note">
                 {[
                   airport.icao, airport.iata, data?.airport.elevation_ft != null ? `Elevation ${data.airport.elevation_ft.toLocaleString("en-US")} ft` : null,
-                ].filter(Boolean).join(" · ")}
-                {data?.airport.wikipedia && <> · <a href={data.airport.wikipedia} target="_blank" rel="noreferrer">Wikipedia</a></>}
-                {airport.website && <> · <a href={airport.website} target="_blank" rel="noreferrer">Website</a></>}
+                ].filter(Boolean).join(", ")}
+                {data?.airport.wikipedia && <>, <a href={data.airport.wikipedia} target="_blank" rel="noreferrer">Wikipedia</a></>}
+                {airport.website && <>, <a href={airport.website} target="_blank" rel="noreferrer">Website</a></>}
               </p>
             </div>
           </details>
@@ -252,7 +252,7 @@ const BoardRow = memo(function BoardRow({ row, mode, airport, now, selected, onS
   const other = mode === "departure" ? row.destination : row.origin;
   const flight = useMemo(() => boardRowToFlight(row, airport, mode), [airport, mode, row]);
   const eta = row.eta && row.phase !== "landed" ? row.eta : null;
-  const airline = row.airline_name || [row.registration, row.aircraft_type].filter(Boolean).join(" · ");
+  const airline = row.airline_name || [row.registration, row.aircraft_type].filter(Boolean).join(", ");
   const minutes = eta ? minutesUntil(eta, now) : null;
   const motion = row.on_ground ? ((row.velocity ?? 0) >= 2 ? formatSpeed(row.velocity) : "") : formatAltitude(row.baro_altitude);
   return (
@@ -323,7 +323,7 @@ const ScheduleRow = memo(function ScheduleRow({ entry, mode, airport, now, selec
       chip={entry.status}
       tone={entry.tone}
       live={Boolean(live)}
-      aside={[gate ? `Gate ${gate}` : null, terminal ? `T${terminal}` : null].filter(Boolean).join(" · ") || null}
+      aside={[gate ? `Gate ${gate}` : null, terminal ? `T${terminal}` : null].filter(Boolean).join(", ") || null}
       cancelled={Boolean(flight.cancelled)}
     />
   );
@@ -421,7 +421,7 @@ export function LiveBoard({ airport, mode, selectedIcao24, liveAircraft = NO_AIR
     scheduledCount && rows.length ? `${rows.length} also live` : null,
     // "Just now" is the normal case and not worth the room next to the toggle.
     age && age !== "just now" ? age : null,
-  ].filter(Boolean).join(" · ");
+  ].filter(Boolean).join(", ");
 
   return (
     <section className="live-board" aria-label={`Live ${mode === "departure" ? "departures" : "arrivals"}`}>

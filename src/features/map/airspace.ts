@@ -55,12 +55,12 @@ function limit(value: unknown, unit: unknown): string {
   return `${number.toLocaleString("en-US")} ${text === "FT" ? "ft" : text.toLowerCase()}`.trim();
 }
 
-/** "Class B · 0 – 10,000 ft" style summary of one airspace. */
+/** "Class B, 0 – 10,000 ft" style summary of one airspace. */
 export function describeAirspace(properties: Record<string, unknown>): { title: string; detail: string } {
   const cls = airspaceClass(properties);
   const label = cls === "MODE_C" ? "Mode C veil" : cls === "OTHER" ? String(properties.LOCAL_TYPE ?? "Airspace") : `Class ${cls}`;
   const name = String(properties.NAME ?? "").trim();
-  return { title: name || label, detail: `${label} · ${limit(properties.LOWER_VAL, properties.LOWER_UOM)} to ${limit(properties.UPPER_VAL, properties.UPPER_UOM)}` };
+  return { title: name || label, detail: `${label}, ${limit(properties.LOWER_VAL, properties.LOWER_UOM)} to ${limit(properties.UPPER_VAL, properties.UPPER_UOM)}` };
 }
 
 /** Keeps only polygons and adds the computed class used for styling. */

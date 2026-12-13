@@ -21,7 +21,7 @@ Shared vocabulary for code, docs, issues and agents. Use these words exactly; if
 | **Dock** | The left flight-detail panel shown only when an aircraft is selected. |
 | **Traffic panel** | The right panel with the In view, Airport and Alerts tabs. |
 | **Enrichment** | Optional short-lived lookups for a selected aircraft (route, profile, FlightAware details). Each source is labelled. |
-| **Catalogue** | Bundled, sourced datasets in `data/` (airports, airlines, logos, aircraft types, cabins). |
+| **Catalogue** | Bundled, sourced datasets in `data/` (airports, airlines, logos, aircraft types). |
 
 ## Principles
 

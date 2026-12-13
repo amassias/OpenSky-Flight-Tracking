@@ -1,6 +1,4 @@
 import { expect, test } from '@playwright/test';
-import { readFileSync } from 'node:fs';
-const catalogue: { operators: string[]; aircraft_type: string }[] = JSON.parse(readFileSync(new URL('../data/cabin-configurations.json', import.meta.url), 'utf8'));
 
 const NOW = Math.floor(Date.now() / 1000);
 const flights = [
@@ -21,7 +19,6 @@ test.beforeEach(async ({ page }) => {
     const body = path === '/api/health' ? { live_available: true }
       : path === '/api/live-flights' ? { states: flights, count: flights.length, time: NOW }
       : path === '/api/flight-route' ? { success: true, callsign: url.searchParams.get('callsign'), route_source: 'callsign', departure_airport: 'LFPG', arrival_airport: 'EGLL', departure_latitude: 49, departure_longitude: 2.5, arrival_latitude: 51.47, arrival_longitude: -0.45 }
-      : path === '/api/aircraft-enrichment' ? { success: true, operator_code: url.searchParams.get('operator'), aircraft_type: url.searchParams.get('type'), match_level: 'operator_type', configurations: catalogue.filter(c => c.operators.includes(url.searchParams.get('operator')!) && c.aircraft_type === url.searchParams.get('type')) }
       : path === '/api/track' ? { track: { icao24: url.searchParams.get('icao24'), path: [] } }
       : path === '/api/aircraft-history' ? { success: true, airframe: {}, history: [], sources: [] }
       : [];
@@ -32,7 +29,7 @@ test.beforeEach(async ({ page }) => {
   await page.route('https://images.kiwi.com/**', route => route.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAIAAAAC64paAAAALElEQVR4nGNkCN3NQC5gIlsnw6hmkgET6VoQYFQziYCJVA3IYFQziYCiAAMAccQBOL5InQcAAAAASUVORK5CYII=', 'base64') }));
 });
 
-test('opens immediately, estimates the route, shows sourced variants and survives fast reselection', async ({ page }, info) => {
+test('opens immediately, estimates the route, links the seat map and survives fast reselection', async ({ page }, info) => {
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.goto('/?at=48.5,2.2,10');
   const marker = page.locator('[data-icao24="abc123"]').first();
@@ -57,24 +54,14 @@ test('opens immediately, estimates the route, shows sourced variants and survive
   await expect(page.getByText('Progress unavailable')).toHaveCount(0);
   await expect(page.locator('.flight-map')).toHaveAttribute('data-map-overlays', /future-path/);
   await expect(page.locator('.flight-map')).not.toHaveAttribute('data-map-overlays', /heading-projection/);
-  await expect(page.getByRole('region', { name: 'Cabin configurations' })).toContainText('324 seats');
-  await page.getByText('292 seats', { exact: false }).click();
-  await expect(page.getByText('USB-A and USB-C in all cabins')).toBeVisible();
-  await expect(page.getByText('Configuration of this aircraft', { exact: true })).toHaveCount(0);
-  const cabin = page.locator('.cabin-variant[open]').first();
-  await expect(cabin.locator('.cabin-seat-grid').first()).not.toBeVisible();
-  await cabin.locator('.cabin-inventory-toggle > summary').click();
-  await expect(cabin.locator('.cabin-seat')).toHaveCount(292);
-  await expect(cabin.locator('.cabin-class-heading')).toContainText(['Business48 seats', 'Premium Economy32 seats', 'Economy212 seats']);
-  await expect(cabin.locator('.cabin-map-link')).toHaveAttribute('href', 'https://wwws.airfrance.fr/information/prepare/nos-avions/a350');
+  const seatMap = page.getByRole('link', { name: 'See the seat map' });
+  await expect(seatMap).toHaveAttribute('href', 'https://www.aerolopa.com/af');
   if (info.project.name === 'webkit-mobile') await page.getByRole('button', {name: 'Expand details'}).click();
-  await cabin.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: info.outputPath('aircraft-cabin.png') });
-  expect(await cabin.locator('.cabin-seat-grid').first().evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await seatMap.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath('seat-map-link.png') });
   await page.locator('[data-icao24="abc124"]').first().dispatchEvent('mousedown');
   await expect(page.locator('.details-heading h2')).toHaveText('EZY456');
-  await expect(page.locator('.cabin-variant summary').filter({hasText:'180 seats'})).toBeVisible();
-  await expect(page.getByText('292 seats', { exact: false })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'See the seat map' })).toHaveAttribute('href', 'https://www.aerolopa.com/u2');
   await page.waitForTimeout(1400);
   await expect(page.locator('.details-heading h2')).toHaveText('EZY456');
   expect(errors).toEqual([]);
@@ -96,7 +83,7 @@ test('shows operator-filtered traffic from flight details', async ({ page, isMob
   await expect(inView).toBeVisible({ timeout: 5000 });
   await expect(inView).toHaveAttribute('aria-selected', 'true');
   const traffic = page.getByRole('tabpanel', { name: /In view/ });
-  await expect(traffic.getByRole('status').filter({ hasText: 'Map filters are on' })).toContainText('Air France · 1 of 4 aircraft shown');
+  await expect(traffic.getByRole('status').filter({ hasText: 'Map filters are on' })).toContainText('Air France. 1 of 4 aircraft shown');
   await expect(traffic.getByRole('button', { name: /AFR123/ })).toBeVisible();
   await expect(traffic.getByRole('button', { name: /EZY456/ })).toHaveCount(0);
   if (isMobile) {

@@ -1,6 +1,5 @@
 import type {
   EmergencyFeedResponse,
-  AircraftEnrichment,
   FlightRouteResponse,
   AircraftFlightsResponse,
   AircraftLookupResponse,
@@ -201,7 +200,6 @@ export const api = {
   },
   callsignLookup: (callsign: string, signal?: AbortSignal) => request<CallsignLookupResponse>("/api/callsign-lookup", { callsign }, signal),
   flightRoute: (callsign: string, signal?: AbortSignal) => request<FlightRouteResponse>("/api/flight-route", { callsign }, signal),
-  aircraftEnrichment: (operator: string, type: string, registration?: string | null, signal?: AbortSignal) => request<AircraftEnrichment>("/api/aircraft-enrichment", { operator, type, registration: registration ?? undefined }, signal),
   flightInfo: (icao24: string, callsign?: string, signal?: AbortSignal) => request<FlightInfoResponse>("/api/flight-info", { icao24, callsign }, signal),
   // Every reader dereferences `track.track`; a body without it (a proxy or
   // edge error answered with 200) would otherwise blank the whole page.

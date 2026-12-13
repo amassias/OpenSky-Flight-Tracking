@@ -64,7 +64,7 @@ test("searches an airport and opens a shareable flight detail", async ({ page })
   // One legend, on the map; the profile chart carries its own axis since B55.
   await expect(page.locator(".altitude-legend")).toHaveCount(1);
   await page.locator(".altitude-hover-target").hover({ position: { x: 24, y: 12 } });
-  await expect(page.locator(".altitude-hover-readout")).toContainText("Altitude");
+  await expect(page.locator(".altitude-hover-readout")).toContainText("altitude");
 });
 
 test("collapses the traffic panel and brings it back", async ({ page }) => {
@@ -185,7 +185,7 @@ test("flags an emergency squawk above the board and on the map", async ({ page }
   } }));
   await page.reload();
   const alert = page.getByRole("alert").filter({ hasText: "Squawk 7700" });
-  await expect(alert).toContainText("DLH7AB · General emergency");
+  await expect(alert).toContainText("DLH7AB: General emergency");
   await expect(page.locator(".aircraft-marker.emergency")).toHaveCount(1);
   await alert.getByRole("button").click();
   await expect(page.getByRole("complementary", { name: "Selected flight details" })).toBeVisible();
@@ -265,7 +265,7 @@ test("switching units updates the readouts", async ({ page }) => {
   const readouts = page.getByLabel("Last reported flight readouts");
   await expect(readouts).toContainText("kt");
   await page.getByRole("button", { name: /^Display/ }).click();
-  await page.getByRole("button", { name: "m · km/h" }).click();
+  await page.getByRole("button", { name: "m, km/h" }).click();
   await expect(readouts).toContainText("km/h");
 });
 

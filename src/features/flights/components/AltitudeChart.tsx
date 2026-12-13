@@ -17,7 +17,7 @@ export function AltitudeChart({ points }: { points: TrackPoint[] }) {
   const index = Math.min(inspectedIndex ?? chart.points.length - 1, chart.points.length - 1);
   const point = chart.coordinates[index];
   const label = point.altitude == null ? "No altitude" : formatAltitude(point.altitude);
-  const readout = `${utcDay.format(point.time*1000)} ${utcTime(point.time)} UTC · Altitude ${label}`;
+  const readout = `${utcDay.format(point.time*1000)} ${utcTime(point.time)} UTC, altitude ${label}`;
   const spansDays = new Date(chart.start * 1000).toISOString().slice(0, 10) !== new Date(chart.end * 1000).toISOString().slice(0, 10);
   const axisLabel = (time: number) => `${spansDays ? `${utcDay.format(time * 1000)} ` : ""}${utcTime(time).slice(0, 5)}`;
   const unitFactor = units === "aviation" ? 3.28084 : 1;
@@ -35,7 +35,7 @@ export function AltitudeChart({ points }: { points: TrackPoint[] }) {
     setInspectedIndex(nearestProfileTime(times, chart!.start + ratio * (chart!.end - chart!.start)));
   }
   return <div className="altitude-profile">
-    <div className="chart-summary"><div><span className="chart-series-key" />Altitude ({units === "aviation" ? "ft" : "m"}) <strong>{label}</strong></div><time dateTime={new Date(point.time * 1000).toISOString()}>{utcDay.format(point.time * 1000)} · {utcTime(point.time).slice(0,5)} UTC</time></div>
+    <div className="chart-summary"><div><span className="chart-series-key" />Altitude ({units === "aviation" ? "ft" : "m"}) <strong>{label}</strong></div><time dateTime={new Date(point.time * 1000).toISOString()}>{utcDay.format(point.time * 1000)}, {utcTime(point.time).slice(0,5)} UTC</time></div>
     <svg className="altitude-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Altitude from ${formatAltitude(chart.min)} to ${formatAltitude(chart.max)}`}>
       <title>Altitude observations over time. Use the point slider or touch the path to inspect.</title>
       <defs><linearGradient id={fillId} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="var(--accent)" stopOpacity=".18" /><stop offset="100%" stopColor="var(--accent)" stopOpacity="0" /></linearGradient></defs>

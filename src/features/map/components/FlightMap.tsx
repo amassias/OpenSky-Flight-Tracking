@@ -181,7 +181,7 @@ function updateMarkerObservation(element: HTMLElement | null, aircraft: LiveAirc
   }
   const estimated = String(isPositionEstimated(aircraft, now));
   if (element.dataset.estimated !== estimated) element.dataset.estimated = estimated;
-  const title = `View ${aircraft.callsign || aircraft.registration || aircraft.icao24.toUpperCase()} · ${positionAgeLabel(age)} · ${estimated === "true" ? "Estimated map position" : "Reported map position"}`;
+  const title = `View ${aircraft.callsign || aircraft.registration || aircraft.icao24.toUpperCase()}, ${positionAgeLabel(age)}, ${estimated === "true" ? "Estimated map position" : "Reported map position"}`;
   if (element.title !== title) element.title = title;
 }
 
@@ -238,7 +238,7 @@ const AircraftMarker = memo(function AircraftMarker({ aircraft, active, selected
   const labelSecondary = [
     aircraft.baro_altitude != null && !aircraft.on_ground ? flightLevelText(aircraft.baro_altitude, units) : null,
     aircraft.velocity != null && !aircraft.on_ground ? speedText(aircraft.velocity, units).replace(" ", "") : null,
-  ].filter(Boolean).join(" · ");
+  ].filter(Boolean).join(", ");
   const look = useMemo(
     () => planeIcon({ heading, active, onGround: aircraft.on_ground === true, icao24: aircraft.icao24, kind: iconKind, aircraftType: aircraft.aircraft_type, emergency, airborne: aircraft.on_ground === false, label: selected || labelLevel ? { primary: labelPrimary, secondary: labelSecondary, level: selected ? 3 : labelLevel, logo: selected || labelLevel >= 2 ? logo : null, badge: selected || labelLevel >= 2 ? badge : null } : undefined }),
     [aircraft.icao24, aircraft.aircraft_type, aircraft.on_ground, active, selected, labelLevel, iconKind, heading, emergency, labelPrimary, labelSecondary, logo, badge],
@@ -721,7 +721,7 @@ function AirportCluster({ airports }: { airports: Airport[] }) {
       animate: !prefersReducedMotion(), duration: 0.7, maxZoom: Math.min(9, fromGlZoom(map.getZoom()) + 2), extraPadding: 32 });
   } }), [map, airports]);
   const { elementRef } = useDomMarker({ handle, position: center, className: look.className, html: look.html, size: 32,
-    title: `${airports.length} airports · Zoom to explore`, zIndex: 600, events });
+    title: `${airports.length} airports. Zoom to explore`, zIndex: 600, events });
   useMarkerTooltip(`<strong>${airports.length} airports</strong><span>Click to zoom and choose an airport</span>`, elementRef, handle);
   return null;
 }
@@ -731,8 +731,8 @@ function AirportPin({ airport, active, onSelect }: { airport: Airport; active: b
   const look = useMemo(() => airportPinIcon(airport, active), [airport, active]);
   const events = useMemo(() => ({ click: () => onSelect(airport) }), [airport, onSelect]);
   const { elementRef } = useDomMarker({ handle, position: [airport.latitude!, airport.longitude!], className: look.className, html: look.html, size: 24,
-    title: `${airport.name} · Arrivals & departures`, zIndex: active ? 700 : 500, events });
-  useMarkerTooltip(`<strong>${escapeHtml(airport.name)}</strong><span>${escapeHtml(airport.icao)}${airport.iata ? ` · ${escapeHtml(airport.iata)}` : ""} · Arrivals &amp; departures</span>`, elementRef, handle);
+    title: `${airport.name}: arrivals and departures`, zIndex: active ? 700 : 500, events });
+  useMarkerTooltip(`<strong>${escapeHtml(airport.name)}</strong><span>${escapeHtml(airport.icao)}${airport.iata ? `, ${escapeHtml(airport.iata)}` : ""}. Arrivals &amp; departures</span>`, elementRef, handle);
   return null;
 }
 
@@ -824,8 +824,8 @@ const PROJECTION_LAYERS: LayerSpecification[] = [
     paint: { "line-color": ["get", "color"], "line-width": 2, "line-opacity": 0.8, "line-dasharray": [2.5, 3.5] } },
 ];
 const PROJECTION_TIPS: Record<string, string> = {
-  future: "Estimated direct line to destination · not a filed route",
-  heading: "Estimated heading · next 2 min",
+  future: "Estimated direct line to destination, not a filed route",
+  heading: "Estimated heading, next 2 min",
 };
 
 interface SelectedTrackProps {
@@ -893,7 +893,7 @@ function SelectedTrack({ flight, track, live, theme, following, onRelease }: Sel
 
   const units = useUnits();
   const fallbackLook = useMemo(
-    () => planeIcon({ heading: flight.true_track ?? 0, active: true, onGround: flight.on_ground === true, icao24: flight.icao24, kind: aircraftIconKind(flight), aircraftType: flight.aircraft_type, airborne: flight.on_ground === false, label: { primary: flight.callsign || flight.registration || flight.icao24.toUpperCase(), secondary: [flight.baro_altitude != null ? flightLevelText(flight.baro_altitude, units) : null, flight.velocity != null ? speedText(flight.velocity, units) : null].filter(Boolean).join(" · "), logo: airlineLogo(flight), badge: airlineBadge(flight) } }),
+    () => planeIcon({ heading: flight.true_track ?? 0, active: true, onGround: flight.on_ground === true, icao24: flight.icao24, kind: aircraftIconKind(flight), aircraftType: flight.aircraft_type, airborne: flight.on_ground === false, label: { primary: flight.callsign || flight.registration || flight.icao24.toUpperCase(), secondary: [flight.baro_altitude != null ? flightLevelText(flight.baro_altitude, units) : null, flight.velocity != null ? speedText(flight.velocity, units) : null].filter(Boolean).join(", "), logo: airlineLogo(flight), badge: airlineBadge(flight) } }),
     [flight, units],
   );
 
@@ -1272,13 +1272,13 @@ export function FlightMap({
   const liveStatus = liveState.cause && !(liveState.fetching && liveState.loadedTiles === 0 && !hasLiveSnapshot)
     ? describeLiveStatus({ count: filteredCount, cause: liveState.cause, ageSeconds: snapshotAge, reducedCoverage: Boolean(liveState.reducedCoverage), usingGlobalContext })
     : liveState.error || liveState.failedTiles > 0
-    ? hasLiveSnapshot ? `${filteredCount} aircraft · Refresh delayed · last snapshot kept · ${liveState.loadedTiles}/${liveState.totalTiles} sectors` : "Live traffic temporarily unavailable"
+    ? hasLiveSnapshot ? `${filteredCount} aircraft, Refresh delayed, last snapshot kept, ${liveState.loadedTiles}/${liveState.totalTiles} sectors` : "Live traffic temporarily unavailable"
     : liveState.fetching && liveState.loadedTiles === 0
-      ? hasLiveSnapshot ? `${filteredCount} aircraft · scanning…` : "Scanning visible airspace…"
+      ? hasLiveSnapshot ? `${filteredCount} aircraft, scanning…` : "Scanning visible airspace…"
       : liveState.fetching
-        ? `${filteredCount} aircraft · sector ${Math.min(liveState.loadedTiles + 1, liveState.totalTiles)}/${liveState.totalTiles}`
+        ? `${filteredCount} aircraft, sector ${Math.min(liveState.loadedTiles + 1, liveState.totalTiles)}/${liveState.totalTiles}`
         : liveState.loadedTiles < liveState.totalTiles
-          ? `${filteredCount} aircraft · ${liveState.loadedTiles}/${liveState.totalTiles} sectors shown`
+          ? `${filteredCount} aircraft, ${liveState.loadedTiles}/${liveState.totalTiles} sectors shown`
           : `${filteredCount} aircraft`;
 
   const reportedCause = liveState.cause ?? null;
@@ -1375,7 +1375,7 @@ export function FlightMap({
             : airportCatalogLoading ? <p role="status">Loading airports…</p>
             : airportCatalogError ? <p role="status">Airport catalogue unavailable. <button type="button" onClick={onRetryAirportCatalog}>Retry</button></p>
             : closestAirports.length === 0 ? <p>No geolocated airports available.</p>
-            : <><p>From your location{userLocation.accuracy >= 1 ? ` · ±${Math.round(userLocation.accuracy)} m` : ""}</p><ol>{closestAirports.map(({ airport: nearby, distance }) => (
+            : <><p>From your location{userLocation.accuracy >= 1 ? `, ±${Math.round(userLocation.accuracy)} m` : ""}</p><ol>{closestAirports.map(({ airport: nearby, distance }) => (
               <li key={nearby.icao}><button type="button" onClick={() => { onSelectAirport?.(nearby); onNearbyOpenChange?.(false); }}>
                 <span><b>{nearby.iata || nearby.icao}</b><span>{nearby.name}</span></span><small>{distanceText(distance)}</small>
               </button></li>

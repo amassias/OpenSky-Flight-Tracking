@@ -1,22 +1,14 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { readFileSync } from 'node:fs';
-const catalogue = JSON.parse(readFileSync(new URL('../data/cabin-configurations.json', import.meta.url), 'utf8'));
-const config = catalogue.find((c: { id: string }) => c.id === 'af-a359-292');
 test.use({ reducedMotion: 'reduce' });
 
-async function fixture(page: import('@playwright/test').Page, mode: 'ready' | 'empty' | 'error') {
-  let unavailable = mode === 'error';
+async function fixture(page: import('@playwright/test').Page) {
   const now = Math.floor(Date.now() / 1000);
   const day = Math.floor(now / 86400) * 86400;
   const flight = { icao24: 'abc123', callsign: 'AFR123', aircraft_type: 'A359', latitude: 48.5, longitude: 2.2, baro_altitude: 10000, velocity: 210, on_ground: false, time_position: now };
   await page.route('https://api.planespotters.net/**', r => r.fulfill({ json: { photos: [] } }));
   await page.route('**/api/**', async route => {
     const path = new URL(route.request().url()).pathname;
-    if (path === '/api/aircraft-enrichment') {
-      if (unavailable) return route.fulfill({ status: 503, json: { error: 'unavailable' } });
-      return route.fulfill({ json: { success: true, operator_code: 'AFR', aircraft_type: 'A359', match_level: 'operator_type', configurations: mode === 'empty' ? [] : [config] } });
-    }
     const body = path === '/api/health' ? { live_available: true }
       : path === '/api/live-flights' ? { states: [flight], count: 1, time: now }
       : path === '/api/track' ? { track: { icao24: 'abc123', path: [[day-600,48.5,2.2,9000,90,false],[day,48.5,2.2,null,90,false],[now,48.5,2.2,10000,90,false]] } }
@@ -26,7 +18,6 @@ async function fixture(page: import('@playwright/test').Page, mode: 'ready' | 'e
   });
   await page.goto('/?at=48.5,2.2,10');
   await page.locator('[data-icao24="abc123"]').first().click();
-  return () => { unavailable = false; };
 }
 async function audit(page: import('@playwright/test').Page) {
   await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity));
@@ -35,25 +26,17 @@ async function audit(page: import('@playwright/test').Page) {
 }
 for (const theme of ['light', 'dark'] as const) {
   for (const width of [375, 768, 1440]) {
-    test(`${theme} cabin and midnight graph at ${width}px`, async ({ page }, info) => {
+    test(`${theme} seat map link and midnight graph at ${width}px`, async ({ page }, info) => {
       test.skip(info.project.name === 'webkit-mobile' && width !== 375, 'Desktop browser covers tablet and wide layout.');
       await page.setViewportSize({ width, height: 1000 });
       await page.emulateMedia({ colorScheme: theme });
-      await fixture(page, 'ready');
-      const cabin = page.getByRole('region', { name: 'Cabin configurations' });
-      await expect(cabin.getByRole('heading', { name: 'Business' })).toBeVisible();
-      const inventory = cabin.locator('.cabin-inventory-toggle');
-      await expect(inventory).not.toHaveAttribute('open', '');
-      await expect(cabin.locator('.cabin-seat-grid').first()).not.toBeVisible();
+      await fixture(page);
+      const seatMap = page.getByRole('link', { name: 'See the seat map' });
+      await expect(seatMap).toHaveAttribute('href', 'https://www.aerolopa.com/af');
       if (width <= 900) await page.getByRole('button', { name: 'Expand details' }).click();
-      await cabin.scrollIntoViewIfNeeded();
-      await page.screenshot({ path: info.outputPath('compact-cabin.png') });
-      const toggle = inventory.locator('summary');
-      await toggle.focus(); await page.keyboard.press('Enter');
-      await expect(inventory).toHaveAttribute('open', '');
-      await expect(inventory.locator('.cabin-seat')).toHaveCount(292);
+      await seatMap.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: info.outputPath('seat-map-link.png') });
       await audit(page);
-      await toggle.press('Enter');
       const chart = page.locator('.altitude-profile');
       await chart.locator('..').evaluate(el => { if (el instanceof HTMLDetailsElement) el.open = true; });
       await chart.scrollIntoViewIfNeeded();
@@ -71,11 +54,3 @@ for (const theme of ['light', 'dark'] as const) {
     });
   }
 }
-for (const mode of ['empty', 'error'] as const) test(`${mode} cabin state leaves no section`, async ({ page }) => {
-  await fixture(page, mode);
-  // No configuration, or none could be loaded: the section is simply absent.
-  await expect(page.getByRole('complementary', { name: 'Selected flight details' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Cabin configurations' })).toHaveCount(0);
-  await expect(page.getByText(/could not be loaded|No published configuration/)).toHaveCount(0);
-  await audit(page);
-});

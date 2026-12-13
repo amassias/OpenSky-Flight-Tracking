@@ -9,7 +9,7 @@ describe("shareCardContent", () => {
   it("names the flight, its route and its observation time", () => {
     const card = shareCardContent(flight, [], new Date("2026-12-12T08:30:45Z"));
     expect(card.title).toBe("AFR123");
-    expect(card.subtitle).toBe("Air France · A320 · F-GKXA");
+    expect(card.subtitle).toBe("Air France, A320, F-GKXA");
     expect(card.facts[0]).toEqual({ label: "Route", value: "LFPG → LFMN" });
     expect(card.footer).toContain("2026-12-12 08:30 UTC");
     expect(card.profile).toEqual([]);

@@ -52,7 +52,7 @@ export function describeLiveStatus({ count, cause, ageSeconds, reducedCoverage, 
     parts.push(translate("live.statusAge", { source, seconds: Math.max(0, Math.round(ageSeconds)) }));
   }
   parts.push(translate(CAUSE_KEY[cause]));
-  return parts.join(" · ");
+  return parts.join(", ");
 }
 
 /** What the empty "In view" list says: the real cause, or advice to move the map. */
