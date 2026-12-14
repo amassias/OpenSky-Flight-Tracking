@@ -1,3 +1,4 @@
+import { translate, type Language } from "../shared/i18n";
 import type { Airport, Flight, FlightMode, FlightsResponse, LiveAircraft } from "../shared/types";
 
 export function liveSnapshotSummary(flights: readonly Flight[]) {
@@ -17,6 +18,7 @@ export interface BoardRequest {
 
 export interface BoardInput {
   request: BoardRequest | null;
+  language?: Language;
   /** Recorded movements for the request, when loaded. */
   history: FlightsResponse | undefined;
   historyFetching: boolean;
@@ -39,7 +41,7 @@ export function nearbyLiveStates(request: BoardRequest | null, liveStates: reado
  * history loads or when it cannot be reached. Every fallback is named in `notice` and the heading
  * so live aircraft are never presented as a day's recorded movements.
  */
-export function deriveAirportBoard({ request, history, historyFetching, snapshotAirportIcao, liveStates }: BoardInput) {
+export function deriveAirportBoard({ request, history, historyFetching, snapshotAirportIcao, liveStates, language = "en" }: BoardInput) {
   const nearby = nearbyLiveStates(request, liveStates);
   const matchingLiveSnapshot = Boolean(request && snapshotAirportIcao === request.airport.icao && nearby.length);
   const livePreviewDuringLoad = Boolean(historyFetching && matchingLiveSnapshot);
@@ -49,19 +51,22 @@ export function deriveAirportBoard({ request, history, historyFetching, snapshot
     ? nearby.map((flight) => ({ ...flight, data_source: "live-nearby" as const }))
     : history?.flights ?? [];
   const showingLiveFallback = history?.source === "live-nearby" || useLiveSnapshot;
+  const displayDate = request && /^\d{4}-\d{2}-\d{2}$/.test(request.date) && language === "fr"
+    ? new Date(`${request.date}T00:00:00Z`).toLocaleDateString("fr-FR", { timeZone: "UTC" })
+    : request?.date ?? "";
   const notice = livePreviewDuringLoad
-    ? `Loading ${request?.mode}s. Showing live traffic around ${request?.airport.icao} meanwhile.`
+    ? translate(request?.mode === "departure" ? "history.loadingDepartures" : "history.loadingArrivals", { airport: request?.airport.icao ?? "" }, language)
     : clientLiveFallback
-    ? `History is unavailable for ${request?.date}. Showing live traffic around ${request?.airport.icao} instead.`
+    ? translate("history.fallback", { date: displayDate, airport: request?.airport.icao ?? "" }, language)
     : history?.source === "live-nearby"
-    ? "History is unavailable. Showing aircraft currently near this airport."
+    ? translate("history.unavailableFallback", undefined, language)
     : history?.notice;
   const code = request ? request.airport.iata || request.airport.icao : null;
   const heading = request ? {
     title: showingLiveFallback
-      ? `Live traffic around ${code}`
-      : `${request.mode === "departure" ? "Departures from" : "Arrivals at"} ${code}`,
-    subtitle: showingLiveFallback ? request.airport.name : `${request.date}, ${request.airport.name}`,
+      ? translate("history.liveAround", { airport: code ?? "" }, language)
+      : translate(request.mode === "departure" ? "history.departureHeading" : "history.arrivalHeading", { airport: code ?? "" }, language),
+    subtitle: showingLiveFallback ? request.airport.name : `${displayDate}, ${request.airport.name}`,
   } : null;
   return {
     nearby,

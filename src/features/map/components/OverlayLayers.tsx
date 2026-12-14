@@ -20,7 +20,7 @@ function putLayer(map: GlMap, id: string, source: SourceSpecification, layer: Om
   addLayerInOrder(map, { ...layer, id, source: id } as LayerSpecification);
 }
 
-const SATELLITE_ATTRIBUTION = '<a href="https://www.earthdata.nasa.gov/gibs">Imagery © NASA GIBS</a>';
+const satelliteAttribution = (date: string) => `<a href="https://www.earthdata.nasa.gov/gibs">NASA GIBS · ${date}</a>`;
 const RELIEF_ATTRIBUTION = '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain © Mapzen, USGS, SRTM and others</a>';
 const WORLD_CLOUD_ATTRIBUTION = '<a href="https://www.dwd.de/">Satellite © Deutscher Wetterdienst</a>';
 const METEOSAT_ATTRIBUTION = '<a href="https://view.eumetsat.int/">Meteosat © EUMETSAT</a>';
@@ -39,7 +39,7 @@ export function OverlayLayers() {
     void findSatelliteDate(Date.now() / 1000, async (date) => { const response = await fetch(satelliteProbeUrl(date)); return response.ok && (await response.blob()).size > SATELLITE_MIN_TILE_BYTES; }).then((date) => {
       if (cancelled) return;
       setOverlayInfo({ satelliteDate: date });
-      if (date) putLayer(map, LAYERS.satellite, { type: "raster", tiles: [SATELLITE_TILES(date)], tileSize: 256, maxzoom: SATELLITE_MAX_ZOOM, attribution: SATELLITE_ATTRIBUTION }, { type: "raster", paint: { "raster-fade-duration": 0 } });
+      if (date) putLayer(map, LAYERS.satellite, { type: "raster", tiles: [SATELLITE_TILES(date)], tileSize: 256, maxzoom: SATELLITE_MAX_ZOOM, attribution: satelliteAttribution(date) }, { type: "raster", paint: { "raster-fade-duration": 0 } });
     });
     return () => { cancelled = true; removeLayer(map, LAYERS.satellite); setOverlayInfo({ satelliteDate: undefined }); };
   }, [map, basemap]);

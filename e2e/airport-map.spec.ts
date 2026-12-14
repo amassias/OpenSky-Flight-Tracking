@@ -120,3 +120,44 @@ test("old Oslo timetable links open observed traffic without regional provider r
   await expect(page).not.toHaveURL(/view=schedule/);
   expect(regionalRequests).toEqual([]);
 });
+
+test("switches the airport board, empty state and recorded history to French in place", async ({ page }) => {
+  await catalogApi(page);
+  await page.route("**/api/search-airports?*", route => route.fulfill({ json: [airport] }));
+  await page.goto("/?airport=LFPO");
+  await expect(page.getByRole("region", { name: "Live departures" })).toContainText("No departures observed right now");
+  await page.getByRole("button", { name: "Display", exact: true }).click();
+  await page.getByRole("button", { name: "Français", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("region", { name: "Départs en direct" })).toContainText("Aucun départ observé actuellement");
+  await expect(page.getByRole("button", { name: "Ajouter l’aéroport aux favoris" })).toBeVisible();
+  await page.getByRole("button", { name: "Arrivées", exact: true }).click();
+  await page.getByRole("button", { name: "Historique", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Arrivées à ORY" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Aucun mouvement trouvé" })).toBeVisible();
+});
+
+test("compares two favorites using independent conditions and traffic feeds", async ({ page }) => {
+  await page.addInitScript(saved => localStorage.setItem("skytrace-favorites", JSON.stringify(saved)), [airport, secondAirport]);
+  await catalogApi(page);
+  await page.route(/\/api\/airport-board\?/, route => {
+    const code = new URL(route.request().url()).searchParams.get("airport");
+    return code === secondAirport.icao ? route.fulfill({ status: 503, json: { error: "unavailable" } }) : route.fallback();
+  });
+  const called: string[] = [];
+  page.on("request", request => {
+    if (new URL(request.url()).pathname === "/api/airport-board") called.push(request.url());
+  });
+  await page.goto("/");
+  const openTraffic = page.getByRole("button", { name: /open traffic panel/i });
+  if (await openTraffic.isVisible()) await openTraffic.click();
+  await page.getByRole("tab", { name: "Airport" }).click();
+  expect(called).toHaveLength(0);
+  await page.getByRole("button", { name: "Compare favorite airports" }).click();
+  const comparison = page.getByRole("region", { name: "Compare favorite airports" });
+  await expect(comparison.getByText("Observed departures: 0 · arrivals: 0")).toBeVisible();
+  await expect(comparison.getByText("Observed movements unavailable")).toBeVisible();
+  await expect(comparison.getByRole("article")).toHaveCount(2);
+  await comparison.getByRole("article").filter({ hasText: "Paris Orly" }).getByRole("button", { name: "Open full board" }).click();
+  await expect(page.getByRole("region", { name: "Live departures" })).toBeVisible();
+});

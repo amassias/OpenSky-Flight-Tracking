@@ -9,6 +9,7 @@ import { RadarLayer } from "./RadarLayer";
 import { ReplayMarker } from "./ReplayMarker";
 import { FrameListener } from "./FrameListener";
 import { OverlayLayers } from "./OverlayLayers";
+import { SatelliteLabels } from "./SatelliteLabels";
 import { DensityLayer } from "./DensityLayer";
 import { AirspaceLayer } from "./AirspaceLayer";
 import { SurfaceLayer } from "./SurfaceLayer";
@@ -1333,6 +1334,7 @@ export function FlightMap({
         onUnavailable={handleMapUnavailable} onReady={setHandle}
         onContextLost={() => setContextLost(true)} onContextRestored={() => setContextLost(false)}>
         <OverlayLayers />
+        <SatelliteLabels />
         {densityEnabled && <DensityLayer aircraft={visibleStates} />}
         {airspaceEnabled && <AirspaceLayer />}
         {tiltEnabled && <TiltView />}

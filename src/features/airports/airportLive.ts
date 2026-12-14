@@ -1,3 +1,4 @@
+import { translate, type Language } from "../../shared/i18n";
 import type { Airport, BoardFlight, BoardPhase, Flight, FlightAwareDetails, FlightMode, LiveAircraft, MetarReport } from "../../shared/types";
 import { ApiError } from "../../shared/api";
 import { distanceKm } from "../../shared/utils";
@@ -67,12 +68,12 @@ export function minutesUntil(seconds: number, nowMs: number): number {
   return Math.max(0, Math.round((seconds * 1000 - nowMs) / 60_000));
 }
 
-export function relativeAge(seconds: number | null | undefined, nowMs: number): string | null {
+export function relativeAge(seconds: number | null | undefined, nowMs: number, language: Language = "en"): string | null {
   if (seconds == null) return null;
   const minutes = Math.round((nowMs - seconds * 1000) / 60_000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes} min ago`;
-  return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")} ago`;
+  if (minutes < 1) return translate("airportBoard.ageNow", undefined, language);
+  if (minutes < 60) return translate("airportBoard.ageMinutes", { count: minutes }, language);
+  return translate("airportBoard.ageHours", { hours: Math.floor(minutes / 60), minutes: String(minutes % 60).padStart(2, "0") }, language);
 }
 
 export const PHASE_LABEL: Record<BoardPhase, string> = {

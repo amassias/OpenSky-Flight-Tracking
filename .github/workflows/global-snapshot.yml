@@ -73,6 +73,19 @@ jobs:
           git commit -q -m "Global snapshot $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" data/global-snapshot
 
+  # Audit production on the self-dispatched cadence too. This job is independent
+  # of the timer so an unavailable snapshot cannot stop the next publication.
+  verify-freshness:
+    needs: publish
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/check_global_snapshot.py
+
   # GitHub's cron skips slots for hours at a time (observed 2026-12-11: no scheduled run between
   # 16:54 and 04:11). The schedule above only has to revive this chain: each run waits, then starts
   # the next one with workflow_dispatch, which the repository token is allowed to do. The wait is

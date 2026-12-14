@@ -1,4 +1,4 @@
-import { useT } from "../shared/i18n";
+import { useLanguage, useT } from "../shared/i18n";
 import { useMediaQuery } from "../shared/hooks/useMediaQuery";
 import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { listEmptyMessage, type LiveCause } from "../features/map/liveStatus";
@@ -27,7 +27,7 @@ import { Topbar } from "./components/Topbar";
 import { TrafficPanel, type TrafficTab } from "./components/TrafficPanel";
 import { usePersistentState } from "../shared/hooks/usePersistentState";
 import { getUnits, setUnits } from "../shared/units";
-import { NO_FILTERS, activeFilterCount, filterAircraft, type MapFilters } from "../features/map/mapFilters";
+import { NO_FILTERS, activeFilterCount, filterAircraft, type AircraftGroup, type MapFilters } from "../features/map/mapFilters";
 import type { Airport, Flight, FlightMode, LiveAircraft, LiveFlightsResponse, MapTheme } from "../shared/types";
 import { matchingFlightTrack, emergencyInfo, liveAircraftToFlight, todayUtc } from "../shared/utils";
 
@@ -40,7 +40,8 @@ if (typeof window !== "undefined") {
   else setTimeout(prefetch, 2000);
 }
 import { embedMode } from "./embed";
-import { buildUrlQuery } from "./urlState";
+import { tripDraft } from "../features/trip/tripDraft";
+import { buildUrlQuery, readSharedFilters, readSharedReplay } from "./urlState";
 import { deriveAirportBoard, liveSnapshotSummary } from "./liveBoard";
 import { useMapViewState } from "./useMapViewState";
 const Onboarding = lazy(() => import("./components/Onboarding").then(module => ({ default: module.Onboarding })));
@@ -74,6 +75,7 @@ function isTyping(target: EventTarget | null) {
 
 export function App() {
   const t = useT();
+  const language = useLanguage();
   const mobile = useMediaQuery("(max-width: 900px)");
   const [initialTheme] = useState(systemTheme);
   const [initialParams] = useState(() => new URLSearchParams(window.location.search));
@@ -94,14 +96,23 @@ export function App() {
   // stays per session so the map never opens mysteriously narrowed (B12).
   const [storedFilters, setStoredFilters] = usePersistentState<MapFilters>("skytrace-filters", NO_FILTERS);
   const [filterQuery, setFilterQuery] = useState("");
-  const filters = useMemo(() => ({ ...NO_FILTERS, ...storedFilters, query: filterQuery }), [filterQuery, storedFilters]);
+  const [filterGroup, setFilterGroup] = useState<AircraftGroup>();
+  const [sharedFilters, setSharedFilters] = useState(() => readSharedFilters(initialParams));
+  const filters = useMemo(() => sharedFilters ?? { ...NO_FILTERS, ...storedFilters, query: filterQuery, group: filterGroup }, [filterGroup, filterQuery, sharedFilters, storedFilters]);
   const deferredFilters = useDeferredValue(filters);
   const setFilters = useCallback((next: MapFilters) => {
-    setStoredFilters({ ...next, query: "" });
+    if (sharedFilters) { setSharedFilters(next); return; }
+    setStoredFilters({ ...next, group: undefined, query: "" });
+    setFilterGroup(next.group);
     setFilterQuery(next.query);
-  }, [setStoredFilters]);
+  }, [setStoredFilters, sharedFilters]);
   const [tripOpen, setTripOpen] = useState(() => initialParams.get("trip") === "1");
+  const [tripParams, setTripParams] = useState(initialParams);
   const closeTrip = useCallback(() => setTripOpen(false), []);
+  const openTrip = useCallback((flight?: Flight) => {
+    setTripParams(flight ? tripDraft(flight) : new URLSearchParams());
+    setTripOpen(true);
+  }, []);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const closeShortcuts = useCallback(() => setShortcutsOpen(false), []);
   const [tab, setTab] = useState<TrafficTab>(initialParams.get("airport") ? "airport" : "live");
@@ -112,7 +123,13 @@ export function App() {
   const [airportView, setAirportView] = useState<AirportView>(initialParams.get("view") === "history" ? "history" : "live");
   const [request, setRequest] = useState<FlightRequest | null>(null);
   const [airportFocusRequest, setAirportFocusRequest] = useState(0);
-  const [selectedFlight, setSelectedFlight] = useState<Flight | null>(null);
+  const [sharedReplay] = useState(() => readSharedReplay(initialParams));
+  const [replayFlight] = useState<Flight | null>(() => sharedReplay ? {
+    icao24: sharedReplay.icao24, callsign: sharedReplay.callsign,
+    primary_time: sharedReplay.flightTime, data_source: "opensky", status: "unknown",
+  } : null);
+  const [selectedFlight, setSelectedFlight] = useState<Flight | null>(replayFlight);
+  const replayTime = selectedFlight === replayFlight ? sharedReplay?.replayTime : undefined;
   const [sheetExpanded, setSheetExpanded] = useState(false);
   const [mapExpanded, setMapExpanded] = useState(false);
   // Each notice gets its own id so repeating a message replays it and restarts
@@ -135,7 +152,7 @@ export function App() {
   };
   const { sharedView, mapView, urlTracksMapRef, latestViewRef, handleViewChange } = useMapViewState(initialParams);
   const restoredAirport = useRef(false);
-  const restoredFlight = useRef(false);
+  const restoredFlight = useRef(Boolean(replayFlight));
 
   const [mapUnavailable, setMapUnavailable] = useState(false);
   const markMapUnavailable = useCallback(() => setMapUnavailable(true), []);
@@ -304,12 +321,12 @@ export function App() {
     if (tripOpen) return;
     const openingSharedFlight = Boolean(sharedIcao24 && !restoredFlight.current);
     urlTracksMapRef.current = !request && !selectedFlight && !openingSharedFlight;
-    const query = buildUrlQuery({ request, airportView, selectedFlight, openingSharedFlight, sharedIcao24, view: latestViewRef.current ?? mapView });
+    const query = buildUrlQuery({ request, airportView, selectedFlight, openingSharedFlight, sharedIcao24, view: latestViewRef.current ?? mapView, filters: sharedFilters ?? undefined, replayTime });
     const next = query ? `${window.location.pathname}?${query}` : window.location.pathname;
     // Follow mode settles the map every second; Safari throttles (and throws
     // on) frequent replaceState calls, so skip the ones that change nothing.
     if (next !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(null, "", next);
-  }, [airportView, latestViewRef, mapView, request, selectedFlight, sharedIcao24, tripOpen, urlTracksMapRef]);
+  }, [airportView, latestViewRef, mapView, replayTime, request, selectedFlight, sharedFilters, sharedIcao24, tripOpen, urlTracksMapRef]);
 
   const titleAirport = request ? request.airport.iata || request.airport.icao : null;
   useEffect(() => {
@@ -408,9 +425,9 @@ export function App() {
   // Airport board: recorded movements, falling back to the live map around
   // the airport when OpenSky history cannot be reached.
   const board = useMemo(() => deriveAirportBoard({
-    request, history: flights.data, historyFetching: flights.isFetching,
+    request, language, history: flights.data, historyFetching: flights.isFetching,
     snapshotAirportIcao: liveFallbackSnapshot?.airportIcao ?? null, liveStates,
-  }), [flights.data, flights.isFetching, liveFallbackSnapshot?.airportIcao, liveStates, request]);
+  }), [flights.data, flights.isFetching, language, liveFallbackSnapshot?.airportIcao, liveStates, request]);
   const { flights: airportFlights, showingLiveFallback, summary: airportSummary, summaryUnknown, notice: airportNotice, code: airportCode, heading: boardHeading } = board;
   const summaryValue = (value?: number) => summaryUnknown ? "—" : value ?? 0;
   const liveSummary = useMemo(() => liveSnapshotSummary(filteredLive), [filteredLive]);
@@ -557,6 +574,33 @@ export function App() {
     }
   }
 
+  async function shareReplay(flight: Flight, episodeTime: number, instant: number) {
+    const url = new URL(window.location.href);
+    url.search = buildUrlQuery({
+      request: null, airportView: "live", selectedFlight: { ...flight, primary_time: episodeTime },
+      openingSharedFlight: false, sharedIcao24: null, view: null, replayTime: instant,
+    });
+    try {
+      await navigator.clipboard.writeText(url.href);
+      setToast(t("replay.copied"));
+    } catch {
+      setToast(t("replay.copyError"));
+    }
+  }
+
+  async function shareFilteredMap() {
+    const view = latestViewRef.current ?? mapView;
+    if (!view) return;
+    const url = new URL(window.location.href);
+    url.search = buildUrlQuery({ request: null, airportView: "live", selectedFlight: null, openingSharedFlight: false, sharedIcao24: null, view, filters });
+    try {
+      await navigator.clipboard.writeText(url.href);
+      setToast(t("toolbar.filteredLinkCopied"));
+    } catch {
+      setToast(t("toolbar.filteredLinkUnavailable"));
+    }
+  }
+
   async function shareView() {
     const url = window.location.href;
     // Phones get the native share sheet; desktops keep the quick copy.
@@ -624,7 +668,7 @@ export function App() {
         onToggleTheme={toggleTheme}
         onShowTour={() => setTourOpen(true)}
         onShowShortcuts={() => setShortcutsOpen(true)}
-        onPlanTrip={() => setTripOpen(true)}
+        onPlanTrip={() => openTrip()}
         search={(
           <OmniSearch
             focusRequest={searchFocusRequest}
@@ -691,6 +735,7 @@ export function App() {
           onMenuChange={setMapMenu}
           filters={filters}
           onFiltersChange={setFilters}
+          onShareFilters={shareFilteredMap}
           labelsEnabled={labelsEnabled}
           onLabelsChange={setLabelsEnabled}
           trailsEnabled={trailsEnabled}
@@ -728,6 +773,9 @@ export function App() {
           {detailsFlight && !mapExpanded && (
             <PanelBoundary key="details" label="flight details" resetKey={detailsFlight.icao24} frameClassName="details-drawer dock-panel">
             <FlightDetails
+              onPlanTrip={openTrip}
+              replayTime={replayTime}
+              onShareReplay={shareReplay}
               flight={detailsFlight}
               track={currentTrack}
               trackLoading={track.isFetching}
@@ -793,12 +841,17 @@ export function App() {
                     {aboveMe && <p className="above-me-note" role="status">{t(userPosition ? "above.note" : "above.locating")}</p>}
                     {filtersActive && (
                       <div className="data-notice-inline" role="status">
+                        {filters.group && <div>
+                          <strong>{filters.group.name}</strong> · {t("traffic.groupCoverage")}
+                          <button type="button" onClick={() => setFilters({ ...filters, group: undefined })}>{t("traffic.removeGroup")}</button>
+                        </div>}
                         {t("traffic.filtersOn")}{filters.query && <>: <strong>{filters.query}</strong></>}. {t("traffic.filtersShown", { shown: filteredLive.length, total: liveStates.length })}
                         <button type="button" onClick={() => setFilters(NO_FILTERS)}>{t("traffic.reset")}</button>
                       </div>
                     )}
                     <FlightList
                       variant="live"
+                      onFilterGroup={group => setFilters({ ...filters, group })}
                       emptyMessage={liveCause ? listEmptyMessage(liveCause) : undefined}
                       flights={filteredLive}
                       selectedFlight={selectedFlight}
@@ -873,7 +926,7 @@ export function App() {
       </main>
 
       {tourOpen && <Suspense fallback={null}><Onboarding onClose={closeTour} /></Suspense>}
-      {tripOpen && <Suspense fallback={null}><TripPlanner onClose={closeTrip} /></Suspense>}
+      {tripOpen && <Suspense fallback={null}><TripPlanner initialParams={tripParams} onClose={closeTrip} /></Suspense>}
       <Suspense fallback={null}><AnimatePresence>{shortcutsOpen && <ShortcutsDialog onClose={closeShortcuts} />}</AnimatePresence></Suspense>
 
       <AnimatePresence>

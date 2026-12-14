@@ -15,11 +15,19 @@ describe("viewStats", () => {
     ]);
     expect(stats).toMatchObject({ total: 5, airborne: 3, onGround: 1 });
     expect(stats.meanAltitude).toBeCloseTo(9000);
-    expect(stats.airlines[0]).toEqual({ name: "Air France", count: 2 });
+    expect(stats.airlines[0]).toEqual({ name: "Air France", key: "AIR FRANCE", count: 2 });
     expect(stats.types.map((type) => type.name)).toEqual(["A320", "A319"]);
   });
 
   it("returns an empty summary without inventing an altitude", () => {
     expect(viewStats([])).toEqual({ total: 0, airborne: 0, onGround: 0, meanAltitude: null, airlines: [], types: [] });
   });
+});
+
+it("groups operator variants by their ICAO code when available", () => {
+  const flights = [
+    { icao24: "one", airline_code: "AFR", airline_name: "Air France" },
+    { icao24: "two", airline_code: "afr", airline_name: "AIR FRANCE" },
+  ] as Flight[];
+  expect(viewStats(flights).airlines).toEqual([{ name: "Air France", key: "AFR", count: 2 }]);
 });

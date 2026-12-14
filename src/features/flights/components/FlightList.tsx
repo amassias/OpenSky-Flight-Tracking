@@ -1,3 +1,4 @@
+import type { AircraftGroup } from "../../map/mapFilters";
 import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { listEmptyMessage } from "../../map/liveStatus";
 import { ArrowDownUp, Filter, Plane, Search, TrendDown, TrendUp, TriangleAlert } from "../../../shared/components/icons";
@@ -19,6 +20,7 @@ type SortOrder = "time_desc" | "time_asc" | "airline_asc" | "distance_asc" | "al
 
 interface FlightListProps {
   flights: Flight[];
+  onFilterGroup?: (group: AircraftGroup) => void;
   /** "live" lists aircraft in the map view; "airport" lists recorded movements. */
   variant?: "live" | "airport";
   selectedFlight: Flight | null;
@@ -48,11 +50,15 @@ interface FlightCardProps {
   fromYou?: boolean;
 }
 
-function ViewSummary({ flights }: { flights: Flight[] }) {
+function ViewSummary({ flights, onFilterGroup }: Pick<FlightListProps, "flights" | "onFilterGroup">) {
   useUnits();
   const t = useT();
   const stats = useMemo(() => viewStats(flights), [flights]);
-  const ranking = (items: Array<{ name: string; count: number }>) => items.map((item) => `${item.name} ${item.count}`).join(", ");
+  const ranking = (items: typeof stats.airlines, kind: AircraftGroup["kind"]) => items.map((item, index) => (
+    <span key={item.key}>{index > 0 && ", "}{onFilterGroup
+      ? <button type="button" className="text-button" onClick={() => onFilterGroup({ kind, key: item.key, name: item.name })}>{item.name} {item.count}</button>
+      : `${item.name} ${item.count}`}</span>
+  ));
   return (
     <details className="view-summary">
       <summary>{t("list.summary", { count: stats.total })}</summary>
@@ -60,8 +66,8 @@ function ViewSummary({ flights }: { flights: Flight[] }) {
         <div><dt>{t("list.airborne")}</dt><dd className="mono">{stats.airborne}</dd></div>
         <div><dt>{t("list.onGround")}</dt><dd className="mono">{stats.onGround}</dd></div>
         <div><dt>{t("list.meanAltitude")}</dt><dd className="mono">{stats.meanAltitude != null ? formatAltitude(stats.meanAltitude) : "—"}</dd></div>
-        {stats.airlines.length > 0 && <div><dt>{t("list.topOperators")}</dt><dd>{ranking(stats.airlines)}</dd></div>}
-        {stats.types.length > 0 && <div><dt>{t("list.topTypes")}</dt><dd>{ranking(stats.types)}</dd></div>}
+        {stats.airlines.length > 0 && <div><dt>{t("list.topOperators")}</dt><dd>{ranking(stats.airlines, "airline")}</dd></div>}
+        {stats.types.length > 0 && <div><dt>{t("list.topTypes")}</dt><dd>{ranking(stats.types, "type")}</dd></div>}
       </dl>
     </details>
   );
@@ -133,6 +139,7 @@ const FlightCard = memo(function FlightCard({ flight, selected, onSelect, onPrev
 
 export function FlightList({
   flights,
+  onFilterGroup,
   variant = "airport",
   selectedFlight,
   loading,
@@ -271,7 +278,7 @@ export function FlightList({
             <option value="completed">{t("status.completed")}</option>
           </select>
         </label>
-        <label className="select-control" title="Sort flights">
+        <label className="select-control" title={t("list.sortTitle")}>
           <ArrowDownUp size={14} aria-hidden="true" />
           <span className="sr-only">{t("list.sortLabel")}</span>
           <select value={sort} disabled={fromYou} onChange={(event) => setSort(event.target.value as SortOrder)}>
@@ -293,7 +300,7 @@ export function FlightList({
         </div>
       )}
 
-      {live && flights.length > 0 && <ViewSummary flights={flights} />}
+      {live && flights.length > 0 && <ViewSummary flights={flights} onFilterGroup={onFilterGroup} />}
       <div className="flight-list" aria-busy={loading} onKeyDown={moveFocus}
         onPointerEnter={(event) => { if (event.pointerType === "mouse") freezeOrder(); }}
         onPointerLeave={(event) => { if (event.pointerType === "mouse") releaseOrder(); }}
@@ -312,22 +319,22 @@ export function FlightList({
             <span className="message-icon">!</span>
             <h3>{flights.length ? t("list.refreshFailed") : t("list.unavailable")}</h3>
             <p>{errorMessage}</p>
-            <button type="button" className="secondary-button" onClick={onRetry}>Try again</button>
+            <button type="button" className="secondary-button" onClick={onRetry}>{t("airportBoard.retry")}</button>
           </div>
         )}
         {!loading && !errorMessage && hasSearched && flights.length === 0 && (
           <div className="message-state">
             <Plane size={26} aria-hidden="true" />
-            <h3>{live ? (emptyMessage ? "Live traffic unavailable" : "No aircraft in view") : notice ? "Historical data unavailable" : "No movements found"}</h3>
+            <h3>{t(live ? (emptyMessage ? "list.noLive" : "list.noAircraft") : notice ? "list.historyUnavailable" : "list.noMovements")}</h3>
             {/* The notice itself is already shown above the list; say what to do instead of repeating it. */}
             <p>{live ? emptyMessage ?? listEmptyMessage(null) : notice ? t("list.retryLive") : t("list.emptyHistory")}</p>
-            {notice && <button type="button" className="secondary-button" onClick={onRetry}>Try again</button>}
+            {notice && <button type="button" className="secondary-button" onClick={onRetry}>{t("airportBoard.retry")}</button>}
           </div>
         )}
         {!loading && !errorMessage && flights.length > 0 && visibleFlights.length === 0 && (
           <div className="message-state compact">
-            <h3>No matching flights</h3>
-            <p>Nothing in this list matches the current filter.</p>
+            <h3>{t("list.noMatches")}</h3>
+            <p>{t("list.noMatchesHint")}</p>
             <button type="button" className="secondary-button" onClick={clearFilters}>{t("list.clearFilters")}</button>
           </div>
         )}

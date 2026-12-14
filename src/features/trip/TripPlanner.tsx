@@ -13,9 +13,10 @@ import { flightSun, zonedTimeToUtc } from "./sunSide";
 const TYPES = Object.entries(models as Record<string, string>).sort((a, b) => a[1].localeCompare(b[1]));
 
 /** Seat map and sun side for a flight the visitor is going to take. Its choices live in the address bar. */
-export function TripPlanner({ onClose }: { onClose: () => void }) {
+export function TripPlanner({ onClose, initialParams }: { onClose: () => void; initialParams?: URLSearchParams }) {
   const t = useT();
-  const [initial] = useState(() => new URLSearchParams(window.location.search));
+  const [initial] = useState(() => initialParams ?? new URLSearchParams(window.location.search));
+  const [usual, setUsual] = useState(initial.get("usual") === "1");
   const [from, setFrom] = useState<Airport | null>(null);
   const [to, setTo] = useState<Airport | null>(null);
   // Codes from a shared link stay in the address until their airports have loaded.
@@ -50,12 +51,14 @@ export function TripPlanner({ onClose }: { onClose: () => void }) {
     const params = new URLSearchParams({ trip: "1" });
     const chosen = { from: from?.icao ?? linked.from, to: to?.icao ?? linked.to, when, airline: airline === "other" ? airlineName.trim() : airline, type };
     for (const [key, value] of Object.entries(chosen)) if (value) params.set(key, value);
+    if (usual) params.set("usual", "1");
     window.history.replaceState(null, "", `${window.location.pathname}?${params.toString().replace(/%3A/g, ":")}`);
     setCopied(false);
-  }, [airline, airlineName, from, linked, to, type, when]);
+  }, [airline, airlineName, from, linked, to, type, usual, when]);
 
   const choose = (key: "from" | "to", set: (airport: Airport | null) => void) => (airport: Airport | null) => {
     set(airport);
+    setUsual(false);
     setLinked(current => ({ ...current, [key]: "" }));
   };
 
@@ -82,6 +85,7 @@ export function TripPlanner({ onClose }: { onClose: () => void }) {
     <div ref={dialog} className="shortcuts-card trip-card" role="dialog" aria-modal="true" aria-labelledby="trip-title" onKeyDown={handleKeyDown}>
       <button ref={closeButton} type="button" className="icon-button shortcuts-close" onClick={onClose} aria-label={t("trip.close")}><X size={15} /></button>
       <h2 id="trip-title">{t("trip.title")}</h2>
+      {usual && <p className="conditions-note">{t("trip.usualRoute")}</p>}
       <AirportField name={t("trip.from")} value={from} onChange={choose("from", setFrom)} />
       <AirportField name={t("trip.to")} value={to} onChange={choose("to", setTo)} />
       <div className="trip-field">

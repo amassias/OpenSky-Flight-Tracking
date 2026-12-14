@@ -83,7 +83,7 @@ function update(patch: Partial<ReplayState>) {
   listeners.forEach((listener) => listener());
 }
 
-export const startReplay = (time: number) => update({ active: true, time, playing: true });
+export const startReplay = (time: number, playing = true) => update({ active: true, time, playing });
 export const stopReplay = () => update({ active: false, playing: false });
 export const setReplayTime = (time: number) => update({ time });
 export const setReplayPlaying = (playing: boolean) => update({ playing });

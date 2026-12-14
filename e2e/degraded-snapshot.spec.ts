@@ -127,3 +127,20 @@ test('a delayed local fallback cannot erase the last global observations', async
   await expect(page.locator('[data-icao24="400000"]')).toHaveCount(1);
   await expect(page.locator('[data-icao24="400001"]')).toHaveCount(1);
 });
+
+test('fresh coverage returns after a missed global publication while local traffic remains available', async ({ page }) => {
+  let publicationMissed = true;
+  await mockApi(page, {
+    snapshot: () => publicationMissed ? { status: 503, json: { success: false, error: 'OpenSky down' } } : { status: 200, json: snapshot() },
+    cells: 'ok',
+  });
+  await page.goto('/?at=48,5,5');
+  const status = page.locator('.map-status');
+  await expect(status).toContainText('reduced coverage');
+  await expect(status).toContainText('local observations from');
+  publicationMissed = false;
+  await page.clock.setFixedTime(new Date(Date.now() + 120_000));
+  await page.getByRole('button', { name: 'Zoom out' }).click();
+  await expect(status).toContainText('300 aircraft');
+  await expect(status).not.toContainText('reduced coverage');
+});

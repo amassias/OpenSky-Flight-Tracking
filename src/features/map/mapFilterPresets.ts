@@ -20,6 +20,7 @@ export const BUILT_IN_PRESETS: readonly FilterPreset[] = [
 
 export function sameFilters(a: MapFilters, b: MapFilters): boolean {
   return a.hideGround === b.hideGround && Boolean(a.militaryOnly) === Boolean(b.militaryOnly) && a.minAltitudeFt === b.minAltitudeFt && a.maxAltitudeFt === b.maxAltitudeFt
+    && a.group?.kind === b.group?.kind && a.group?.key === b.group?.key
     && a.query.trim().toLowerCase() === b.query.trim().toLowerCase();
 }
 

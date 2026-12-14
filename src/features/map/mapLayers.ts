@@ -9,7 +9,7 @@ export const LAYERS = {
   radar: "radar", accuracyFill: "accuracy-fill", accuracyLine: "accuracy-line", trails: "trails",
   traceHalo: "trace-halo", traceLine: "trace-line", traceHead: "trace-head",
   projectionHit: "projection-hit", projectionFuture: "projection-future", projectionHeading: "projection-heading",
-  aircraft: "aircraft",
+  satelliteCities: "satellite-cities", aircraft: "aircraft",
 } as const;
 
 /** A layer is inserted below the first layer already drawn that is listed after it. */
