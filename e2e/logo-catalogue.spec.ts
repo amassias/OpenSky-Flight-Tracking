@@ -10,7 +10,9 @@ const cases = [
   { callsign: 'TKJ123', logo: 'https://images.kiwi.com/airlines/64x64/VF.png' },
   { callsign: 'HOP72QH', logo: '/airline-logos/operators/HOP.png' },
   { callsign: 'UPS123', logo: '/airline-logos/operators/UPS.png' },
-  { callsign: 'JDL123', badge: 'JDL' },
+  { callsign: 'EFW123', logo: '/airline-logos/operators/EFW.png' },
+  { callsign: 'JDL123', logo: '/airline-logos/operators/JDL.png' },
+  { callsign: 'CSW123', badge: 'CSW' },
   { callsign: 'ZZZ123' },
   { callsign: 'AFR123', registration: 'AF-R123', airline_code: 'AFR' },
 ];
@@ -27,6 +29,7 @@ test('operator marks decode and unidentified aircraft have plain labels', async 
     return route.fulfill({json:body});
   });
   await page.route('https://tile.openstreetmap.org/**', route => route.fulfill({ contentType: 'image/png', body: png }));
+  await page.route('**/airline-logos/operators/CSW.png', route => route.abort());
   await page.route('https://api.planespotters.net/**',r=>r.fulfill({json:{photos:[]}}));
   await page.route('https://images.kiwi.com/**', route => route.fulfill({ contentType: 'image/png', body: png }));
   await page.goto('/?at=48.5,2.2,12');

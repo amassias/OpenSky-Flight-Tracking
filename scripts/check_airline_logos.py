@@ -93,4 +93,8 @@ for operator, item in reviewed.items():
     validate_image(payload, ".png")
     if hashlib.sha256(payload).hexdigest() != item["sha256"] or not item["source"].startswith("https://"):
         raise SystemExit(f"Reviewed operator logo provenance mismatch: {operator}")
+    if "identity_source" in item or "asset_checked_at" in item:
+        if not item.get("identity_source", "").startswith("https://"):
+            raise SystemExit(f"Reviewed operator identity needs an HTTPS source: {operator}")
+        date.fromisoformat(item["asset_checked_at"])
 print(f"Reviewed operator logo catalogue valid: {len(reviewed)} local assets")

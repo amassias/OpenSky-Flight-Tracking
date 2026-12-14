@@ -20,8 +20,9 @@ describe("sourced airline and aircraft catalogue", () => {
     for (const operator of ["UPS", "FDX", "ABR", "ENY", "RPA", "VTE", "EDV", "WMT"]) {
       expect(airlineLogo({ callsign: `${operator}123` })).toBe(`/airline-logos/operators/${operator}.png`);
     }
-    expect(airlineLogo({ callsign: "JDL123" })).toBeNull();
-    expect(airlineBadge({ callsign: "JDL123" })?.text).toBe("JDL");
+    expect(airlineLogo({ callsign: "JDL123" })).toBe("/airline-logos/operators/JDL.png");
+    expect(airlineLogo({ callsign: "CSW123" })).toBe("/airline-logos/operators/CSW.png");
+    expect(airlineBadge({ callsign: "CSW123" })?.text).toBe("CSW");
     expect(airlineLogo({ callsign: "EJU123" })).toContain("U2.png");
   });
   it("resolves bundled ICAO logos without requiring an IATA code", () => {
@@ -29,6 +30,13 @@ describe("sourced airline and aircraft catalogue", () => {
     expect(airlineLogo({ callsign: "", airline_code: "ADB" })).toBe("/airline-logos/operators/ADB.png");
     expect(airlineLogo({ callsign: "ZZZ123" })).toBeNull();
     expect(airlineLogo({ callsign: "AFR123" })).toContain("AF.png");
+  });
+  it("resolves reviewed regional and cargo operators by their operating ICAO codes", () => {
+    for (const operator of ["CFE", "EFW", "GJS", "TZP", "TTW", "CSG", "EAI", "VOZ"]) {
+      expect(airlineLogo({ callsign: `${operator}123` })).toBe(`/airline-logos/operators/${operator}.png`);
+    }
+    expect(airlineLogo({ callsign: "NAK123" })).toBeNull();
+    expect(airlineBadge({ callsign: "NAK123" })).toBeNull();
   });
   it("omits all branding for registrations, unidentified aircraft and non-airline operators", () => {
     for (const flight of [

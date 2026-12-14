@@ -1,9 +1,209 @@
 {
+  "AAB": {
+    "name": "Luxaviation Belgium",
+    "url": "/airline-logos/operators/AAB.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/AAB.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/AAB",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "d7b9f488c207c7a4b61ac83eafae55557f284dd7d4e75a4cfc3b00d7c98dc81e"
+  },
+  "ABP": {
+    "name": "ABS Jets",
+    "url": "/airline-logos/operators/ABP.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/ABP.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/ABP",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "395cb83f236d34fee847ee3731e9c22039f99c76ad985685dfd937df7a581922"
+  },
+  "ABQ": {
+    "name": "Airblue",
+    "url": "/airline-logos/operators/ABQ.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/ABQ.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/ABQ",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "8d9e4a38e8d05b8d298c89a04fbae478dbf513b8e0ff6f504d9f13e8702d09d1"
+  },
   "ABR": {
     "name": "ASL Airlines Ireland",
     "url": "/airline-logos/operators/ABR.png",
     "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/ABR.png",
     "sha256": "a7f36a4f77c9ec96a1a3b8a5e7cfda79027ec7a0bc4189c0f5696f59051f42b2"
+  },
+  "ABX": {
+    "name": "ABX Air",
+    "url": "/airline-logos/operators/ABX.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/ABX.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/ABX",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "95850b6ffffe9256c111a2607f8a46543502d0e832387244e83cfaff5e5c3088"
+  },
+  "ACN": {
+    "name": "Azul Conecta",
+    "url": "/airline-logos/operators/ACN.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/ACN.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/ACN",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "00ecf9e019b4bfe77b386ce72e0b81df40c6a611ed899e2d63d1af517a9f993f"
+  },
+  "ADY": {
+    "name": "Air Arabia Abu Dhabi",
+    "url": "/airline-logos/operators/ADY.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/ADY.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/ADY",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "7c3d07611681ffa181886815bf0b32782c2171110998d7c5412a087a53390678"
+  },
+  "ADZ": {
+    "name": "Compass Cargo Airlines",
+    "url": "/airline-logos/operators/ADZ.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/ADZ.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/ADZ",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "88d1135c2463019e8b76669dd9faaf2a60199c81bce7527b2eb110186cb2d499"
+  },
+  "AEH": {
+    "name": "Amelia International",
+    "url": "/airline-logos/operators/AEH.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/AEH.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/AEH",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "f4f4eaeb1afabe49a46bc824be3994c9fea69056f9759fbea41989376a13a59d"
+  },
+  "AHK": {
+    "name": "Air Hong Kong",
+    "url": "/airline-logos/operators/AHK.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/AHK.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/AHK",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "213de6f66c64cb4f95883bf48bfb41e8420ed5724c52cf54af8df7ad813c663d"
+  },
+  "AIH": {
+    "name": "AirZeta",
+    "url": "/airline-logos/operators/AIH.png",
+    "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/AirZeta_logo_2025.svg/250px-AirZeta_logo_2025.svg.png",
+    "identity_source": "https://www.faa.gov/documentLibrary/media/Notice/N7340.921_foreign_ICAO_3LTD_additions_mods_(06_July_2026)_signed.pdf",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "7f39259b2cd54cb885265d9b6dc9adbe296dba0ecaeb9d97fd8aa6bba203b2d8"
+  },
+  "AJX": {
+    "name": "AirJapan",
+    "url": "/airline-logos/operators/AJX.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/AJX.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/AJX",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "c6bf1afbab0a32e67d054e3b7f6cd747686fa844ec477508865c850e312b38bf"
+  },
+  "AKT": {
+    "name": "Canadian North",
+    "url": "/airline-logos/operators/AKT.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/AKT.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/AKT",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "c6f1624f0c0477e5888b8f13a1d125af06e6aa8e63411efb98469d06caaf4ac8"
+  },
+  "ARL": {
+    "name": "Airlec Air Espace",
+    "url": "/airline-logos/operators/ARL.png",
+    "source": "https://github.com/sexym0nk3y/airline-logos/blob/20b37a3d9833cb8521a9f4ab236ae28d6fe3573d/logos/ARL.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/ARL",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "36a9fbf2c94486f9b8173c6d6c2c824a513205731ddfe0e2d9e83cb431bf0cab"
+  },
+  "AVR": {
+    "name": "Avianca Express",
+    "url": "/airline-logos/operators/AVR.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/AVR.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/AVR",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "fb5b9459befbd879b286f7a106f5521297da199972c5456b8dafb1715f84779d"
+  },
+  "AXY": {
+    "name": "Air X Charter",
+    "url": "/airline-logos/operators/AXY.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/AXY.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/AXY",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "cd26256d75da896ae29db5da9e7ec65f0be97d34bf1993221f33704ee587d596"
+  },
+  "AZO": {
+    "name": "Azimuth Airlines",
+    "url": "/airline-logos/operators/AZO.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/AZO.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/AZO",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "f7c1e11df0e31abb6d2a2d3e02f3b84344c5d216416db4cc83a96e0fc3c1a64c"
+  },
+  "BCS": {
+    "name": "European Air Transport Leipzig",
+    "url": "/airline-logos/operators/BCS.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/BCS.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/BCS",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "91a135506d9c11d9d33c06a2f49756f6c8807b69e0aa625eea7e741233575731"
+  },
+  "BLX": {
+    "name": "TUIfly Nordic",
+    "url": "/airline-logos/operators/BLX.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/BLX.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/BLX",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "adfdd1f383174914614765c460fd3609da7b34a61b3f8d252e5d86c17a943ce5"
+  },
+  "BNL": {
+    "name": "Berniq Airways",
+    "url": "/airline-logos/operators/BNL.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/BNL.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/BNL",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "0e25093e527dee28c061cdeee5b29229c4b6ed06f259ffa451fed4d8361c1390"
+  },
+  "BTZ": {
+    "name": "Bristow",
+    "url": "/airline-logos/operators/BTZ.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/BTZ.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/BTZ",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "aa794f5d613163af167b48696f71c564fd9ea9da90877f10d19e0f6be39d0afa"
+  },
+  "CAV": {
+    "name": "Calm Air",
+    "url": "/airline-logos/operators/CAV.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/CAV.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/CAV",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "f06d2ba0219fcacc88a02bd7935ec10e174229e74d5bc514194f1a827b9dfd87"
+  },
+  "CFE": {
+    "name": "BA CityFlyer",
+    "url": "/airline-logos/operators/CFE.png",
+    "source": "https://images.kiwi.com/airlines/64x64/CJ.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/CFE",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "1ccd08242dd099704fa535d096a04c636746f18bb1f56071ba0ee37422f2cd8f"
+  },
+  "CGZ": {
+    "name": "Colorful Guizhou Airlines",
+    "url": "/airline-logos/operators/CGZ.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/CGZ.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/CGZ",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "43e2629c9e32a305d0434b9adb4ce5bdd8cbe48f75970a65724489fb7f925fde"
+  },
+  "CHG": {
+    "name": "Challenge Airlines Belgium",
+    "url": "/airline-logos/operators/CHG.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/CHG.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/CHG",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "82163b27faaf54b75f4f4079a9baebed6043043c94f296ba442172ad8e5aec38"
+  },
+  "CJX": {
+    "name": "Jiangxi Air",
+    "url": "/airline-logos/operators/CJX.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/CJX.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/CJX",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "375036f49a0529d15d896ae344c76c9b29d58cdd2a3d9b92d15f698a9b108ae1"
   },
   "CKK": {
     "name": "China Cargo Airlines",
@@ -11,11 +211,107 @@
     "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/CKK.png",
     "sha256": "792608e46102fc0a99d03d723d055e9889af0a036009d48f0aeaab30bd8eec1a"
   },
+  "CMA": {
+    "name": "CMA CGM Air Cargo",
+    "url": "/airline-logos/operators/CMA.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/CMA.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/CMA",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "6d3395235352c4102cb5d2416a5452f3752e845521b96fc7ec3f40e36295df5b"
+  },
+  "CSG": {
+    "name": "China Southern Airlines Cargo",
+    "url": "/airline-logos/operators/CSG.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/CSG.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/CSG",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "ddec033cdd12f8aa71672029ccbaa9aba0b3be5d6532424924866c5e706c08ba"
+  },
+  "CSS": {
+    "name": "SF Airlines",
+    "url": "/airline-logos/operators/CSS.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/CSS.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/CSS",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "b2083758cfc90eae10b809aef5253dd1a8052e2e744316b1459ff0866245cbe4"
+  },
+  "CSW": {
+    "name": "Chair Airlines",
+    "url": "/airline-logos/operators/CSW.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/CSW.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/CSW",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "b91d91a0c9c63e3a9c28adad7cb4a6731d6f8b6830740fa7e2a74914268944d3"
+  },
+  "CTJ": {
+    "name": "Tianjin Air Cargo",
+    "url": "/airline-logos/operators/CTJ.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/CTJ.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/CTJ",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "c5e345c593e56a73f4ffbe57e89c26433db07b8b5bf5bac7912c28a7d4400f4d"
+  },
+  "CYZ": {
+    "name": "China Postal Airlines",
+    "url": "/airline-logos/operators/CYZ.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/CYZ.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/CYZ",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "4117258826c7c73fc2189f72a5744b0bc372e27ef42cadc15e95be2c9830e198"
+  },
+  "DAE": {
+    "name": "DHL Aero Expreso",
+    "url": "/airline-logos/operators/DAE.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/DAE.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/DAE",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "b3e475437335f00a3d3cc6ce4f7275c03a326c581a415c815d5aaf7173b7045b"
+  },
   "DHK": {
     "name": "DHL Air UK",
     "url": "/airline-logos/operators/DHK.png",
     "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/DHK.png",
     "sha256": "e38409a2ba3ac1e4631ed878a40a446068a91ae9c44467a37cdc69fdb57794b1"
+  },
+  "DHX": {
+    "name": "DHL Aviation MEA",
+    "url": "/airline-logos/operators/DHX.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/DHX.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/DHX",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "b3e475437335f00a3d3cc6ce4f7275c03a326c581a415c815d5aaf7173b7045b"
+  },
+  "DVR": {
+    "name": "Divi Divi Air",
+    "url": "/airline-logos/operators/DVR.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/DVR.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/DVR",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "6ae2c6e1aebb699ad7e421eb84d7074d8ef9ef688cb063a4fa858e1023bb51c1"
+  },
+  "EAG": {
+    "name": "Emerald Airlines UK",
+    "url": "/airline-logos/operators/EAG.png",
+    "source": "https://images.kiwi.com/airlines/64x64/EA.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/EAG",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "61761d0e98084e8be38ba9df6f6f9be89b94d6152f23fc67cf1937900b18ef8f"
+  },
+  "EAI": {
+    "name": "Emerald Airlines",
+    "url": "/airline-logos/operators/EAI.png",
+    "source": "https://images.kiwi.com/airlines/64x64/EA.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/EAI",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "61761d0e98084e8be38ba9df6f6f9be89b94d6152f23fc67cf1937900b18ef8f"
+  },
+  "EAL": {
+    "name": "Eastern Airlines",
+    "url": "/airline-logos/operators/EAL.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/EAL.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/EAL",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "6b5f97b843b3febc606c44244a1fc970b0629866a054a85dd53d4cc19b1adfcd"
   },
   "EDV": {
     "name": "Endeavor Air",
@@ -23,11 +319,51 @@
     "source": "https://images.kiwi.com/airlines/64x64/9E.png",
     "sha256": "93da5e8debe79a329c995764e10fbed1c204edd753f574156810a86feebbc02b"
   },
+  "EFW": {
+    "name": "BA Euroflyer",
+    "url": "/airline-logos/operators/EFW.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/EFW.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/EFW",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "67568bfccbe1e59aabfeaad1ced678c70a37c0136bc78f6ea0533c4c5ef155d4"
+  },
+  "EJA": {
+    "name": "NetJets Aviation",
+    "url": "/airline-logos/operators/EJA.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/EJA.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/EJA",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "33aba35c4e77ff2955f232c626003eb0516e0b3d1e43e64dbdb709dce30bc5f0"
+  },
+  "ELZ": {
+    "name": "Elite Air",
+    "url": "/airline-logos/operators/ELZ.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/ELZ.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/ELZ",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "3dd5f1709e2e5968078f28c9aee4f60deba36ed16cc29454e10affe58a2522e7"
+  },
+  "ENT": {
+    "name": "Enter Air",
+    "url": "/airline-logos/operators/ENT.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/ENT.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/ENT",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "df7397ff3366a2beda27cae257b0250d931059c04a3db2efad5efefc6223b7eb"
+  },
   "ENY": {
     "name": "Envoy Air",
     "url": "/airline-logos/operators/ENY.png",
     "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/ENY.png",
     "sha256": "8576a7284efa76a8b4ff06ac22ece3aebf6c4fd73afbf4564810f7c9651fa173"
+  },
+  "EOK": {
+    "name": "Aero K",
+    "url": "/airline-logos/operators/EOK.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/EOK.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/EOK",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "c27b8d105458828ed53536f62d06f6628c59d5d20d067fda29b1b211c3752ad2"
   },
   "FDX": {
     "name": "FedEx Express",
@@ -35,11 +371,187 @@
     "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/FDX.png",
     "sha256": "1ecb32b9c2ef1311aa326067e92d5e18e065b1b5459c576463d06d77bfdeac9b"
   },
+  "FHM": {
+    "name": "Freebird Airlines Europe",
+    "url": "/airline-logos/operators/FHM.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/FHM.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/FHM",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "1846a4b0dda14acd5cb19ae22e98a0927bb6b742289dba160ac83278f48b419a"
+  },
+  "FIE": {
+    "name": "FlyOne Armenia",
+    "url": "/airline-logos/operators/FIE.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/FIE.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/FIE",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "a84b7dc4ff7ccdfbd0146919dbcf0200ea3530e541f84114ba28a059641842d3"
+  },
+  "FNA": {
+    "name": "Norlandair",
+    "url": "/airline-logos/operators/FNA.png",
+    "source": "https://github.com/sexym0nk3y/airline-logos/blob/20b37a3d9833cb8521a9f4ab236ae28d6fe3573d/logos/FNA.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/FNA",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "45948d1f006cffeb973b90663990e3bb7a7aa8b7eb134fdb1fac95dc48906394"
+  },
+  "GJS": {
+    "name": "GoJet Airlines",
+    "url": "/airline-logos/operators/GJS.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/GJS.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/GJS",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "18d909bb5aff3ac2d5c5a35b09e5b83d5c33f5d0c6413033454cb8b56a9ec6e9"
+  },
+  "GPD": {
+    "name": "Tradewind Aviation",
+    "url": "/airline-logos/operators/GPD.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/GPD.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/GPD",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "41d88b1830159ac0da5ebdc43122f8e030ca5bbf99624a210562637eeadd28c0"
+  },
+  "GPX": {
+    "name": "GP Aviation",
+    "url": "/airline-logos/operators/GPX.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/GPX.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/GPX",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "2e8dbc9ab54c6fff47b9b0536def254aede728d31538c9e95575a29f3d294bec"
+  },
+  "HFA": {
+    "name": "Air Haifa",
+    "url": "/airline-logos/operators/HFA.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/HFA.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/HFA",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "ac200766bc7dac3d5f4682641128dec5c0bc8cb40ac04c5c3c1d603d0762dc40"
+  },
+  "HGO": {
+    "name": "One Air",
+    "url": "/airline-logos/operators/HGO.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/HGO.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/HGO",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "c2b375cc8cc2f509eeaca45fa0e47da9c43b7d794e7cef170ad90b5fa0e5c77e"
+  },
+  "HKS": {
+    "name": "CHC Helikopter Service",
+    "url": "/airline-logos/operators/HKS.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/HKS.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/HKS",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "38f189fd7599d3bf581d82a3949469d07c553d0fda702fd68dc6646c1357f019"
+  },
+  "HLF": {
+    "name": "Central Airlines",
+    "url": "/airline-logos/operators/HLF.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/HLF.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/HLF",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "d435528ed3e4c67ef7fa227b7a92f3f1e4cbca0c2823685e04637e3ff42ea891"
+  },
   "HOP": {
     "name": "Air France HOP",
     "url": "/airline-logos/operators/HOP.png",
     "source": "https://www.hop.fr/wp-content/uploads/2023/04/HOP_Q.png",
     "sha256": "e6a6dae9ed3184ecaab362a4e1e8f348e5feec0914202b579136704fdec0cdf1"
+  },
+  "HYA": {
+    "name": "Al Haya Aviation",
+    "url": "/airline-logos/operators/HYA.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/HYA.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/HYA",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "01d1ee36f83473ce1294de1315ec8e7d2b6b7a4bf0b520ba8dc40d0855f65110"
+  },
+  "HYS": {
+    "name": "HiSky Europe",
+    "url": "/airline-logos/operators/HYS.png",
+    "source": "https://images.kiwi.com/airlines/64x64/H4.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/HYS",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "f5a7b369c963a146838176db5f3ee24ce14e98e26ef06387924f417082911698"
+  },
+  "HYT": {
+    "name": "YTO Cargo Airlines",
+    "url": "/airline-logos/operators/HYT.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/HYT.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/HYT",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "874ba7279d59cd72f24f12989facff145dfd901759ef37291f627f505023ebc2"
+  },
+  "ICL": {
+    "name": "Challenge Airlines Israel",
+    "url": "/airline-logos/operators/ICL.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/ICL.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/ICL",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "82163b27faaf54b75f4f4079a9baebed6043043c94f296ba442172ad8e5aec38"
+  },
+  "ICV": {
+    "name": "Cargolux Italia",
+    "url": "/airline-logos/operators/ICV.png",
+    "source": "https://github.com/sexym0nk3y/airline-logos/blob/20b37a3d9833cb8521a9f4ab236ae28d6fe3573d/logos/ICV.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/ICV",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "6ecb6b4cff79d6dfc63ff07dd8f750f7f8d11e46e1ffd0d16333f235100551ee"
+  },
+  "IGT": {
+    "name": "Georgian Airlines",
+    "url": "/airline-logos/operators/IGT.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/IGT.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/IGT",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "be5e35f08cb8ec3cf4829fb3d3d29f7828b5da2fac22b0834428ff89b6c55e4f"
+  },
+  "IRB": {
+    "name": "Iran Airtour Airlines",
+    "url": "/airline-logos/operators/IRB.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/IRB.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/IRB",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "36d6553ba027f0ad0dbb7cd6a32fb682a3f1b54a305046f7a359919bc16c4897"
+  },
+  "IRO": {
+    "name": "CSA Air",
+    "url": "/airline-logos/operators/IRO.png",
+    "source": "https://csaair.com/wp-content/uploads/2022/12/CSA-Air-Logo-No-Tagline-340.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/IRO",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "848881da6997f80def77e66506eb8a557279681e69bbc17ef102f90b0dcf193c"
+  },
+  "JAF": {
+    "name": "TUI fly Belgium",
+    "url": "/airline-logos/operators/JAF.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/JAF.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/JAF",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "7575b896d1779d46e4aac8793112a07c112f2c5cfd14e074bebd31608c13319a"
+  },
+  "JAS": {
+    "name": "Jet Aviation Flight Services",
+    "url": "/airline-logos/operators/JAS.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/JAS.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/JAS",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "2c6babaafa93fd975c26c0f2fcd5c437a0550c2049fe0b954ce9ebe286bab86f"
+  },
+  "JDL": {
+    "name": "JD Airlines",
+    "url": "/airline-logos/operators/JDL.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/JDL.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/JDL",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "2c0414f26e49a090031e0f2a2ff78f73fb78d562997db282aaf00da668276269"
+  },
+  "JEC": {
+    "name": "JetSMART Colombia",
+    "url": "/airline-logos/operators/JEC.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/JEC.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/JEC",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "1a4e5a8ad7950c26fd40bcc4546952da8ba39b13035e3735ad26d55c2f592250"
   },
   "JIA": {
     "name": "PSA Airlines",
@@ -53,11 +565,123 @@
     "source": "https://images.kiwi.com/airlines/64x64/GK.png",
     "sha256": "91732c14eb308cbb7f9de7342e4aa98f8dfca0b84a3acad6868b73d426cf0a97"
   },
+  "JMA": {
+    "name": "Jambojet",
+    "url": "/airline-logos/operators/JMA.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/JMA.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/JMA",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "4685ce269e1e540e443f0d22eac02d1047df992ce5aaff510c15383b36627f70"
+  },
+  "JOS": {
+    "name": "DHL de Guatemala",
+    "url": "/airline-logos/operators/JOS.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/JOS.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/JOS",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "b3e475437335f00a3d3cc6ce4f7275c03a326c581a415c815d5aaf7173b7045b"
+  },
+  "JTL": {
+    "name": "Jet Linx Aviation",
+    "url": "/airline-logos/operators/JTL.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/JTL.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/JTL",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "0ba8eb5a033a7b0fd0a97a827db1fb958a5f75df1f9d19e70925f397df42f703"
+  },
+  "JYH": {
+    "name": "9 Air",
+    "url": "/airline-logos/operators/JYH.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/JYH.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/JYH",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "98c04819710e2727b2118e4a052aaf65e461876a7a8288afd1f583c863cebe50"
+  },
+  "JZA": {
+    "name": "Jazz Aviation",
+    "url": "/airline-logos/operators/JZA.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/JZA.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/JZA",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "d68602185591abdd80305393bb5fd8f62db3e51127ab73b6a026bc35ed7f382e"
+  },
+  "KII": {
+    "name": "Kalitta Charters II",
+    "url": "/airline-logos/operators/KII.png",
+    "source": "https://www.kalittacharters.com/wp-content/uploads/2024/08/redlogo.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/KII",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "7c5eec88db60fc8788e9c56cbe4611fde72f259eef68023fe7b2249f4298aa44"
+  },
   "KLC": {
     "name": "KLM Cityhopper",
     "url": "/airline-logos/operators/KLC.png",
     "source": "https://images.kiwi.com/airlines/64x64/WA.png",
     "sha256": "3e5ecae0b6cf4276fe7d2784fd1cd0c2cbef8d49c047a27b4faff575f75ab871"
+  },
+  "LAE": {
+    "name": "LATAM Cargo Colombia",
+    "url": "/airline-logos/operators/LAE.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/LAE.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/LAE",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "ffa4f1f0cfa39d2f9830d0806a73d053d05f927b423989d875611d38898df73b"
+  },
+  "LCO": {
+    "name": "LATAM Cargo Chile",
+    "url": "/airline-logos/operators/LCO.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/LCO.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/LCO",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "01cd70fe57f0dd91b012debe9fe06324a1525f9460d457284e4b1e128ba528a8"
+  },
+  "LLM": {
+    "name": "Yamal Airlines",
+    "url": "/airline-logos/operators/LLM.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/LLM.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/LLM",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "3d829c91800e6e6dbdd55cd67c229ac214d3f48ed11a98814df205584dd31f61"
+  },
+  "LRS": {
+    "name": "SANSA Airlines",
+    "url": "/airline-logos/operators/LRS.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/LRS.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/LRS",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "9965021c49ddbb0c0668f1e3f174e525d774cab334406fe478d798473e80535b"
+  },
+  "LTG": {
+    "name": "LATAM Cargo Brasil",
+    "url": "/airline-logos/operators/LTG.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/LTG.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/LTG",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "ffa4f1f0cfa39d2f9830d0806a73d053d05f927b423989d875611d38898df73b"
+  },
+  "LVL": {
+    "name": "LEVEL",
+    "url": "/airline-logos/operators/LVL.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/LVL.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/LVL",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "c7cf7fdfa4d019178db291fa354f17d2107019d3edad5318201feffc9c151093"
+  },
+  "LWA": {
+    "name": "Libyan Wings",
+    "url": "/airline-logos/operators/LWA.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/LWA.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/LWA",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "be1922d99195d862f5fc829a2331049f734a7ff688f82545f432e996b7e9c7b1"
+  },
+  "LWG": {
+    "name": "Luxwing",
+    "url": "/airline-logos/operators/LWG.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/LWG.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/LWG",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "26fff04b6cc4f06591902ab90321c3292c850672f7238d025814796d006d87f0"
   },
   "MAC": {
     "name": "Air Arabia Maroc",
@@ -65,11 +689,59 @@
     "source": "https://images.kiwi.com/airlines/64x64/3O.png",
     "sha256": "9c08380e549315f973876ef80b610d0cc969f742ddc9352d83a231ebd4cbbb75"
   },
+  "MAL": {
+    "name": "Morningstar Air Express",
+    "url": "/airline-logos/operators/MAL.png",
+    "source": "https://github.com/sexym0nk3y/airline-logos/blob/20b37a3d9833cb8521a9f4ab236ae28d6fe3573d/logos/MAL.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/MAL",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "3645ea9c21caec1fad621cfbb85c82ae163fb7c4cb22db2059400f8d6f50c71d"
+  },
+  "MBK": {
+    "name": "Chrono Jet",
+    "url": "/airline-logos/operators/MBK.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/MBK.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/MBK",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "f5c776ac7f7c47e768849cf7e0d016290bb09c8cbcdbeee55b918690d37bd20c"
+  },
+  "MLH": {
+    "name": "Avion Express Malta",
+    "url": "/airline-logos/operators/MLH.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/MLH.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/MLH",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "b57c26c99cda0f49651506fee95e623eac9e08e46db01fe4d95a9dbac63ed556"
+  },
+  "MXA": {
+    "name": "Mexicana",
+    "url": "/airline-logos/operators/MXA.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/MXA.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/MXA",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "f1b582be568472a3c91129bef37bcbe01bc3c68319c70342cd5cb97ec0c60bfe"
+  },
   "MXY": {
     "name": "Breeze Airways",
     "url": "/airline-logos/operators/MXY.png",
     "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/MXY.png",
     "sha256": "75664bc0aaeaf7b05b8a55e3a85b4a53a936e740e6b107afc39bc4d144eff404"
+  },
+  "NCA": {
+    "name": "Nippon Cargo Airlines",
+    "url": "/airline-logos/operators/NCA.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/NCA.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/NCA",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "27f8eca08055c4f3ac14c27e516c1d2eee9b062929c6015fbb06a0c8aebdb67c"
+  },
+  "NCR": {
+    "name": "National Airlines",
+    "url": "/airline-logos/operators/NCR.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/NCR.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/NCR",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "afb7900c634d04f047727bace765d6fbe737cd51a0a4b42a945744d9bb824096"
   },
   "NOZ": {
     "name": "Norwegian Air Shuttle",
@@ -77,17 +749,138 @@
     "source": "https://images.kiwi.com/airlines/64x64/DY.png",
     "sha256": "14c2b8aa95896a10f2c41a5255e34654f6a840011dc8ebbd8f488a8cab44dc61"
   },
+  "NRL": {
+    "name": "Nolinor Aviation",
+    "url": "/airline-logos/operators/NRL.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/NRL.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/NRL",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "cd3ad8f338e779bbccdcd63230f21aabe6d217c80f8a9d75c92e16669ebb8aa8"
+  },
   "NSZ": {
     "name": "Norwegian Air Sweden",
     "url": "/airline-logos/operators/NSZ.png",
     "source": "https://images.kiwi.com/airlines/64x64/D8.png",
     "sha256": "3b1f0f75a8a00e4f02edb5b050b9f913effbd8226c7378be5b9b163425d505a1"
   },
+  "NWK": {
+    "name": "Network Aviation",
+    "url": "/airline-logos/operators/NWK.png",
+    "source": "https://thumb.wikimedia.org/wikipedia/en/thumb/b/b6/Network_Aviation_Logo.svg/250px-Network_Aviation_Logo.svg.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/NWK",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "cacd9ffdde6e12cd1958aa3b03e32d7e92d793660f7c066028b887cc35a923a8"
+  },
+  "OVA": {
+    "name": "Air Europa Express",
+    "url": "/airline-logos/operators/OVA.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/OVA.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/OVA",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "5dd9f7889901fd06283ca27e42fcb810cacf4c07b4377c1ea8227ffd329993e5"
+  },
+  "PAG": {
+    "name": "Perimeter Aviation",
+    "url": "/airline-logos/operators/PAG.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/PAG.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/PAG",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "8f190541666166045eff09c6401cae9ca344f2dbdefce7275e625f8c17e2f92e"
+  },
+  "PAS": {
+    "name": "Pelita Air",
+    "url": "/airline-logos/operators/PAS.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/PAS.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/PAS",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "7ec316dd448304775fbab4855c9a9f816cdd6d0833ab363c2a40b2572396326f"
+  },
+  "PBD": {
+    "name": "Pobeda",
+    "url": "/airline-logos/operators/PBD.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/PBD.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/PBD",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "4bc368cd29911546e97e326f0fec6c35a633858bc35730c729eacdf4895c0553"
+  },
   "PDT": {
     "name": "Piedmont Airlines",
     "url": "/airline-logos/operators/PDT.png",
     "source": "https://images.kiwi.com/airlines/64x64/PT.png",
     "sha256": "3170de1b8cc668e8ea19a2a7cad5228032508de4a7bda69cd5e954f60ee98390"
+  },
+  "PRO": {
+    "name": "Propair",
+    "url": "/airline-logos/operators/PRO.png",
+    "source": "https://propair.ca/hubfs/propair-logo.webp",
+    "identity_source": "https://www.flightaware.com/live/fleet/PRO",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "a4dc1719b748f4ff73d7d480aef4ae7e211ffa037f42fcc3269c726f5e5ca7c0",
+    "asset_transform": "Decoded WebP to PNG"
+  },
+  "PSC": {
+    "name": "Pascan Aviation",
+    "url": "/airline-logos/operators/PSC.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/PSC.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/PSC",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "99e5f575809772cc9fb158d588f22f6745b449aa524a2e76138d33a37fca3110"
+  },
+  "PTA": {
+    "name": "Parata Air",
+    "url": "/airline-logos/operators/PTA.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/PTA.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/PTA",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "6111abb43fbcd831a0c6a6f253da7d384cceb0c327b751e2a58872b2c2885d14"
+  },
+  "QAJ": {
+    "name": "Quick Air Jet Charter",
+    "url": "/airline-logos/operators/QAJ.png",
+    "source": "https://github.com/sexym0nk3y/airline-logos/blob/20b37a3d9833cb8521a9f4ab236ae28d6fe3573d/logos/QAJ.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/QAJ",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "e4370feba7ec781e5d5029709841a506122e922d8307efa62c1396b36e9459d1"
+  },
+  "QLK": {
+    "name": "QantasLink",
+    "url": "/airline-logos/operators/QLK.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/QLK.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/QLK",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "4a13a9234b109b05605bca09021bd6dd49377279e027c13e2ccd716055d9cfb3"
+  },
+  "QNT": {
+    "name": "Qanot Sharq",
+    "url": "/airline-logos/operators/QNT.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/QNT.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/QNT",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "3a6568a6cc05c0d2007783bbbbfad41c46fee3f358f43a5b5539165f8185b674"
+  },
+  "QSM": {
+    "name": "Qeshm Air",
+    "url": "/airline-logos/operators/QSM.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/QSM.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/QSM",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "462eda11b14015fdfc6352c13351f27e1d8b52efd872ccb9a5373a6c243dec8e"
+  },
+  "RCR": {
+    "name": "ROM Cargo Airlines",
+    "url": "/airline-logos/operators/RCR.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/RCR.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/RCR",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "0ddf2bed0a9e78a60492f660bf491cf06c325fa39b7b525363b2eba31f78420a"
+  },
+  "ROJ": {
+    "name": "RoyalJet",
+    "url": "/airline-logos/operators/ROJ.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/ROJ.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/ROJ",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "86b9b9a6392bc54bfd82713ebe3e766a0500e71e4a64547afb35c95ede8b620c"
   },
   "ROU": {
     "name": "Air Canada Rouge",
@@ -107,11 +900,147 @@
     "source": "https://images.kiwi.com/airlines/64x64/RK.png",
     "sha256": "a40fe302ea83e43a47aaae1993f3ae1dc8b520ab530318d462df5748355e0a57"
   },
+  "SDG": {
+    "name": "Star Air",
+    "url": "/airline-logos/operators/SDG.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/SDG.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/SDG",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "6c39e33692087aded1e0da810ee811322a06ff1093edb8db0256fa98e734d5b1"
+  },
+  "SDR": {
+    "name": "Sundair",
+    "url": "/airline-logos/operators/SDR.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/SDR.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/SDR",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "607025130d5e69870a205996f25c02ec2708370346b389ccf1adaa690fa3f0f9"
+  },
+  "SHH": {
+    "name": "SKYhigh Dominicana",
+    "url": "/airline-logos/operators/SHH.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/SHH.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/SHH",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "2ab959f5584212d825550606e5b68fdec8b4bec045039add7d4aa30194eb3e16"
+  },
+  "SHT": {
+    "name": "British Airways Shuttle",
+    "url": "/airline-logos/operators/SHT.png",
+    "source": "https://images.kiwi.com/airlines/64x64/BA.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/SHT",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "e953110bd38530fca021126073f3a0e67765d80c4508ace03b0ecbd2018b452b"
+  },
+  "SKX": {
+    "name": "SKY Airline Peru",
+    "url": "/airline-logos/operators/SKX.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/SKX.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/SKX",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "c07cd8a4e19737324d643cdff2be18412cb47bf31e155d39218c1c51a340ab7b"
+  },
   "SLI": {
     "name": "Aeroméxico Connect",
     "url": "/airline-logos/operators/SLI.png",
     "source": "https://images.kiwi.com/airlines/64x64/5D.png",
     "sha256": "5e0a0c688cdabe3bf22e703fb470c0a2651fabb15f8d44299d2ca25e3b4f4953"
+  },
+  "SPQ": {
+    "name": "Sun PhuQuoc Airways",
+    "url": "/airline-logos/operators/SPQ.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/SPQ.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/SPQ",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "00c0a0c73edcc47c25e937cc3286e961dceaa1b965ab4391fd01050a48a7be07"
+  },
+  "SRN": {
+    "name": "SprintAir",
+    "url": "/airline-logos/operators/SRN.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/SRN.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/SRN",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "50c3c9fe3de759e9c793bb2dbce38ec1e0b2932d2e748f9969827342deac01e2"
+  },
+  "SVI": {
+    "name": "Sky Vision Airlines",
+    "url": "/airline-logos/operators/SVI.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/SVI.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/SVI",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "cc937c20085c5852afc1a2272950a431e62a45f67568be6357b47d7a136c4fe2"
+  },
+  "SWU": {
+    "name": "SkyAlps",
+    "url": "/airline-logos/operators/SWU.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/SWU.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/SWU",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "fd9fc12444fb9d334e9d783e9bb79edc71834b3e086cef63677df15c71be4929"
+  },
+  "TAG": {
+    "name": "TAG Aviation",
+    "url": "/airline-logos/operators/TAG.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/TAG.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/TAG",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "938914824823dac198c0ffd44bb0256ff50ccc160c1857ecf8e87862b7e33f7c"
+  },
+  "TAN": {
+    "name": "ZanAir",
+    "url": "/airline-logos/operators/TAN.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/TAN.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/TAN",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "2c0f931bde30bcae1d66a4b872a2c9004802700ee3cd00a40727d52ed80133f2"
+  },
+  "TAX": {
+    "name": "Thai AirAsia X",
+    "url": "/airline-logos/operators/TAX.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/TAX.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/TAX",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "a1d9fab209d3f799ee08bdc9d05cbc0f75b21b3dd3e127c342c71e8e1daf63c7"
+  },
+  "TAY": {
+    "name": "ASL Airlines Belgium",
+    "url": "/airline-logos/operators/TAY.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/TAY.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/TAY",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "e3efc42dc70e5a9957c1054d4b1712444b6bb8bd2ae028f4569a0be7b56ae9e7"
+  },
+  "TFL": {
+    "name": "TUI fly Netherlands",
+    "url": "/airline-logos/operators/TFL.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/TFL.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/TFL",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "7575b896d1779d46e4aac8793112a07c112f2c5cfd14e074bebd31608c13319a"
+  },
+  "TMN": {
+    "name": "Tasman Cargo Airlines",
+    "url": "/airline-logos/operators/TMN.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/TMN.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/TMN",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "8831736683dc451b4ac11389ed0979b2bc5d1291af8f1771feaa49bb98ab2bd2"
+  },
+  "TNU": {
+    "name": "TransNusa",
+    "url": "/airline-logos/operators/TNU.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/TNU.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/TNU",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "fcb12e2748dc7fa3188d9baa56a96f605daf65ed5c965ad03e55ce40bed6a4e5"
+  },
+  "TTW": {
+    "name": "Tigerair Taiwan",
+    "url": "/airline-logos/operators/TTW.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/TTW.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/TTW",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "7a3deb36bad354faea2cdecdbc6d9949b52400c85b6e44468a141b02c36729ef"
   },
   "TVJ": {
     "name": "Thai Vietjet Air",
@@ -119,11 +1048,75 @@
     "source": "https://images.kiwi.com/airlines/64x64/VZ.png",
     "sha256": "a55cb4b90e6f2890eae7d230ccfdc688e8995f5807a6ac1726aeb89b73fdd87a"
   },
+  "TZP": {
+    "name": "ZIPAIR Tokyo",
+    "url": "/airline-logos/operators/TZP.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/TZP.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/TZP",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "fc11a2da3e3acaf89aa0f8374c123dccf01120bd8ebdf0d552a0e0bed2fa9e27"
+  },
+  "UCA": {
+    "name": "CommuteAir",
+    "url": "/airline-logos/operators/UCA.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/UCA.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/UCA",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "86935c5cc1a3defd81ea3816693013ea480ef3ff016d4189e8c786c825ac778e"
+  },
+  "UCG": {
+    "name": "Uniworld Air Cargo",
+    "url": "/airline-logos/operators/UCG.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/UCG.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/UCG",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "b32ef48f77ac30cf625bb1d6df4cedc4483cc4b4354a5010b833b771d4bcb0fe"
+  },
   "UPS": {
     "name": "UPS Airlines",
     "url": "/airline-logos/operators/UPS.png",
     "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/UPS.png",
     "sha256": "30aece371c07a9b7c97c41b20894ad08336926589dd8fc35484b27d2cf3fd71e"
+  },
+  "VAG": {
+    "name": "Vietravel Airlines",
+    "url": "/airline-logos/operators/VAG.png",
+    "source": "https://images.kiwi.com/airlines/64x64/VU.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/VAG",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "9ec95bfcdb7c87d519cad9bf2597e52a8ffa2e86889403089724461d9d8630f7"
+  },
+  "VJH": {
+    "name": "VistaJet",
+    "url": "/airline-logos/operators/VJH.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/VJH.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/VJH",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "d12e23cafc7e2a818e97e4998cee962e75c0e22b72f73349aa1e64b1ca44e0c5"
+  },
+  "VKG": {
+    "name": "Sunclass Airlines",
+    "url": "/airline-logos/operators/VKG.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/VKG.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/VKG",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "d93e652ed7dae81860452a736508e569c82d52026666516bf4a5f09d2ab3fecd"
+  },
+  "VOZ": {
+    "name": "Virgin Australia Airlines",
+    "url": "/airline-logos/operators/VOZ.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/VOZ.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/VOZ",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "d28e3cc026e3ffce2270d3ffffc6eb7444ad2bd2c0d060d6b7cf113bdea236be"
+  },
+  "VRE": {
+    "name": "Air Côte d’Ivoire",
+    "url": "/airline-logos/operators/VRE.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/VRE.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/VRE",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "1b4cb058efd018176e949be522c5cf1700e01d50a6945f7a5be91396dcd5ca8c"
   },
   "VTE": {
     "name": "Contour Airlines",
@@ -136,6 +1129,14 @@
     "url": "/airline-logos/operators/VXP.png",
     "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/VXP.png",
     "sha256": "b844dc1b1eeb6938ce69cffeccac6761750bcfd4e8b84c963872c9bf0fecccdc"
+  },
+  "WAL": {
+    "name": "World Atlantic Airlines",
+    "url": "/airline-logos/operators/WAL.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/WAL.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/WAL",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "26a4d4d478d6dbc5af05dbc527aef830e8076763fd4af5501db58ef3146a06d6"
   },
   "WEN": {
     "name": "WestJet Encore",
@@ -154,5 +1155,13 @@
     "url": "/airline-logos/operators/WUK.png",
     "source": "https://images.kiwi.com/airlines/64x64/W9.png",
     "sha256": "72eb58232e8bd842a7d875477d9234da5d7c3af70387abf7da4c85171a5df72a"
+  },
+  "WUP": {
+    "name": "Wheels Up Private Jets",
+    "url": "/airline-logos/operators/WUP.png",
+    "source": "https://www.flightaware.com/images/airline_logos/90p/WUP.png",
+    "identity_source": "https://www.flightaware.com/live/fleet/WUP",
+    "asset_checked_at": "2026-12-14",
+    "sha256": "210cdb8f53cb6b2edb542d4bc4d2d073d990986420ccd7ad42a995eee0bc3a9d"
   }
 }
