@@ -108,7 +108,7 @@ export function TripPlanner({ onClose }: { onClose: () => void }) {
           {TYPES.map(([code, model]) => <option key={code} value={code}>{model}</option>)}
         </select>
       </div>
-      <AircraftCabin flight={{ callsign: "", airline_code: airline === "other" ? "" : airline, airline_name: name, aircraft_type: type }} />
+      <AircraftCabin showUnavailable={Boolean(name && type)} flight={{ callsign: "", airline_code: airline === "other" ? "" : airline, airline_name: name, aircraft_type: type }} />
       <section className="cabin-section" aria-label={t("trip.sunTitle")}>
         <h3>{t("trip.sunTitle")}</h3>
         {sun ? <SunSummary sun={sun} /> : <p className="conditions-note">{t("trip.sunNeeds")}</p>}

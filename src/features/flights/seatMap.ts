@@ -10,25 +10,28 @@ const AIRLINE_PAGES: Readonly<Record<string, string>> = {
   JBU: "b6", ASA: "as",
 };
 
-/** Airline and type flown in a single layout according to aeroLOPA, so the aircraft page is certain. */
-const AIRCRAFT_PAGES: Readonly<Record<string, string>> = {
-  "DAL:B738": "dl-73h", "DAL:A321": "dl-321", "UAL:B38M": "ua-37e", "DLH:A20N": "lh-32n", "WZZ:A321": "w6-321",
+/** Verified aircraft pages. Multiple entries are distinct configurations of the same type. */
+const AIRCRAFT_PAGES: Readonly<Record<string, readonly (readonly [string, number])[]>> = {
+  "AFR:A359": [["af-359-1", 324], ["af-359-2", 292], ["af-359-3", 290]],
+  "AFR:A320": [["af-a320-euro", 174], ["af-a320-metro", 178]],
+  "DAL:B738": [["dl-73h", 160]], "DAL:A321": [["dl-321", 191]],
+  "UAL:B38M": [["ua-37e", 166]], "DLH:A20N": [["lh-32n", 180]], "WZZ:A321": [["w6-321", 230]],
+  "EZY:A20N": [["u2-32n", 186]], "EJU:A20N": [["u2-32n", 186]], "EZS:A20N": [["u2-32n", 186]],
 };
 
-export type SeatMapLink = { url: string; kind: "aircraft" | "airline" | "search" };
+export type SeatMapLink = { url: string; kind: "aircraft"; seats: number };
 
 export function airlinePage(operator: string): string | undefined {
   return AIRLINE_PAGES[operator];
 }
 
-export function seatMapLink(flight: Pick<Flight, "callsign" | "airline_code" | "airline_name" | "aircraft_type" | "military">): SeatMapLink | null {
+type SeatMapFlight = Pick<Flight, "callsign" | "airline_code" | "airline_name" | "aircraft_type" | "military">;
+
+export function seatMapLinks(flight: SeatMapFlight): SeatMapLink[] {
   const operator = operatorCode(flight);
   const type = flight.aircraft_type?.trim().toUpperCase();
-  if (flight.military || !type) return null;
-  const aircraft = AIRCRAFT_PAGES[`${operator}:${type}`];
-  if (aircraft) return { url: `https://www.aerolopa.com/${aircraft}`, kind: "aircraft" };
-  const airline = airlinePage(operator);
-  if (airline) return { url: `https://www.aerolopa.com/${airline}`, kind: "airline" };
-  if (!flight.airline_name) return null;
-  return { url: `https://www.google.com/search?q=${encodeURIComponent(`aerolopa ${flight.airline_name} ${type} seat map`)}`, kind: "search" };
+  if (flight.military || !type) return [];
+  return (AIRCRAFT_PAGES[`${operator}:${type}`] ?? []).map(([path, seats]) => ({
+    url: `https://www.aerolopa.com/${path}`, kind: "aircraft", seats,
+  }));
 }

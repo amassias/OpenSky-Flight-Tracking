@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { LiveAircraft, MapTheme } from "../../shared/types";
 import type { AircraftFrameOptions } from "./aircraftLayer";
-import { AircraftFrames, updateIntervalMs } from "./aircraftLayer";
+import { AircraftFrames, sameAircraftFrame, updateIntervalMs } from "./aircraftLayer";
 import { resetMapColors } from "./mapColors";
 
 const THEME_CSS = `
@@ -115,5 +115,20 @@ describe("updateIntervalMs", () => {
 
   it("never waits more than 2 s, so a new fix still shows promptly on a world view", () => {
     expect(updateIntervalMs(2, 0)).toBe(2000);
+  });
+});
+
+describe("sameAircraftFrame", () => {
+  it("reuses parked aircraft symbols when only non-rendered telemetry changes", () => {
+    const before = draw([plane({ on_ground: true })]);
+    const after = draw([plane({ on_ground: true, callsign: "UPDATED" })], NOW + 10);
+    expect(sameAircraftFrame(before, after)).toBe(true);
+  });
+
+  it("uploads movement, fading and changes in the visible set", () => {
+    const before = draw([plane({ on_ground: true })]);
+    expect(sameAircraftFrame(before, draw([plane({ on_ground: true, latitude: 0 })]))).toBe(false);
+    expect(sameAircraftFrame(before, draw([plane({ on_ground: true })], NOW + 61))).toBe(false);
+    expect(sameAircraftFrame(before, [])).toBe(false);
   });
 });

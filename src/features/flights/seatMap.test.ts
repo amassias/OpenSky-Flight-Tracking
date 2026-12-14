@@ -1,35 +1,33 @@
 import { describe, expect, it } from "vitest";
-import { seatMapLink } from "./seatMap";
+import { seatMapLinks } from "./seatMap";
 
 const flight = (callsign: string, aircraft_type: string | null, airline_name?: string) => ({ callsign, aircraft_type, airline_name });
 
-describe("seat map link", () => {
-  it("opens the aircraft's own page when the airline flies one version of the type", () => {
-    expect(seatMapLink(flight("DAL1", "B738", "Delta Air Lines"))).toEqual({ url: "https://www.aerolopa.com/dl-73h", kind: "aircraft" });
+describe("seat map links", () => {
+  it("opens the checked map for the airline and aircraft type", () => {
+    expect(seatMapLinks(flight("DAL1", "B738", "Delta Air Lines"))).toEqual([
+      { url: "https://www.aerolopa.com/dl-73h", kind: "aircraft", seats: 160 },
+    ]);
   });
 
-  it("opens the airline page when several versions could be flying", () => {
-    expect(seatMapLink(flight("AFR123", "A359", "Air France"))).toEqual({ url: "https://www.aerolopa.com/af", kind: "airline" });
+  it("offers only direct maps of the matching type when several layouts exist", () => {
+    expect(seatMapLinks(flight("AFR123", "A359", "Air France")).map(({ url, seats }) => [url, seats])).toEqual([
+      ["https://www.aerolopa.com/af-359-1", 324],
+      ["https://www.aerolopa.com/af-359-2", 292],
+      ["https://www.aerolopa.com/af-359-3", 290],
+    ]);
   });
 
-  it("sends subsidiaries to the parent airline", () => {
-    expect(seatMapLink(flight("EJU45", "A320", "easyJet"))?.url).toBe("https://www.aerolopa.com/u2");
+  it("keeps the easyJet subsidiaries on a checked type-specific page", () => {
+    expect(seatMapLinks(flight("EJU45", "A20N", "easyJet"))[0]?.url).toBe("https://www.aerolopa.com/u2-32n");
   });
 
-  it("searches the web for an airline without a checked page", () => {
-    const link = seatMapLink(flight("XYZ12", "B738", "Example Air"));
-    expect(link?.kind).toBe("search");
-    expect(link?.url).toBe("https://www.google.com/search?q=aerolopa%20Example%20Air%20B738%20seat%20map");
-  });
-
-  it("searches by name when there is no operator code, as for an airline typed by hand", () => {
-    expect(seatMapLink(flight("", "A320", "Example Air"))?.kind).toBe("search");
-  });
-
-  it("offers nothing without an airline, a type, or for military aircraft", () => {
-    expect(seatMapLink(flight("F-HTYA", "A359"))).toBeNull();
-    expect(seatMapLink(flight("AFR123", null, "Air France"))).toBeNull();
-    expect(seatMapLink(flight("XYZ12", "B738"))).toBeNull();
-    expect(seatMapLink({ ...flight("DAL1", "B738"), military: true })).toBeNull();
+  it("offers no generic search or airline page when there is no verified match", () => {
+    expect(seatMapLinks(flight("XYZ12", "B738", "Example Air"))).toEqual([]);
+    expect(seatMapLinks(flight("SWA12", "EC35", "South Airlines"))).toEqual([]);
+    expect(seatMapLinks(flight("AFR123", "B738", "Air France"))).toEqual([]);
+    expect(seatMapLinks(flight("", "A320", "Example Air"))).toEqual([]);
+    expect(seatMapLinks(flight("AFR123", null, "Air France"))).toEqual([]);
+    expect(seatMapLinks({ ...flight("DAL1", "B738"), military: true })).toEqual([]);
   });
 });

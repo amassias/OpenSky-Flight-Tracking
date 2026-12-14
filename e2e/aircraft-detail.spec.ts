@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 const NOW = Math.floor(Date.now() / 1000);
 const flights = [
   { icao24: 'abc123', callsign: 'AFR123', airline_name: 'Air France', aircraft_type: 'A359', registration: 'F-HTYA', latitude: 48.5, longitude: 2.2, velocity: 210, true_track: 90, on_ground: false, time_position: NOW, baro_altitude: 10000 },
-  { icao24: 'abc124', callsign: 'EZY456', aircraft_type: 'A320', latitude: 48.51, longitude: 2.21, velocity: 180, true_track: 45, on_ground: false, time_position: NOW, baro_altitude: 8500 },
+  { icao24: 'abc124', callsign: 'EZY456', aircraft_type: 'A20N', latitude: 48.51, longitude: 2.21, velocity: 180, true_track: 45, on_ground: false, time_position: NOW, baro_altitude: 8500 },
   { icao24: 'abc125', callsign: 'HELI1', aircraft_type: 'H125', latitude: 48.49, longitude: 2.18, velocity: 50, true_track: 30, on_ground: false, time_position: NOW },
   { icao24: 'abc126', callsign: 'HELI2', aircraft_type: 'H125', latitude: 48.48, longitude: 2.22, velocity: 0, true_track: 30, on_ground: true, time_position: NOW },
 ];
@@ -54,14 +54,16 @@ test('opens immediately, estimates the route, links the seat map and survives fa
   await expect(page.getByText('Progress unavailable')).toHaveCount(0);
   await expect(page.locator('.flight-map')).toHaveAttribute('data-map-overlays', /future-path/);
   await expect(page.locator('.flight-map')).not.toHaveAttribute('data-map-overlays', /heading-projection/);
-  const seatMap = page.getByRole('link', { name: 'See the seat map' });
-  await expect(seatMap).toHaveAttribute('href', 'https://www.aerolopa.com/af');
+  const seatMap = page.getByRole('link', { name: '324-seat configuration' });
+  await expect(seatMap).toHaveAttribute('href', 'https://www.aerolopa.com/af-359-1');
+  await expect(page.getByText('Published A359 configurations. The layout for this flight is unconfirmed.')).toBeVisible();
+  await expect(page.getByRole('link', { name: '292-seat configuration' })).toHaveAttribute('href', 'https://www.aerolopa.com/af-359-2');
   if (info.project.name === 'webkit-mobile') await page.getByRole('button', {name: 'Expand details'}).click();
   await seatMap.scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath('seat-map-link.png') });
   await page.locator('[data-icao24="abc124"]').first().dispatchEvent('mousedown');
   await expect(page.locator('.details-heading h2')).toHaveText('EZY456');
-  await expect(page.getByRole('link', { name: 'See the seat map' })).toHaveAttribute('href', 'https://www.aerolopa.com/u2');
+  await expect(page.getByRole('link', { name: 'See the seat map' })).toHaveAttribute('href', 'https://www.aerolopa.com/u2-32n');
   await page.waitForTimeout(1400);
   await expect(page.locator('.details-heading h2')).toHaveText('EZY456');
   expect(errors).toEqual([]);

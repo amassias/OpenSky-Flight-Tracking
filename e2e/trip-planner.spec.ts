@@ -35,7 +35,7 @@ for (const theme of ["dark", "light"] as const) {
     await dialog.getByLabel("Departure date and time").fill("2026-12-20T09:30");
     await dialog.getByLabel("Airline", { exact: true }).selectOption("AFR");
     await dialog.getByLabel("Aircraft").selectOption("A320");
-    await expect(dialog.getByRole("link", { name: /See the seat map/ })).toHaveAttribute("href", "https://www.aerolopa.com/af");
+    await expect(dialog.getByRole("link", { name: "174-seat configuration" })).toHaveAttribute("href", "https://www.aerolopa.com/af-a320-euro");
     await expect(dialog.getByText(/Sun on the right for about \d+% of the flight\./)).toBeVisible();
     await expect(page).toHaveURL(/trip=1&from=LFPG&to=LIRF&when=2026-12-20T09:30&airline=AFR&type=A320/);
     const overflow = await dialog.evaluate(node => node.scrollWidth - node.clientWidth);

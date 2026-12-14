@@ -32,8 +32,8 @@ for (const theme of ['light', 'dark'] as const) {
       await page.setViewportSize({ width, height: 1000 });
       await page.emulateMedia({ colorScheme: theme });
       await fixture(page);
-      const seatMap = page.getByRole('link', { name: 'See the seat map' });
-      await expect(seatMap).toHaveAttribute('href', 'https://www.aerolopa.com/af');
+      const seatMap = page.getByRole('link', { name: '324-seat configuration' });
+      await expect(seatMap).toHaveAttribute('href', 'https://www.aerolopa.com/af-359-1');
       if (width <= 900) await page.getByRole('button', { name: 'Expand details' }).click();
       await seatMap.scrollIntoViewIfNeeded();
       await page.screenshot({ path: info.outputPath('seat-map-link.png') });

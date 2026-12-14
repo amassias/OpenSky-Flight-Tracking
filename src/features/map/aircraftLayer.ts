@@ -49,6 +49,17 @@ export interface DrawnAircraft {
   glyph: string;
 }
 
+/** Whether the source already holds the same geometry and paint properties. */
+export function sameAircraftFrame(previous: readonly DrawnAircraft[], next: readonly DrawnAircraft[]): boolean {
+  if (previous.length !== next.length) return false;
+  return next.every((item, index) => {
+    const before = previous[index];
+    return before.id === item.id && before.lat === item.lat && before.lng === item.lng
+      && before.rotation === item.rotation && before.color === item.color && before.hollow === item.hollow
+      && before.opacity === item.opacity && before.size === item.size && before.shape === item.shape;
+  });
+}
+
 interface Pull { from: [number, number]; startedAt: number }
 
 const fixKey = (a: LiveAircraft) => `${a.latitude}:${a.longitude}:${a.time_position}`;

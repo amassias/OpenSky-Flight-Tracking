@@ -4,7 +4,7 @@ import type { Flight, LiveAircraft, MapTheme } from "../../../shared/types";
 import { liveAircraftToFlight } from "../../../shared/utils";
 import { subscribeToFrame } from "../aircraftMotion";
 import { glyphImageUrl } from "../aircraftGlyph";
-import { AircraftFrames, updateIntervalMs, type DrawnAircraft } from "../aircraftLayer";
+import { AircraftFrames, sameAircraftFrame, updateIntervalMs, type DrawnAircraft } from "../aircraftLayer";
 import { fromGlZoom } from "../mapCamera";
 import { LAYERS, addLayerInOrder, emptyCollection } from "../mapLayers";
 import { useMapHandle } from "../mapHandle";
@@ -87,18 +87,24 @@ export function AircraftGlLayer({ aircraft, theme, previewId, excludeId, exclude
     let lastUpdate = 0;
     const update = (now = Date.now() / 1000) => {
       const { theme: currentTheme, previewId: preview, excludeId: excluded, excludeIds: excludedMore } = live.current;
-      drawn = frames.current.frame(now, { theme: currentTheme, previewId: preview, excludeId: excluded, excludeIds: excludedMore });
-      const features: GeoJSON.Feature[] = [];
-      const shown: DrawnAircraft[] = [];
-      for (const item of drawn) {
+      const frame = frames.current.frame(now, { theme: currentTheme, previewId: preview, excludeId: excluded, excludeIds: excludedMore });
+      const shown = frame.filter((item) => {
         const key = iconKey(item);
-        if (!ready.has(key)) { loadIcon(item, key); continue; }
-        shown.push(item);
-        features.push({ type: "Feature", properties: { icon: key, rot: item.rotation, scale: item.size / IMAGE_PIXELS, opacity: item.opacity },
-          geometry: { type: "Point", coordinates: [item.lng, item.lat] } });
-      }
+        if (ready.has(key)) return true;
+        loadIcon(item, key);
+        return false;
+      });
+      const unchanged = sameAircraftFrame(drawn, shown);
+      // Keep click/hover data fresh even when the visible markers did not move.
       drawn = shown;
       lastUpdate = now * 1000;
+      if (unchanged) return;
+
+      const features: GeoJSON.Feature[] = shown.map((item) => ({
+        type: "Feature",
+        properties: { icon: iconKey(item), rot: item.rotation, scale: item.size / IMAGE_PIXELS, opacity: item.opacity },
+        geometry: { type: "Point", coordinates: [item.lng, item.lat] },
+      }));
       source.setData({ type: "FeatureCollection", features });
       container.dataset.aircraftDrawn = String(features.length);
     };

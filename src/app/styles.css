@@ -1060,6 +1060,7 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
 .cabin-section { padding: 18px 0; border-top: 1px solid var(--line); }
 .cabin-section h3 { font-size: 15px; margin: 0 0 10px; }
 .cabin-section .conditions-note { margin: 8px 0 0; }
+.cabin-map-options { display: grid; gap: 6px; list-style: none; padding: 0; margin: 8px 0 0; }
 .cabin-map-link { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); color: var(--accent); font-size: var(--type-body); text-decoration: none; }
 .cabin-map-link:hover { background: var(--fill); }
 .cabin-map-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }

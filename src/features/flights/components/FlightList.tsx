@@ -166,6 +166,9 @@ export function FlightList({
     const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const flightNumbers = terms.map(callsignsForFlightNumber);
     const filtered = flights.filter((flight) => {
+      const actualStatus = flight.status || (flight.on_ground === true ? "on_ground" : flight.on_ground === false ? "airborne" : "unknown");
+      if (status !== "all" && actualStatus !== status) return false;
+      if (terms.length === 0) return true;
       const searchable = [
         flight.callsign,
         flight.icao24,
@@ -179,19 +182,24 @@ export function FlightList({
         flight.aircraft_description,
       ].filter(Boolean).join(" ").toLowerCase();
       const callsign = (flight.callsign || "").toLowerCase();
-      const matchesText = terms.every((term, index) => searchable.includes(term) || flightNumbers[index].some((form) => callsign.startsWith(form)));
-      const actualStatus = flight.status || (flight.on_ground === true ? "on_ground" : flight.on_ground === false ? "airborne" : "unknown");
-      return matchesText && (status === "all" || actualStatus === status);
+      return terms.every((term, index) => searchable.includes(term) || flightNumbers[index].some((form) => callsign.startsWith(form)));
     });
 
     const distance = (flight: Flight) => referencePoint && flight.latitude != null && flight.longitude != null
       ? distanceKm(referencePoint, [flight.latitude, flight.longitude])
       : Number.POSITIVE_INFINITY;
-    return [...filtered].sort((a, b) => {
+    const ranked = filtered.map(flight => ({
+      flight,
+      emergency: Number(Boolean(emergencyInfo(flight))),
+      distance: sort === "distance_asc" ? distance(flight) : 0,
+    }));
+    return ranked.sort((first, second) => {
       // An aircraft declaring an emergency always leads the board.
-      const urgency = Number(Boolean(emergencyInfo(b))) - Number(Boolean(emergencyInfo(a)));
+      const urgency = second.emergency - first.emergency;
       if (urgency) return urgency;
-      if (sort === "distance_asc") return distance(a) - distance(b);
+      if (sort === "distance_asc") return first.distance - second.distance;
+      const a = first.flight;
+      const b = second.flight;
       if (sort === "altitude_desc" || sort === "speed_desc") {
         const metric = (flight: Flight) => sort === "altitude_desc"
           ? flight.baro_altitude ?? flight.geo_altitude
@@ -207,7 +215,7 @@ export function FlightList({
       const aTime = a.primary_time ?? a.first_seen ?? a.last_seen ?? 0;
       const bTime = b.primary_time ?? b.first_seen ?? b.last_seen ?? 0;
       return sort === "time_asc" ? aTime - bTime : bTime - aTime;
-    });
+    }).map(entry => entry.flight);
   }, [flights, query, referencePoint, sort, status]);
 
   const filtersActive = query.trim() !== "" || status !== "all";

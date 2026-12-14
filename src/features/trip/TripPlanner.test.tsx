@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../shared/api";
 import type { Airport } from "../../shared/types";
-import { airlinePage, seatMapLink } from "../flights/seatMap";
+import { airlinePage } from "../flights/seatMap";
 import { TRIP_AIRLINES } from "./airlines";
 import { TripPlanner } from "./TripPlanner";
 
@@ -27,7 +27,7 @@ describe("trip planner", () => {
     window.history.replaceState(null, "", "/?trip=1&from=LFPG&to=LOWW&when=2026-12-13T11:30&airline=AFR&type=A320");
     open();
     expect(await screen.findByText("Sun on the right for about 100% of the flight.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /See the seat map/ })).toHaveAttribute("href", "https://www.aerolopa.com/af");
+    expect(screen.getByRole("link", { name: "174-seat configuration" })).toHaveAttribute("href", "https://www.aerolopa.com/af-a320-euro");
   });
 
   it("writes the choices into a link that can be shared", async () => {
@@ -42,18 +42,18 @@ describe("trip planner", () => {
     expect(screen.getByRole("link", { name: /See the seat map/ })).toHaveAttribute("href", "https://www.aerolopa.com/dl-73h");
   });
 
-  it("searches the web for another airline", () => {
+  it("shows no verified map for another airline", () => {
     open();
     fireEvent.change(screen.getByLabelText("Airline"), { target: { value: "other" } });
     fireEvent.change(screen.getByLabelText("Airline name"), { target: { value: "Example Air" } });
     fireEvent.change(screen.getByLabelText("Aircraft"), { target: { value: "A320" } });
-    expect(screen.getByRole("link", { name: /See the seat map/ }).getAttribute("href")).toContain("Example%20Air");
+    expect(screen.getByText("No verified seat map for this airline and aircraft.")).toBeVisible();
+    expect(screen.queryByRole("link", { name: /See the seat map/ })).not.toBeInTheDocument();
   });
 
   it("only lists airlines whose seat map page is known", () => {
     for (const [code, name] of TRIP_AIRLINES) {
       expect(airlinePage(code), name).toBeTruthy();
-      expect(seatMapLink({ callsign: "", airline_code: code, airline_name: name, aircraft_type: "A320" })?.kind).not.toBe("search");
     }
   });
 });
