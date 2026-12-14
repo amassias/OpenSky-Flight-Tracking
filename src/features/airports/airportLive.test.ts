@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boardRowToFlight, localTime, mergeSchedule, minutesUntil, scheduleEntryToFlight, sunTimes, utcOffsetLabel, visibilityText } from "./airportLive";
+import { boardRowToFlight, localTime, mergeSchedule, minutesUntil, scheduleEntryToFlight, sunTimes, utcOffsetLabel, visibilityText, runwayLength } from "./airportLive";
 import type { Airport, BoardFlight, LiveAircraft } from "../../shared/types";
 
 const cdg: Airport = { icao: "LFPG", iata: "CDG", name: "Paris Charles de Gaulle", display_name: "CDG", country: "FR", region: "", latitude: 49.0097, longitude: 2.5478, timezone: "Europe/Paris" };
@@ -29,6 +29,8 @@ describe("airport live helpers", () => {
   it("reads AWC visibility as metres", () => {
     expect(visibilityText({ meters: 10_000, at_least: true }, "metric")).toBe("≥ 10 km");
     expect(visibilityText({ meters: 3_219, at_least: false }, "aviation")).toBe("3,219 m");
+    expect(visibilityText({ meters: 3_219, at_least: false }, "metric", "fr")).toBe("3,2 km");
+    expect(runwayLength(10_000, "aviation", "fr")).toBe(`${(10_000).toLocaleString("fr")} ft`);
   });
 
   it("puts the board airport at the right end of the selected flight's route", () => {

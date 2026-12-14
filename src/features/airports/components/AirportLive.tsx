@@ -74,7 +74,7 @@ export function AirportConditions({ airport, liveAircraft = NO_AIRCRAFT }: { air
                     {(weather.wind_kt ?? 0) === 0 ? t("airportBoard.calm") : `${weather.wind_variable ? "VRB" : `${String(weather.wind_dir ?? 0).padStart(3, "0")}°`} ${weather.wind_kt} kt${weather.gust_kt ? ` G${weather.gust_kt}` : ""}`}
                   </span>
                 </span>
-                <span className="mono" title={t("airportBoard.visibility")}>{visibilityText(weather.visibility, units)}</span>
+                <span className="mono" title={t("airportBoard.visibility")}>{visibilityText(weather.visibility, units, language)}</span>
                 <span className="mono" title={t("airportBoard.temperature")}>{temperature(weather.temperature_c)} / {temperature(weather.dewpoint_c)}</span>
               </div>
               <div className="weather-row weather-row-secondary">
@@ -119,7 +119,7 @@ export function AirportConditions({ airport, liveAircraft = NO_AIRCRAFT }: { air
                       return (
                         <tr key={runway.ends.map((end) => end.ident).join("/")} className={active ? "is-favoured" : undefined}>
                           <th scope="row" className="mono">{runway.ends.map((end) => end.ident).join("/")}</th>
-                          <td className="mono">{runwayLength(runway.length_ft, units)}</td>
+                          <td className="mono">{runwayLength(runway.length_ft, units, language)}</td>
                           <td>{surfaceName(runway.surface)}</td>
                           <td className="mono">{best?.headwind_kt != null ? `${best.ident} ${Math.round(best.headwind_kt)} / ${Math.round(best.crosswind_kt ?? 0)} kt` : "—"}</td>
                         </tr>
@@ -138,7 +138,7 @@ export function AirportConditions({ airport, liveAircraft = NO_AIRCRAFT }: { air
                       <Radio size={11} aria-hidden="true" />
                       <span>{frequency.type}</span>
                       <span className="frequency-name">{frequency.description}</span>
-                      <strong className="mono">{frequency.mhz.toFixed(3)}</strong>
+                      <strong className="mono">{frequency.mhz.toLocaleString(language, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</strong>
                     </li>
                   ))}
                 </ul>

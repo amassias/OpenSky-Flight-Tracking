@@ -156,9 +156,12 @@ export function FlightList({
   // Following an aircraft moves the camera continuously. While a pointer or the keyboard is on
   // the list, keep the distance order it was pressed with: a row that slides away between
   // press and release would otherwise hand the click to another aircraft (issue #31).
-  const [frozenReference, setFrozenReference] = useState<{ point: [number, number] | null } | null>(null);
-  const referencePoint = frozenReference ? frozenReference.point : liveReferencePoint;
-  const freezeOrder = () => setFrozenReference((current) => current ?? { point: liveReferencePoint });
+  const [frozenReference, setFrozenReference] = useState<[number, number] | null>(null);
+  // A visitor explicitly selecting Above me is choosing a new reference point.
+  const referencePoint = fromYou ? liveReferencePoint : frozenReference ?? liveReferencePoint;
+  const freezeOrder = () => {
+    if (!fromYou && liveReferencePoint) setFrozenReference(current => current ?? liveReferencePoint);
+  };
   const releaseOrder = () => setFrozenReference(null);
   const t = useT();
   const [query, setQuery] = useState("");

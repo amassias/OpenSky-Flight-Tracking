@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TrackPoint } from "../../../shared/types";
@@ -18,15 +18,22 @@ describe("ReplayControls", () => {
   });
 
   it("starts at the first recorded point, pauses, scrubs and closes", async () => {
-    render(<><ReplayControls path={path} icao24="abc" /><Probe /></>);
-    await userEvent.click(screen.getByRole("button", { name: "Replay this flight" }));
-    expect(screen.getByTestId("state").textContent).toMatch(/^on 100\d playing|^on 1000 playing/);
-    await userEvent.click(screen.getByRole("button", { name: "Pause" }));
-    expect(screen.getByTestId("state").textContent).toContain("paused");
-    expect(screen.getByRole("status").textContent).toContain("UTC");
-    await userEvent.click(screen.getByRole("button", { name: "Close replay" }));
-    expect(screen.getByTestId("state").textContent).toBe("off");
-    expect(screen.getByRole("button", { name: "Replay this flight" })).toBeInTheDocument();
+    vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
+    try {
+      render(<><ReplayControls path={path} icao24="abc" /><Probe /></>);
+      await userEvent.click(screen.getByRole("button", { name: "Replay this flight" }));
+      expect(screen.getByTestId("state")).toHaveTextContent("on 1000 playing");
+      await userEvent.click(screen.getByRole("button", { name: "Pause" }));
+      expect(screen.getByTestId("state")).toHaveTextContent("on 1000 paused");
+      fireEvent.change(screen.getByRole("slider", { name: "Replay position" }), { target: { value: "1050" } });
+      expect(screen.getByTestId("state")).toHaveTextContent("on 1050 paused");
+      expect(screen.getByRole("status")).toHaveTextContent("UTC");
+      await userEvent.click(screen.getByRole("button", { name: "Close replay" }));
+      expect(screen.getByTestId("state")).toHaveTextContent("off");
+      expect(screen.getByRole("button", { name: "Replay this flight" })).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("advances the clock while playing, at the chosen speed", async () => {
