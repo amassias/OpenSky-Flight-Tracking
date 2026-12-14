@@ -1,0 +1,158 @@
+{
+  "ABR": {
+    "name": "ASL Airlines Ireland",
+    "url": "/airline-logos/operators/ABR.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/ABR.png",
+    "sha256": "a7f36a4f77c9ec96a1a3b8a5e7cfda79027ec7a0bc4189c0f5696f59051f42b2"
+  },
+  "CKK": {
+    "name": "China Cargo Airlines",
+    "url": "/airline-logos/operators/CKK.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/CKK.png",
+    "sha256": "792608e46102fc0a99d03d723d055e9889af0a036009d48f0aeaab30bd8eec1a"
+  },
+  "DHK": {
+    "name": "DHL Air UK",
+    "url": "/airline-logos/operators/DHK.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/DHK.png",
+    "sha256": "e38409a2ba3ac1e4631ed878a40a446068a91ae9c44467a37cdc69fdb57794b1"
+  },
+  "EDV": {
+    "name": "Endeavor Air",
+    "url": "/airline-logos/operators/EDV.png",
+    "source": "https://images.kiwi.com/airlines/64x64/9E.png",
+    "sha256": "93da5e8debe79a329c995764e10fbed1c204edd753f574156810a86feebbc02b"
+  },
+  "ENY": {
+    "name": "Envoy Air",
+    "url": "/airline-logos/operators/ENY.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/ENY.png",
+    "sha256": "8576a7284efa76a8b4ff06ac22ece3aebf6c4fd73afbf4564810f7c9651fa173"
+  },
+  "FDX": {
+    "name": "FedEx Express",
+    "url": "/airline-logos/operators/FDX.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/FDX.png",
+    "sha256": "1ecb32b9c2ef1311aa326067e92d5e18e065b1b5459c576463d06d77bfdeac9b"
+  },
+  "HOP": {
+    "name": "Air France HOP",
+    "url": "/airline-logos/operators/HOP.png",
+    "source": "https://www.hop.fr/wp-content/uploads/2023/04/HOP_Q.png",
+    "sha256": "e6a6dae9ed3184ecaab362a4e1e8f348e5feec0914202b579136704fdec0cdf1"
+  },
+  "JIA": {
+    "name": "PSA Airlines",
+    "url": "/airline-logos/operators/JIA.png",
+    "source": "https://images.kiwi.com/airlines/64x64/OH.png",
+    "sha256": "7ac28f4bd1abb4a587132bb0283c2fd9314b77eb15543e26b483fd3a7e58e6b5"
+  },
+  "JJP": {
+    "name": "Jetstar Japan",
+    "url": "/airline-logos/operators/JJP.png",
+    "source": "https://images.kiwi.com/airlines/64x64/GK.png",
+    "sha256": "91732c14eb308cbb7f9de7342e4aa98f8dfca0b84a3acad6868b73d426cf0a97"
+  },
+  "KLC": {
+    "name": "KLM Cityhopper",
+    "url": "/airline-logos/operators/KLC.png",
+    "source": "https://images.kiwi.com/airlines/64x64/WA.png",
+    "sha256": "3e5ecae0b6cf4276fe7d2784fd1cd0c2cbef8d49c047a27b4faff575f75ab871"
+  },
+  "MAC": {
+    "name": "Air Arabia Maroc",
+    "url": "/airline-logos/operators/MAC.png",
+    "source": "https://images.kiwi.com/airlines/64x64/3O.png",
+    "sha256": "9c08380e549315f973876ef80b610d0cc969f742ddc9352d83a231ebd4cbbb75"
+  },
+  "MXY": {
+    "name": "Breeze Airways",
+    "url": "/airline-logos/operators/MXY.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/MXY.png",
+    "sha256": "75664bc0aaeaf7b05b8a55e3a85b4a53a936e740e6b107afc39bc4d144eff404"
+  },
+  "NOZ": {
+    "name": "Norwegian Air Shuttle",
+    "url": "/airline-logos/operators/NOZ.png",
+    "source": "https://images.kiwi.com/airlines/64x64/DY.png",
+    "sha256": "14c2b8aa95896a10f2c41a5255e34654f6a840011dc8ebbd8f488a8cab44dc61"
+  },
+  "NSZ": {
+    "name": "Norwegian Air Sweden",
+    "url": "/airline-logos/operators/NSZ.png",
+    "source": "https://images.kiwi.com/airlines/64x64/D8.png",
+    "sha256": "3b1f0f75a8a00e4f02edb5b050b9f913effbd8226c7378be5b9b163425d505a1"
+  },
+  "PDT": {
+    "name": "Piedmont Airlines",
+    "url": "/airline-logos/operators/PDT.png",
+    "source": "https://images.kiwi.com/airlines/64x64/PT.png",
+    "sha256": "3170de1b8cc668e8ea19a2a7cad5228032508de4a7bda69cd5e954f60ee98390"
+  },
+  "ROU": {
+    "name": "Air Canada Rouge",
+    "url": "/airline-logos/operators/ROU.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/ROU.png",
+    "sha256": "d3c2a8e0245ec218d6ddfb5613d0b4a8b5dc00fbf637c7b6bd7a2489649b6bd9"
+  },
+  "RPA": {
+    "name": "Republic Airways",
+    "url": "/airline-logos/operators/RPA.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/RPA.png",
+    "sha256": "9366ccea6b7c01c27b4b16826b6f13b1baf1d4efc1c3a95b799593cb7004c6ab"
+  },
+  "RUK": {
+    "name": "Ryanair UK",
+    "url": "/airline-logos/operators/RUK.png",
+    "source": "https://images.kiwi.com/airlines/64x64/RK.png",
+    "sha256": "a40fe302ea83e43a47aaae1993f3ae1dc8b520ab530318d462df5748355e0a57"
+  },
+  "SLI": {
+    "name": "Aeroméxico Connect",
+    "url": "/airline-logos/operators/SLI.png",
+    "source": "https://images.kiwi.com/airlines/64x64/5D.png",
+    "sha256": "5e0a0c688cdabe3bf22e703fb470c0a2651fabb15f8d44299d2ca25e3b4f4953"
+  },
+  "TVJ": {
+    "name": "Thai Vietjet Air",
+    "url": "/airline-logos/operators/TVJ.png",
+    "source": "https://images.kiwi.com/airlines/64x64/VZ.png",
+    "sha256": "a55cb4b90e6f2890eae7d230ccfdc688e8995f5807a6ac1726aeb89b73fdd87a"
+  },
+  "UPS": {
+    "name": "UPS Airlines",
+    "url": "/airline-logos/operators/UPS.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/UPS.png",
+    "sha256": "30aece371c07a9b7c97c41b20894ad08336926589dd8fc35484b27d2cf3fd71e"
+  },
+  "VTE": {
+    "name": "Contour Airlines",
+    "url": "/airline-logos/operators/VTE.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/VTE.png",
+    "sha256": "613f086edd552cfa8ebaede8ce898622703b3356705ef874397e519da72eb6ff"
+  },
+  "VXP": {
+    "name": "Avelo Airlines",
+    "url": "/airline-logos/operators/VXP.png",
+    "source": "https://github.com/imgmongelli/airlines-logos-dataset/blob/7b001fb8d5d0a2f875d57b2b5a8a8056b2fbc63a/images/VXP.png",
+    "sha256": "b844dc1b1eeb6938ce69cffeccac6761750bcfd4e8b84c963872c9bf0fecccdc"
+  },
+  "WEN": {
+    "name": "WestJet Encore",
+    "url": "/airline-logos/operators/WEN.png",
+    "source": "https://images.kiwi.com/airlines/64x64/WR.png",
+    "sha256": "909b73017ecf42d90d811f89f32585dcc6618a94c8ade52c802dd3d7b0b9fdd4"
+  },
+  "WMT": {
+    "name": "Wizz Air Malta",
+    "url": "/airline-logos/operators/WMT.png",
+    "source": "https://images.kiwi.com/airlines/64x64/W4.png",
+    "sha256": "7c6829cffe3e526c86516e6be7e8995daa00ce4035992f86935c8065d914f187"
+  },
+  "WUK": {
+    "name": "Wizz Air UK",
+    "url": "/airline-logos/operators/WUK.png",
+    "source": "https://images.kiwi.com/airlines/64x64/W9.png",
+    "sha256": "72eb58232e8bd842a7d875477d9234da5d7c3af70387abf7da4c85171a5df72a"
+  }
+}

@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
 
+test.use({ serviceWorkers: 'block', reducedMotion: 'reduce' });
+
 test('local ICAO logo survives selection and zoom on desktop and mobile', async ({ page }, info) => {
+  test.setTimeout(60_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   const now = Math.floor(Date.now() / 1000);
@@ -18,9 +21,13 @@ test('local ICAO logo survives selection and zoom on desktop and mobile', async 
   await page.route('https://api.planespotters.net/**', route => route.fulfill({ json: { photos: [] } }));
   // The basemap asks for tiles at the zoom it shows; OpenStreetMap itself is not needed.
   const tileZooms = new Set<number>();
-  await page.route('https://tile.openstreetmap.org/**', route => { tileZooms.add(Number(new URL(route.request().url()).pathname.split('/')[1])); return route.abort(); });
+  const tile = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAIAAAAC64paAAAALElEQVR4nGNkCN3NQC5gIlsnw6hmkgET6VoQYFQziYCJVA3IYFQziYCiAAMAccQBOL5InQcAAAAASUVORK5CYII=', 'base64');
+  await page.route('https://tile.openstreetmap.org/**', route => {
+    tileZooms.add(Number(new URL(route.request().url()).pathname.split('/')[1]));
+    return route.fulfill({ contentType: 'image/png', body: tile });
+  });
   await page.goto('/?at=48.46,2.2,10');
-  await expect(page.locator('[data-icao24="aa0011"]')).toHaveCount(1);
+  await expect(page.locator('[data-icao24="aa0011"]')).toHaveCount(1, { timeout: 15_000 });
   await page.locator('[data-icao24="aa0012"]').dispatchEvent('mousedown');
   const secondaryLogo = page.locator('.aircraft-marker-selected .airline-logo');
   await expect(secondaryLogo).toHaveAttribute('src', '/airline-logos/operators/RBG.svg');

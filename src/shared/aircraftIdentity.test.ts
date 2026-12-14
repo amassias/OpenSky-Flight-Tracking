@@ -12,21 +12,40 @@ describe("sourced airline and aircraft catalogue", () => {
     expect(airlineLogo({ callsign: "AZA123" })).toBeNull();
     expect(airlineLogo({ callsign: "VLU123" })).toBeNull();
   });
-  it("replaces known wrong logos and keeps badges for placeholders or mismatches", () => {
+  it("uses reviewed operator logos even when the ticket code is shared or the CDN has a placeholder", () => {
     expect(airlineLogo({ callsign: "SWA123" })).toBe("/airline-logos/WN.png");
     expect(airlineLogo({ callsign: "CLX123" })).toBe("/airline-logos/CV.svg");
     expect(airlineLogo({ callsign: "TVS123" })).toBe("/airline-logos/QS.svg");
-    for (const operator of ["UPS", "FDX", "ABR", "JDL"]) {
-      expect(airlineLogo({ callsign: `${operator}123` })).toBeNull();
-      expect(airlineBadge({ callsign: `${operator}123` })?.text).toBe(operator);
+    expect(airlineLogo({ callsign: "HOP72QH" })).toBe("/airline-logos/operators/HOP.png");
+    for (const operator of ["UPS", "FDX", "ABR", "ENY", "RPA", "VTE", "EDV", "WMT"]) {
+      expect(airlineLogo({ callsign: `${operator}123` })).toBe(`/airline-logos/operators/${operator}.png`);
     }
+    expect(airlineLogo({ callsign: "JDL123" })).toBeNull();
+    expect(airlineBadge({ callsign: "JDL123" })?.text).toBe("JDL");
     expect(airlineLogo({ callsign: "EJU123" })).toContain("U2.png");
   });
   it("resolves bundled ICAO logos without requiring an IATA code", () => {
     expect(airlineLogo({ callsign: "ADB123" })).toBe("/airline-logos/operators/ADB.png");
-    expect(airlineLogo({ callsign: "", airline_code: "RCH" })).toBe("/airline-logos/operators/RCH.png");
+    expect(airlineLogo({ callsign: "", airline_code: "ADB" })).toBe("/airline-logos/operators/ADB.png");
     expect(airlineLogo({ callsign: "ZZZ123" })).toBeNull();
     expect(airlineLogo({ callsign: "AFR123" })).toContain("AF.png");
+  });
+  it("omits all branding for registrations, unidentified aircraft and non-airline operators", () => {
+    for (const flight of [
+      { callsign: "  afr123 ", registration: "AF-R123", airline_code: "AFR" },
+      { callsign: "FHABC", registration: "F-HABC", airline_code: "AFR" },
+      { callsign: "N123AB", airline_code: "AFR" },
+      { callsign: "AFR-TEST", airline_code: "AFR" },
+      { callsign: "ZZZ123", airline_code: "AFR" },
+      { callsign: "", airline_code: "ZZZ" },
+      { callsign: "AFR123", military: true },
+      { callsign: "RCH123" },
+      { callsign: "BOE123" },
+    ]) {
+      expect(airlineLogo(flight), flight.callsign).toBeNull();
+      expect(airlineBadge(flight), flight.callsign).toBeNull();
+    }
+    expect(airlineLogo({ callsign: "AFR123", registration: "F-GKXY" })).toContain("AF.png");
   });
   it("identifies sourced type families without confusing business jets with regional airliners", () => {
     expect(aircraftModel("pc24")).toBe("Pilatus PC-24");

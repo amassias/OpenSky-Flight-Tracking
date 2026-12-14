@@ -15,30 +15,64 @@ const OVERRIDES: Record<string, string> = {
 // Image availability is dated in the catalogue; operator assignments come from
 // the generated, sourced code table. Ambiguous assignments retain explicit overrides.
 const LOGO_URLS = new Map(logoCatalogue.filter(asset => !("disabled_reason" in asset)).map(asset => [asset.iata, asset.url]));
-const LOGOS: Record<string, string> = { ...OVERRIDES };
-for (const [iata, operators] of Object.entries(AIRLINE_ICAO_BY_IATA)) {
-  if (!LOGO_URLS.has(iata) || operators.length !== 1) continue;
-  LOGOS[operators[0]] ??= iata;
+const OPERATOR_LOGO_URLS = new Map(Object.entries(OPERATOR_LOGOS));
+const KNOWN_OPERATORS = new Set(OPERATOR_LOGO_URLS.keys());
+for (const { iata } of logoCatalogue) {
+  const operators = AIRLINE_ICAO_BY_IATA[iata];
+  if (operators?.length !== 1) continue;
+  const [operator] = operators;
+  const url = LOGO_URLS.get(iata);
+  KNOWN_OPERATORS.add(operator);
+  if (url) OPERATOR_LOGO_URLS.set(operator, url);
+}
+for (const [operator, iata] of Object.entries(OVERRIDES)) {
+  const url = LOGO_URLS.get(iata);
+  KNOWN_OPERATORS.add(operator);
+  if (url) OPERATOR_LOGO_URLS.set(operator, url);
+}
+// Matches data/airline-logo-reviewed.json. Keep provenance out of the browser bundle.
+const REVIEWED_OPERATORS = "ABR CKK DHK EDV ENY FDX HOP JIA JJP KLC MAC MXY NOZ NSZ PDT ROU RPA RUK SLI TVJ UPS VTE VXP WEN WMT WUK";
+for (const operator of REVIEWED_OPERATORS.split(" ")) {
+  KNOWN_OPERATORS.add(operator);
+  OPERATOR_LOGO_URLS.set(operator, `/airline-logos/operators/${operator}.png`);
 }
 
-export function operatorCode(flight: Pick<Flight, "callsign" | "airline_code">): string {
+type OperatorIdentity = Pick<Flight, "callsign" | "airline_code" | "registration">;
+type AirlineIdentity = OperatorIdentity & Pick<Flight, "military">;
+
+export function operatorCode(flight: OperatorIdentity): string {
   const callsign = flight.callsign?.trim().toUpperCase() ?? "";
-  // A transmitted operator prefix is preferable to a commercial airline code.
-  const prefix = callsign.match(/^([A-Z]{3})[0-9][A-Z0-9]*$/)?.[1];
-  return prefix ?? (/^[A-Z]{3}$/i.test(flight.airline_code ?? "") ? flight.airline_code!.toUpperCase() : "");
+  if (callsign) {
+    const registration = flight.registration?.toUpperCase().replace(/[\s-]/g, "");
+    if (registration && registration === callsign.replace(/[\s-]/g, "")) return "";
+    return callsign.match(/^([A-Z]{3})[0-9][A-Z0-9]*$/)?.[1] ?? "";
+  }
+  const reported = flight.airline_code?.trim().toUpperCase() ?? "";
+  return /^[A-Z]{3}$/.test(reported) ? reported : "";
 }
 
-export function airlineLogo(flight: Pick<Flight, "callsign" | "airline_code">): string | null {
+// The bulk catalogue also contains manufacturers, flight schools, corporate fleets and state operators.
+const NON_AIRLINE_OPERATORS = new Set([
+  "BOE", "CFC", "DUB", "EMB", "FCK", "FFD", "HGT", "HMF", "HYD", "LBQ", "OXF", "PIP",
+  "RCH", "RDF", "RSD", "SKQ", "SRK", "SUM", "UNO",
+]);
+
+function brandingOperator(flight: AirlineIdentity): string | null {
+  if (flight.military) return null;
   const operator = operatorCode(flight);
-  const iata = LOGOS[operator];
-  return (iata ? LOGO_URLS.get(iata) : null) ?? OPERATOR_LOGOS[operator] ?? null;
+  return KNOWN_OPERATORS.has(operator) && !NON_AIRLINE_OPERATORS.has(operator) ? operator : null;
+}
+
+export function airlineLogo(flight: AirlineIdentity): string | null {
+  const operator = brandingOperator(flight);
+  return operator ? OPERATOR_LOGO_URLS.get(operator) ?? null : null;
 }
 
 export interface AirlineBadge { text: string; color: string }
 
 /** Stand-in for a missing logo: the operator's three letters on a colour fixed by those letters. */
-export function airlineBadge(flight: Pick<Flight, "callsign" | "airline_code">): AirlineBadge | null {
-  const text = operatorCode(flight);
+export function airlineBadge(flight: AirlineIdentity): AirlineBadge | null {
+  const text = brandingOperator(flight);
   if (!text) return null;
   let hash = 0;
   for (const char of text) hash = (hash * 31 + char.charCodeAt(0)) % 360;

@@ -79,3 +79,18 @@ for codes, extension in re.findall(r'\.\.\."([A-Z ]+)"\.split\(" "\)\.map\(code 
 if compiled != {code: item["url"] for code, item in operators.items()}:
     raise SystemExit("Generated operator logos are stale")
 print(f"Operator logo catalogue valid: {len(operators)} local assets")
+
+reviewed = json.loads((ROOT / "data/airline-logo-reviewed.json").read_text())
+identity = (ROOT / "src/shared/aircraftIdentity.ts").read_text()
+compiled_reviewed = re.search(r'const REVIEWED_OPERATORS = "([A-Z ]+)";', identity)
+if not compiled_reviewed or compiled_reviewed[1].split() != sorted(reviewed):
+    raise SystemExit("Reviewed operator logo codes are stale")
+for operator, item in reviewed.items():
+    url = f"/airline-logos/operators/{operator}.png"
+    if not re.fullmatch(r"[A-Z]{3}", operator) or operator in operators or item["url"] != url:
+        raise SystemExit(f"Invalid or duplicate reviewed operator logo: {operator}")
+    payload = (ROOT / "public" / url.lstrip("/")).read_bytes()
+    validate_image(payload, ".png")
+    if hashlib.sha256(payload).hexdigest() != item["sha256"] or not item["source"].startswith("https://"):
+        raise SystemExit(f"Reviewed operator logo provenance mismatch: {operator}")
+print(f"Reviewed operator logo catalogue valid: {len(reviewed)} local assets")
