@@ -37,7 +37,7 @@ interface FlightDetailsProps {
   expanded?: boolean;
   onToggleExpanded?: () => void;
   onShare: () => void;
-  onPlanTrip?: (flight: Flight) => void;
+  onPlanTrip?: (flight: Flight, trigger: HTMLButtonElement) => void;
   replayTime?: number;
   onShareReplay?: (flight: Flight, episodeTime: number, instant: number) => void;
   /** Whether this airframe is on the visitor's watchlist. */
@@ -345,7 +345,7 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
       </section>}
 
       {usualRoute && <p className="conditions-note route-source-note">Usual route, not confirmed</p>}
-      {onPlanTrip && <button type="button" className="text-button" onClick={() => onPlanTrip(flight)}>{t("trip.fromFlight")}</button>}
+      {onPlanTrip && <button type="button" className="text-button" onClick={event => onPlanTrip(flight, event.currentTarget)}>{t("trip.fromFlight")}</button>}
       {flight.route_source === "flightaware" && <p className="conditions-note route-source-note"><a href="https://www.flightaware.com/" target="_blank" rel="noreferrer">FlightAware ↗</a></p>}
       <div className="live-readouts" aria-label="Last reported flight readouts">
         {(flight.on_ground || flight.baro_altitude != null || flight.geo_altitude != null) && <div>

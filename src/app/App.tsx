@@ -108,8 +108,10 @@ export function App() {
   }, [setStoredFilters, sharedFilters]);
   const [tripOpen, setTripOpen] = useState(() => initialParams.get("trip") === "1");
   const [tripParams, setTripParams] = useState(initialParams);
+  const tripTrigger = useRef<HTMLElement | null>(null);
   const closeTrip = useCallback(() => setTripOpen(false), []);
-  const openTrip = useCallback((flight?: Flight) => {
+  const openTrip = useCallback((flight?: Flight, trigger?: HTMLElement) => {
+    tripTrigger.current = trigger ?? null;
     setTripParams(flight ? tripDraft(flight) : new URLSearchParams());
     setTripOpen(true);
   }, []);
@@ -926,7 +928,7 @@ export function App() {
       </main>
 
       {tourOpen && <Suspense fallback={null}><Onboarding onClose={closeTour} /></Suspense>}
-      {tripOpen && <Suspense fallback={null}><TripPlanner initialParams={tripParams} onClose={closeTrip} /></Suspense>}
+      {tripOpen && <Suspense fallback={null}><TripPlanner initialParams={tripParams} returnFocusTo={tripTrigger.current} onClose={closeTrip} /></Suspense>}
       <Suspense fallback={null}><AnimatePresence>{shortcutsOpen && <ShortcutsDialog onClose={closeShortcuts} />}</AnimatePresence></Suspense>
 
       <AnimatePresence>

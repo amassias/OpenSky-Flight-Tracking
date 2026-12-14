@@ -13,7 +13,7 @@ import { flightSun, zonedTimeToUtc } from "./sunSide";
 const TYPES = Object.entries(models as Record<string, string>).sort((a, b) => a[1].localeCompare(b[1]));
 
 /** Seat map and sun side for a flight the visitor is going to take. Its choices live in the address bar. */
-export function TripPlanner({ onClose, initialParams }: { onClose: () => void; initialParams?: URLSearchParams }) {
+export function TripPlanner({ onClose, initialParams, returnFocusTo }: { onClose: () => void; initialParams?: URLSearchParams; returnFocusTo?: HTMLElement | null }) {
   const t = useT();
   const [initial] = useState(() => initialParams ?? new URLSearchParams(window.location.search));
   const [usual, setUsual] = useState(initial.get("usual") === "1");
@@ -32,10 +32,10 @@ export function TripPlanner({ onClose, initialParams }: { onClose: () => void; i
   const closeButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previous = returnFocusTo ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     closeButton.current?.focus();
-    return () => previous?.focus();
-  }, []);
+    return () => previous?.focus({ preventScroll: true });
+  }, [returnFocusTo]);
 
   useEffect(() => {
     for (const [key, set] of [["from", setFrom], ["to", setTo]] as const) {

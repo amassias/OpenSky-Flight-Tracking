@@ -92,7 +92,14 @@ export function AirportTab({
         />
       </div>
 
-      {selected ? (
+      {favorites.length >= 2 && <button type="button" className="text-button airport-compare-toggle" aria-expanded={comparing} onClick={() => setComparing(value => !value)}>{t("airportCompare.title")}</button>}
+      {comparing && favorites.length >= 2 ? (
+        <AirportComparison favorites={favorites} onSelect={airport => {
+          setComparing(false);
+          onViewChange("live");
+          onSelect(airport);
+        }} />
+      ) : selected ? (
         <>
           <header className="airport-identity">
             <div>
@@ -155,14 +162,6 @@ export function AirportTab({
           {favorites.length > 0 && <>
             <h3><Heart size={11} aria-hidden="true" /> {t("airportBoard.favorites")}</h3>
             <ShortcutList airports={favorites} onSelect={onSelect} />
-            {favorites.length >= 2 && <>
-              <button type="button" className="text-button" aria-expanded={comparing} onClick={() => setComparing(value => !value)}>{t("airportCompare.title")}</button>
-              {comparing && <AirportComparison favorites={favorites} onSelect={airport => {
-                setComparing(false);
-                onViewChange("live");
-                onSelect(airport);
-              }} />}
-            </>}
           </>}
           {recentOnly.length > 0 && <>
             <h3>{t("airportBoard.recent")}{onClearRecent && <button type="button" className="shortcuts-clear" onClick={onClearRecent}>{t("airportBoard.clear")}</button>}</h3>
