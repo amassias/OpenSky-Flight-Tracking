@@ -15,7 +15,7 @@ import { AirspaceLayer } from "./AirspaceLayer";
 import { SurfaceLayer } from "./SurfaceLayer";
 import { TiltView } from "./TiltView";
 import { useAirspaceEnabled, useDensityEnabled, useSurfaceEnabled, useTiltEnabled } from "../overlays";
-import { useT } from "../../../shared/i18n";
+import { translate, useT } from "../../../shared/i18n";
 import { useMapHandle, type MapHandle } from "../mapHandle";
 import { focusLabels, labelLevelForZoom, placeLabels, type FocusReason, type LabelLevel } from "../mapLabels";
 import { headingProjection } from "../headingProjection";
@@ -1279,14 +1279,14 @@ export function FlightMap({
   const liveStatus = liveState.cause && !(liveState.fetching && liveState.loadedTiles === 0 && !hasLiveSnapshot)
     ? describeLiveStatus({ count: filteredCount, cause: liveState.cause, ageSeconds: snapshotAge, reducedCoverage: Boolean(liveState.reducedCoverage), usingGlobalContext })
     : liveState.error || liveState.failedTiles > 0
-    ? hasLiveSnapshot ? `${filteredCount} aircraft, Refresh delayed, last snapshot kept, ${liveState.loadedTiles}/${liveState.totalTiles} sectors` : "Live traffic temporarily unavailable"
+    ? hasLiveSnapshot ? translate("mapui.delayed", { count: filteredCount, loaded: liveState.loadedTiles, total: liveState.totalTiles }) : translate("mapui.tempDown")
     : liveState.fetching && liveState.loadedTiles === 0
-      ? hasLiveSnapshot ? `${filteredCount} aircraft, scanning…` : "Scanning visible airspace…"
+      ? hasLiveSnapshot ? translate("mapui.scanningCount", { count: filteredCount }) : translate("mapui.scanning")
       : liveState.fetching
-        ? `${filteredCount} aircraft, sector ${Math.min(liveState.loadedTiles + 1, liveState.totalTiles)}/${liveState.totalTiles}`
+        ? translate("mapui.sector", { count: filteredCount, loaded: Math.min(liveState.loadedTiles + 1, liveState.totalTiles), total: liveState.totalTiles })
         : liveState.loadedTiles < liveState.totalTiles
-          ? `${filteredCount} aircraft, ${liveState.loadedTiles}/${liveState.totalTiles} sectors shown`
-          : `${filteredCount} aircraft`;
+          ? translate("mapui.sectors", { count: filteredCount, loaded: liveState.loadedTiles, total: liveState.totalTiles })
+          : translate("live.statusCount", { count: filteredCount });
 
   const reportedCause = liveState.cause ?? null;
   useEffect(() => {
@@ -1389,7 +1389,7 @@ export function FlightMap({
           <header className="map-menu-header"><strong>Airports near you</strong><button type="button" className="icon-button" aria-label={t("toolbar.close", { name: t("toolbar.nearby") })} onClick={() => { onNearbyOpenChange?.(false); nearbyControl.current?.querySelector("button")?.focus(); }}>×</button></header>
           {!userLocation ? <p role="status">{locationError || "Waiting for your location…"}</p>
             : airportCatalogLoading ? <p role="status">Loading airports…</p>
-            : airportCatalogError ? <p role="status">Airport catalogue unavailable. <button type="button" onClick={onRetryAirportCatalog}>Retry</button></p>
+            : airportCatalogError ? <p role="status">Airport catalogue unavailable. <button type="button" onClick={onRetryAirportCatalog}>{translate("mapui.retry")}</button></p>
             : closestAirports.length === 0 ? <p>No geolocated airports available.</p>
             : <><p>From your location{userLocation.accuracy >= 1 ? `, ±${Math.round(userLocation.accuracy)} m` : ""}</p><ol>{closestAirports.map(({ airport: nearby, distance }) => (
               <li key={nearby.icao}><button type="button" onClick={() => { onSelectAirport?.(nearby); onNearbyOpenChange?.(false); }}>
@@ -1404,25 +1404,25 @@ export function FlightMap({
       {hasTrace && <AltitudeLegend compact className="map-altitude-legend" />}
       {!mapUnavailable && <div className={`map-status ${!liveAvailable ? "offline" : !liveEnabled || liveState.cause ? "paused" : "active"}`} aria-live="polite">
         <span className={`pulse-dot ${liveEnabled && liveAvailable && !liveState.cause ? "active" : ""}`} />
-        <strong>{!liveAvailable ? "Offline" : !liveEnabled ? "Paused" : liveState.cause ? "Delayed" : "Live"}</strong>
-        <span className="map-status-copy">{!liveAvailable ? "Live traffic unavailable" : !liveEnabled ? "Live traffic paused" : liveStatus}</span>
-        {hiddenByFilters > 0 && <span className="map-status-filter">{hiddenByFilters} hidden by filters</span>}
+        <strong>{!liveAvailable ? translate("mapui.offline") : !liveEnabled ? translate("mapui.paused") : liveState.cause ? translate("mapui.stale") : translate("mapui.live")}</strong>
+        <span className="map-status-copy">{!liveAvailable ? translate("mapui.down") : !liveEnabled ? translate("mapui.trafficPaused") : liveStatus}</span>
+        {hiddenByFilters > 0 && <span className="map-status-filter">{translate("mapui.hidden", { n: hiddenByFilters })}</span>}
         {liveEnabled && liveState.fetching && liveState.totalTiles > 1 && <span className="live-coverage-progress" aria-hidden="true"><span style={{ transform: `scaleX(${Math.max(0.04, liveState.loadedTiles / liveState.totalTiles)})` }} /></span>}
         {liveEnabled && (liveState.error || liveState.failedTiles > 0) && <button type="button" className="live-retry" onClick={requestLiveRefresh}>Retry</button>}
       </div>}
       </div>
 
-      <div className="map-controls" role="group" aria-label="Map controls">
+      <div className="map-controls" role="group" aria-label={translate("mapui.controls")}>
         <div className="map-control-group map-zoom-group">
-          <button type="button" onClick={() => map?.zoomIn()} aria-label="Zoom in" title="Zoom in"><Plus size={17} /></button>
-          <button type="button" onClick={() => map?.zoomOut()} aria-label="Zoom out" title="Zoom out"><Minus size={17} /></button>
+          <button type="button" onClick={() => map?.zoomIn()} aria-label={translate("mapui.zoomIn")} title={translate("mapui.zoomIn")}><Plus size={17} /></button>
+          <button type="button" onClick={() => map?.zoomOut()} aria-label={translate("mapui.zoomOut")} title={translate("mapui.zoomOut")}><Minus size={17} /></button>
         </div>
         <div className="map-control-group">
-          <button type="button" className={userLocation ? "location-active" : ""} onClick={requestLocation} aria-label="Locate me" title={userLocation ? "Update my location" : "Locate me"}><LocateFixed size={17} /></button>
-          <button type="button" disabled={!liveAvailable} onClick={onToggleLive} aria-label={liveEnabled ? "Pause live traffic" : "Resume live traffic"} title={liveAvailable ? (liveEnabled ? "Pause live traffic" : "Resume live traffic") : "Live traffic unavailable"}>
+          <button type="button" className={userLocation ? "location-active" : ""} onClick={requestLocation} aria-label={translate("mapui.locate")} title={userLocation ? translate("mapui.updateLocation") : translate("mapui.locate")}><LocateFixed size={17} /></button>
+          <button type="button" disabled={!liveAvailable} onClick={onToggleLive} aria-label={liveEnabled ? translate("mapui.pause") : translate("mapui.resume")} title={liveAvailable ? (liveEnabled ? translate("mapui.pause") : translate("mapui.resume")) : translate("mapui.down")}>
             {liveEnabled ? <Pause size={17} /> : <Play size={17} />}
           </button>
-          <button type="button" onClick={onToggleExpanded} aria-label={expanded ? "Show panels" : "Hide panels"} title={expanded ? "Show panels" : "Full map"}>
+          <button type="button" onClick={onToggleExpanded} aria-label={expanded ? translate("mapui.showPanels") : translate("mapui.hidePanels")} title={expanded ? translate("mapui.showPanels") : translate("mapui.fullMap")}>
             {expanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
           </button>
         </div>
@@ -1433,12 +1433,12 @@ export function FlightMap({
               className={following ? "follow-active" : ""}
               onClick={toggleFollowing}
               aria-pressed={following}
-              aria-label={following ? "Stop following aircraft" : "Follow selected aircraft"}
-              title={following ? "Stop following (F)" : "Follow aircraft (F)"}
+              aria-label={following ? translate("mapui.unfollow") : translate("mapui.follow")}
+              title={following ? translate("mapui.unfollowKey") : translate("mapui.followKey")}
             >
               <Navigation size={16} />
             </button>
-            <button type="button" disabled={!hasTrace} onClick={() => setFitRequest((value) => value + 1)} aria-label="Show full route" title="Show full route (R)"><Route size={17} /></button>
+            <button type="button" disabled={!hasTrace} onClick={() => setFitRequest((value) => value + 1)} aria-label={translate("mapui.fullRoute")} title={translate("mapui.fullRouteKey")}><Route size={17} /></button>
           </div>
         )}
       </div>

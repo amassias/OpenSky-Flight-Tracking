@@ -11,18 +11,15 @@ import { sameLiveFlight } from "../features/flights/flightTelemetry";
 import { mergeFlightDetails } from "../features/flights/flightDetails";
 import { aircraftPhoto, api, readableApiError } from "../shared/api";
 import type { AirportView } from "../features/airports/components/AirportTab";
-import { FlightDetails } from "../features/flights/components/FlightDetails";
 import { FlightList } from "../features/flights/components/FlightList";
-import { HourlyTraffic } from "../features/airports/components/HourlyTraffic";
-import { GlobalAlerts } from "../features/alerts/components/GlobalAlerts";
 import { useWatchAlerts } from "../features/alerts/useWatchAlerts";
 import { translate } from "../shared/i18n";
-import { WatchList } from "../features/alerts/components/WatchList";
 import { WATCHLIST_LIMIT, isWatched, toggleWatch, watchEntryFor, type WatchEntry } from "../features/alerts/watchlist";
 import { FlightMap } from "../features/map/components/FlightMap";
 import { MapToolbar } from "../features/map/components/MapToolbar";
 import { OmniSearch } from "./components/OmniSearch";
 import { PanelBoundary } from "../shared/components/PanelBoundary";
+import { preloadable } from "../shared/preloadable";
 import { Topbar } from "./components/Topbar";
 import { TrafficPanel, type TrafficTab } from "./components/TrafficPanel";
 import { usePersistentState } from "../shared/hooks/usePersistentState";
@@ -34,6 +31,9 @@ import { matchingFlightTrack, emergencyInfo, liveAircraftToFlight, todayUtc } fr
 // Panels that only appear after an interaction load on demand, keeping them out of the entry chunk.
 const AirportTab = lazy(() => import("../features/airports/components/AirportTab").then(module => ({ default: module.AirportTab })));
 // Fetch the likely next panels once the map is up, so opening them does not wait on the network.
+// Fetched as soon as the app runs, outside the entry chunk, so that the first selection opens at once.
+const [FlightDetails, preloadFlightDetails] = preloadable(() => import("../features/flights/components/FlightDetails").then(module => module.FlightDetails));
+if (typeof window !== "undefined") void preloadFlightDetails().catch(() => undefined);
 if (typeof window !== "undefined") {
   const prefetch = () => { void import("../features/airports/components/AirportTab"); };
   if ("requestIdleCallback" in window) window.requestIdleCallback(prefetch, { timeout: 4000 });
@@ -46,6 +46,9 @@ import { deriveAirportBoard, liveSnapshotSummary } from "./liveBoard";
 import { useMapViewState } from "./useMapViewState";
 const Onboarding = lazy(() => import("./components/Onboarding").then(module => ({ default: module.Onboarding })));
 const TripPlanner = lazy(() => import("../features/trip/TripPlanner").then(module => ({ default: module.TripPlanner })));
+const WatchList = lazy(() => import("../features/alerts/components/WatchList").then(module => ({ default: module.WatchList })));
+const GlobalAlerts = lazy(() => import("../features/alerts/components/GlobalAlerts").then(module => ({ default: module.GlobalAlerts })));
+const HourlyTraffic = lazy(() => import("../features/airports/components/HourlyTraffic").then(module => ({ default: module.HourlyTraffic })));
 const ShortcutsDialog = lazy(() => import("./components/ShortcutsDialog").then(module => ({ default: module.ShortcutsDialog })));
 
 interface FlightRequest {
@@ -774,6 +777,7 @@ export function App() {
         <AnimatePresence>
           {detailsFlight && !mapExpanded && (
             <PanelBoundary key="details" label="flight details" resetKey={detailsFlight.icao24} frameClassName="details-drawer dock-panel">
+            <Suspense fallback={<aside className="details-drawer dock-panel" aria-busy="true" />}>
             <FlightDetails
               onPlanTrip={openTrip}
               replayTime={replayTime}
@@ -799,6 +803,7 @@ export function App() {
               onFilterOperator={showOperatorTraffic}
               observer={userPosition}
             />
+            </Suspense>
             </PanelBoundary>
           )}
         </AnimatePresence>
@@ -821,11 +826,11 @@ export function App() {
                 mobile={mobile}
                 airportLabel={airportCode}
                 alerts={(
-                  <>
+                  <Suspense fallback={null}>
                     <WatchList entries={watchlist} live={liveStates} onOpen={openWatched} onRemove={entry => setWatchlist(current => current.filter(item => item.icao24 !== entry.icao24))}
                       notify={typeof Notification === "undefined" ? undefined : { enabled: watchNotify, blocked: notificationsBlocked, onToggle: toggleWatchNotify }} />
                     <GlobalAlerts onSelect={selectFlight} />
-                  </>
+                  </Suspense>
                 )}
                 live={mapUnavailable ? (
                   <div className="data-notice-inline">
@@ -897,7 +902,7 @@ export function App() {
                       <div><strong className="mono">{summaryValue(airportSummary?.live_airborne)}</strong><span>{t("traffic.statAirborne")}</span></div>
                       <div><strong className="mono">{summaryValue(airportSummary?.unique_airlines)}</strong><span>{t("traffic.statAirlines")}</span></div>
                     </div>
-                    {!showingLiveFallback && <HourlyTraffic flights={airportFlights} timeZone={request?.airport.timezone} mode={mode} />}
+                    {!showingLiveFallback && <Suspense fallback={null}><HourlyTraffic flights={airportFlights} timeZone={request?.airport.timezone} mode={mode} /></Suspense>}
                     <FlightList
                       flights={airportFlights}
                       selectedFlight={selectedFlight}

@@ -106,7 +106,7 @@ const FlightCard = memo(function FlightCard({ flight, selected, onSelect, onPrev
           <span className="callsign-row">
             <span className={`status-dot status-${statusKey} ${now != null ? `freshness-${freshness}` : ""}`} aria-hidden="true" />
             <span className="callsign mono">{flight.callsign || flight.icao24.toUpperCase()}</span>
-            {flightNumber && <span className="flight-number mono" title="Flight number on tickets">{flightNumber}</span>}
+            {flightNumber && <span className="flight-number mono" title={t("panel.flightNumber")}>{flightNumber}</span>}
           </span>
           <span className="airline">{operator}{flight.airline_name && airframe ? <span className="row-airframe">, {airframe}</span> : null}</span>
         </span>
@@ -119,14 +119,14 @@ const FlightCard = memo(function FlightCard({ flight, selected, onSelect, onPrev
           {emergency
             ? <span className="flight-emergency"><TriangleAlert size={11} aria-hidden="true" /> {emergency.code}: {emergency.label}</span>
             : <span className={`flight-status-label status-text-${statusKey}`}>{status}</span>}
-          {now != null && (age == null || age > 60) && <span className={`flight-position-age freshness-${freshness}`} title="Age of the last received coordinates; Airborne describes the last reported state">{positionAgeLabel(age)}</span>}
+          {now != null && (age == null || age > 60) && <span className={`flight-position-age freshness-${freshness}`} title={t("list.ageTitle")}>{positionAgeLabel(age)}</span>}
           {where && <span className="flight-bearing mono" title={t(fromYou ? "list.fromYou" : "list.fromCentre")}>{where}</span>}
           {time != null && <span className="flight-time">{formatTime(time)} UTC</span>}
           <span className="flight-measures">
             <span className="flight-altitude">{formatAltitude(flight.baro_altitude ?? flight.geo_altitude)}</span>
             <span className="flight-trend">
-              {trend === "climbing" && <TrendUp size={11} className="trend trend-up" aria-label="Climbing" />}
-              {trend === "descending" && <TrendDown size={11} className="trend trend-down" aria-label="Descending" />}
+              {trend === "climbing" && <TrendUp size={11} className="trend trend-up" aria-label={t("list.climbing")} />}
+              {trend === "descending" && <TrendDown size={11} className="trend trend-down" aria-label={t("list.descending")} />}
             </span>
             <span className="flight-speed">{formatSpeed(flight.velocity)}</span>
           </span>
@@ -269,9 +269,9 @@ export function FlightList({
         <label className="compact-search">
           <Search size={15} aria-hidden="true" />
           <span className="sr-only">{t("list.filterLabel")}</span>
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("list.filterPlaceholder")} title="Search callsign, airline, registration, aircraft type or route; combine terms to narrow results" />
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("list.filterPlaceholder")} title={t("list.searchTitle")} />
         </label>
-        <label className="select-control" title="Filter by status">
+        <label className="select-control" title={t("list.statusTitle")}>
           <Filter size={14} aria-hidden="true" />
           <span className="sr-only">{t("list.statusLabel")}</span>
           <select value={status} onChange={(event) => setStatus(event.target.value as StatusFilter)}>
@@ -304,7 +304,7 @@ export function FlightList({
       )}
 
       {live && flights.length > 0 && <ViewSummary flights={flights} onFilterGroup={onFilterGroup} />}
-      <div className="flight-list" aria-busy={loading} onKeyDown={moveFocus}
+      <div className="flight-list" aria-busy={loading} onKeyDown={moveFocus} tabIndex={visibleFlights.length ? undefined : 0}
         onPointerEnter={(event) => { if (event.pointerType === "mouse") freezeOrder(); }}
         onPointerLeave={(event) => { if (event.pointerType === "mouse") releaseOrder(); }}
         onPointerDown={freezeOrder}

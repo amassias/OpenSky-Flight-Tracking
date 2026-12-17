@@ -36,7 +36,7 @@ for (const theme of ["dark", "light"] as const) {
     await dialog.getByLabel("Departure date and time").fill("2026-12-20T09:30");
     await dialog.getByLabel("Airline", { exact: true }).selectOption("AFR");
     await dialog.getByLabel("Aircraft").selectOption("A320");
-    await expect(dialog.getByRole("link", { name: "174-seat configuration" })).toHaveAttribute("href", "https://www.aerolopa.com/af-a320-euro");
+    await expect(dialog.getByRole("link", { name: "Euro · 174-seat configuration" })).toHaveAttribute("href", "https://www.aerolopa.com/af-a320-euro");
     await expect(dialog.getByText(/Sun on the right for about \d+% of the flight\./)).toBeVisible();
     await expect(page).toHaveURL(/trip=1&from=LFPG&to=LIRF&when=2026-12-20T09:30&airline=AFR&type=A320/);
     const overflow = await dialog.evaluate(node => node.scrollWidth - node.clientWidth);
@@ -71,5 +71,22 @@ for (const destination of ["LIRF", null]) {
     await page.goto(link);
     await expect(dialog.getByLabel("From")).toHaveValue(/CDG/);
     await expect(dialog.getByLabel("To")).toHaveValue(destination ? /FCO/ : "");
+  });
+}
+
+for (const [language, label] of [["en", "My flight"], ["fr", "Mon vol"]] as const) {
+  test(`the trip entry is readable on a phone (${language})`, async ({ page }, info) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(value => localStorage.setItem("skytrace-language", value), language);
+    await fixture(page);
+    await page.goto("/");
+    const button = page.locator(".trip-button");
+    await expect(button.getByText(label, { exact: true })).toBeVisible();
+    const box = (await button.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    expect((await page.getByRole("combobox", { name: /Search flights|Rechercher/ }).boundingBox())!.width).toBeGreaterThan(120);
+    await page.screenshot({ path: info.outputPath("trip-entry.png") });
   });
 }

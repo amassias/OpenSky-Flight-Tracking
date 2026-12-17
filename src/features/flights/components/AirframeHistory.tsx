@@ -3,14 +3,15 @@ import { useQuery } from "@tanstack/react-query";
 import { api, readableApiError } from "../../../shared/api";
 import { useAirframeHistory } from "../hooks/useAirframeHistory";
 import { airframeAge, describePeriod, distinctOwners, entryTitle, registrationsOf } from "../airframe";
+import { translate, useT } from "../../../shared/i18n";
 import type { Flight } from "../../../shared/types";
 
-const dayFormatter = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+
 
 function flightTime(value?: string | null): string {
   if (!value) return "—";
   const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? "—" : `${dayFormatter.format(parsed)}Z`;
+  return Number.isNaN(parsed.getTime()) ? "—" : `${new Intl.DateTimeFormat(translate("format.locale"), { timeZone: "UTC", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }).format(parsed)}Z`;
 }
 
 interface AirframeHistoryProps {
@@ -19,6 +20,7 @@ interface AirframeHistoryProps {
 
 /** Facts, owners and operators over time, and recent flights of the selected airframe. */
 export function AirframeHistory({ flight }: AirframeHistoryProps) {
+  const t = useT();
   const [wantFlights, setWantFlights] = useState(false);
   const history = useAirframeHistory(flight.icao24);
   const data = history.data;
@@ -33,12 +35,12 @@ export function AirframeHistory({ flight }: AirframeHistoryProps) {
     retry: false,
   });
 
-  if (history.isPending) return <div className="chart-skeleton airframe-skeleton" role="status" aria-label="Loading airframe history" />;
+  if (history.isPending) return <div className="chart-skeleton airframe-skeleton" role="status" aria-label={t("history.loading")} />;
   if (history.isError) {
     return (
       <div role="status">
-        <p className="track-error">Airframe history unavailable: {readableApiError(history.error)}</p>
-        <button className="secondary-button" type="button" onClick={() => history.refetch()}>Try again</button>
+        <p className="track-error">{t("history.unavailable", { error: readableApiError(history.error) })}</p>
+        <button className="secondary-button" type="button" onClick={() => history.refetch()}>{t("history.retry")}</button>
       </div>
     );
   }
@@ -62,19 +64,19 @@ export function AirframeHistory({ flight }: AirframeHistoryProps) {
       </div>}
 
       <dl className="airframe-facts">
-        {ownerToday && <div><dt>Owner today</dt><dd>{ownerToday}{registry?.owner_country ? <small>{registry.owner_country}</small> : null}</dd></div>}
-        {facts.serial && <div><dt>Serial (MSN)</dt><dd className="mono">{facts.serial}</dd></div>}
-        {(facts.built ?? flight.aircraft_year) && <div><dt>Built</dt><dd className="mono">{facts.built ?? flight.aircraft_year}{age != null ? <small>{age} {age === 1 ? "year" : "years"} old</small> : null}</dd></div>}
-        {(facts.country ?? registry?.owner_country) && <div><dt>Registered in</dt><dd>{facts.country ?? registry?.owner_country}</dd></div>}
-        {facts.engines && <div className="airframe-wide"><dt>Engines</dt><dd>{facts.engines}</dd></div>}
-        {facts.seats && <div><dt>Seats</dt><dd className="mono">{facts.seats}</dd></div>}
+        {ownerToday && <div><dt>{t("history.owner")}</dt><dd>{ownerToday}{registry?.owner_country ? <small>{registry.owner_country}</small> : null}</dd></div>}
+        {facts.serial && <div><dt>{t("history.serial")}</dt><dd className="mono">{facts.serial}</dd></div>}
+        {(facts.built ?? flight.aircraft_year) && <div><dt>{t("history.built")}</dt><dd className="mono">{facts.built ?? flight.aircraft_year}{age != null ? <small>{age === 1 ? t("history.ageOne", { n: age }) : t("history.ageMany", { n: age })}</small> : null}</dd></div>}
+        {(facts.country ?? registry?.owner_country) && <div><dt>{t("history.country")}</dt><dd>{facts.country ?? registry?.owner_country}</dd></div>}
+        {facts.engines && <div className="airframe-wide"><dt>{t("history.engines")}</dt><dd>{facts.engines}</dd></div>}
+        {facts.seats && <div><dt>{t("history.seats")}</dt><dd className="mono">{facts.seats}</dd></div>}
       </dl>
 
       {entries.length > 0 ? (
         <>
           <h4 className="airframe-subhead">
-            History
-            <small>{registrations.length > 1 ? `${registrations.length} registrations, ` : ""}{owners.length} {owners.length === 1 ? "owner or operator" : "owners and operators"}</small>
+            {t("history.title")}
+            <small>{registrations.length > 1 ? t("history.registrations", { n: registrations.length }) : ""}{owners.length === 1 ? t("history.ownerOne", { n: owners.length }) : t("history.ownerMany", { n: owners.length })}</small>
           </h4>
           <ol className="airframe-timeline">
             {entries.map((entry, index) => (
@@ -88,7 +90,7 @@ export function AirframeHistory({ flight }: AirframeHistoryProps) {
                   {(entry.owner && entry.operator && entry.operator !== entry.owner) || entry.location || entry.event ? (
                     <p className="timeline-meta">
                       {[
-                        entry.owner && entry.operator && entry.operator !== entry.owner ? `Operated by ${entry.operator}` : null,
+                        entry.owner && entry.operator && entry.operator !== entry.owner ? t("history.operatedBy", { operator: entry.operator }) : null,
                         entry.location,
                         entry.event,
                       ].filter(Boolean).join(", ")}
@@ -105,17 +107,17 @@ export function AirframeHistory({ flight }: AirframeHistoryProps) {
       ) : null}
 
       {registration && <div className="airframe-flights">
-        <h4 className="airframe-subhead">Recent flights<small>last ~10 days</small></h4>
+        <h4 className="airframe-subhead">{t("history.recent")}<small>{t("history.lastDays")}</small></h4>
         {!wantFlights ? (
-          <button type="button" className="secondary-button" onClick={() => setWantFlights(true)}>Show recent flights of {registration}</button>
+          <button type="button" className="secondary-button" onClick={() => setWantFlights(true)}>{t("history.show", { registration })}</button>
         ) : recentFlights.isPending ? (
-          <div className="chart-skeleton" role="status" aria-label="Loading recent flights" />
+          <div className="chart-skeleton" role="status" aria-label={t("history.loadingFlights")} />
         ) : recentFlights.isError ? (
-          <p className="track-error" role="status">Recent flights unavailable: {readableApiError(recentFlights.error)}</p>
+          <p className="track-error" role="status">{t("history.flightsError", { error: readableApiError(recentFlights.error) })}</p>
         ) : !recentFlights.data.available ? (
-          <p className="track-error" role="status">Recent flights unavailable</p>
+          <p className="track-error" role="status">{t("history.noData")}</p>
         ) : recentFlights.data.flights.length === 0 ? (
-          <p className="track-error">No recent flights</p>
+          <p className="track-error">{t("history.none")}</p>
         ) : (
           <ul className="airframe-flight-list">
             {recentFlights.data.flights.map((item) => (
@@ -123,7 +125,7 @@ export function AirframeHistory({ flight }: AirframeHistoryProps) {
                 <span className="mono">{flightTime(item.actual_out ?? item.scheduled_out)}</span>
                 <span className="mono airframe-route">{item.origin?.code_iata || item.origin?.code_icao || "—"} → {item.destination?.code_iata || item.destination?.code_icao || "—"}</span>
                 <span className="airframe-flight-ident mono">{item.ident_iata || item.ident}</span>
-                <span className={`flight-state ${item.cancelled ? "is-alert" : ""}`}>{item.cancelled ? "Cancelled" : (item.status ?? "").split("/")[0].trim() || "—"}</span>
+                <span className={`flight-state ${item.cancelled ? "is-alert" : ""}`}>{item.cancelled ? t("panel.cancelled") : (item.status ?? "").split("/")[0].trim() || "—"}</span>
               </li>
             ))}
           </ul>

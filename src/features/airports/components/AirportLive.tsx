@@ -441,11 +441,11 @@ export function LiveBoard({ airport, mode, selectedIcao24, liveAircraft = NO_AIR
         )}
         {merged && merged.entries.length > 0 && (
           <>
-            <h4 className="board-section">{t(mode === "departure" ? "airportBoard.scheduledDeparture" : "airportBoard.scheduledArrival")}</h4>
+            <h3 className="board-section">{t(mode === "departure" ? "airportBoard.scheduledDeparture" : "airportBoard.scheduledArrival")}</h3>
             {merged.entries.map((entry) => (
               <ScheduleRow key={entry.flight.fa_flight_id ?? entry.flight.ident ?? ""} entry={entry} mode={mode} airport={airport} now={now} selected={entry.live?.icao24 === selectedIcao24} resolving={resolvingId === (entry.flight.fa_flight_id ?? entry.flight.ident ?? "")} onSelect={onSelect} onResolve={resolveScheduled} onPreview={onPreview} />
             ))}
-            {rows.length > 0 && <h4 className="board-section">{t("airportBoard.alsoLive")}</h4>}
+            {rows.length > 0 && <h3 className="board-section">{t("airportBoard.alsoLive")}</h3>}
           </>
         )}
         {board.data && rows.length === 0 && !scheduledCount && (

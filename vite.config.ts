@@ -3,12 +3,32 @@ import react from "@vitejs/plugin-react";
 import { loadEnv } from "vite";
 import { readFileSync } from "node:fs";
 
+// The logo catalogue records when each image was checked and why some are off. The app only needs
+// the enabled codes and their addresses, so the bundle gets those and the JSON stays the source.
+const compactLogoCatalogue = {
+  name: "compact-logo-catalogue",
+  enforce: "pre" as const,
+  // A virtual id, so that Vite's own JSON plugin does not parse the generated module.
+  resolveId(source: string) {
+    return source.endsWith("/data/airline-logos.json") ? "\0airline-logos" : null;
+  },
+  load(id: string) {
+    if (id !== "\0airline-logos") return null;
+    const assets = (JSON.parse(readFileSync(new URL("./data/airline-logos.json", import.meta.url), "utf8")) as { iata: string; url: string; disabled_reason?: string }[])
+      .filter(asset => !asset.disabled_reason);
+    const cdn = (iata: string) => `https://images.kiwi.com/airlines/64x64/${iata}.png`;
+    const standard = assets.filter(asset => asset.url === cdn(asset.iata)).map(asset => asset.iata);
+    const others = assets.filter(asset => asset.url !== cdn(asset.iata)).map(({ iata, url }) => ({ iata, url }));
+    return { code: `export default ${JSON.stringify(standard.join(" "))}.split(" ").map(iata => ({ iata, url: "https://images.kiwi.com/airlines/64x64/" + iata + ".png" })).concat(${JSON.stringify(others)});`, map: null };
+  },
+};
+
 export default defineConfig(({ mode }) => {
   const environment = loadEnv(mode, process.cwd(), "");
   const apiOrigin = environment.SKYTRACE_API_ORIGIN || "http://localhost:8000";
 
   return {
-    plugins: [react(), {
+    plugins: [compactLogoCatalogue, react(), {
       name: "aircraft-sprite",
       // One shared vector sprite in the initial document: no model requests,
       // duplicated path geometry per marker, or geometry in the JS entry.

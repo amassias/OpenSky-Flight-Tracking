@@ -1,3 +1,4 @@
+import { translate } from "../../shared/i18n";
 import type { AirframeEntry } from "../../shared/types";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -21,17 +22,17 @@ export function describePeriod(entry: AirframeEntry, latestSnapshot?: string | n
   const to = formatHistoryDate(entry.to);
   if (entry.source === "faa") {
     if (from && to) return `${from} – ${to}`;
-    if (from) return `Since ${from}`;
-    return to ? `Until ${to}` : "Dates not published";
+    if (from) return translate("history.since", { date: from });
+    return to ? translate("history.until", { date: to }) : translate("history.noDates");
   }
-  if (entry.to === null) return `Seen ${from ?? "…"} – ${formatHistoryDate(latestSnapshot) ?? "latest"}`;
+  if (entry.to === null) return translate("history.seen", { from: from ?? "…", to: formatHistoryDate(latestSnapshot) ?? translate("history.latest") });
   return from === to ? `Seen in ${from}` : `Seen ${from} – ${to}`;
 }
 
 export function entryTitle(entry: AirframeEntry): string {
   if (entry.owner) return entry.owner;
   if (entry.operator) return entry.operator;
-  return entry.private ? "Private owner" : "Owner not listed";
+  return entry.private ? translate("history.private") : translate("history.unlisted");
 }
 
 export function airframeAge(built: string | undefined, now = new Date()): number | null {

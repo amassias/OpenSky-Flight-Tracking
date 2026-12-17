@@ -29,6 +29,11 @@ describe("FlightDetails", () => {
     expect(onFilterOperator).toHaveBeenCalledWith("Air France");
   });
 
+  it("names the aircraft type in its chip", () => {
+    renderDetails({ aircraft_type: "BCS3" });
+    expect(screen.getByTitle("BCS3")).toHaveTextContent("Airbus A220-300");
+  });
+
   it("loads the aircraft photo lazily and decodes it asynchronously", () => {
     renderDetails({}, null, undefined, { src: "https://t.plnspttrs.net/a.jpg", width: 400, height: 250, link: "https://www.planespotters.net/p", photographer: "Jane" } as AircraftPhoto);
     const img = screen.getByRole("img", { name: /photo by Jane/ });

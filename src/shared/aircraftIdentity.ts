@@ -14,7 +14,7 @@ const OVERRIDES: Record<string, string> = {
 
 // Image availability is dated in the catalogue; operator assignments come from
 // the generated, sourced code table. Ambiguous assignments retain explicit overrides.
-const LOGO_URLS = new Map(logoCatalogue.filter(asset => !("disabled_reason" in asset)).map(asset => [asset.iata, asset.url]));
+const LOGO_URLS = new Map(logoCatalogue.map(asset => [asset.iata, asset.url]));
 const OPERATOR_LOGO_URLS = new Map(Object.entries(OPERATOR_LOGOS));
 const KNOWN_OPERATORS = new Set(OPERATOR_LOGO_URLS.keys());
 for (const { iata } of logoCatalogue) {

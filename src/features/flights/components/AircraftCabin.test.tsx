@@ -20,6 +20,13 @@ describe("cabin section", () => {
     expect(screen.getByText(/Pick the version for your aircraft/)).toBeInTheDocument();
   });
 
+  it("names the aircraft rather than its code, and keeps an unknown code", () => {
+    render(<AircraftCabin flight={flight({ aircraft_type: "B738" })} />);
+    expect(screen.getByText(/Boeing 737-800/)).toBeInTheDocument();
+    render(<AircraftCabin flight={flight({ aircraft_type: "ZZZ9" })} />);
+    expect(screen.getByText(/ZZZ9/)).toBeInTheDocument();
+  });
+
   it("can show an explicit no-match message without an external link", () => {
     render(<AircraftCabin showUnavailable flight={flight({ callsign: "XYZ12", airline_name: "Example Air" })} />);
     expect(screen.getByText("No verified seat map for this airline and aircraft.")).toBeInTheDocument();

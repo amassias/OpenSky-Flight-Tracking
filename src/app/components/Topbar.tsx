@@ -68,7 +68,7 @@ export function Topbar({ health, healthPending, healthFailed, livePaused, liveCa
           <span className="separator" />
           <UtcClock />
         </div>
-        {onPlanTrip && <button className="trip-button" type="button" onClick={onPlanTrip} title={t("trip.open")}><PlaneTakeoff size={16} aria-hidden="true" /><span>{t("trip.open")}</span></button>}
+        {onPlanTrip && <button className="trip-button" type="button" onClick={onPlanTrip} title={t("trip.open")} aria-label={t("trip.open")}><PlaneTakeoff size={16} aria-hidden="true" /><span className="trip-long">{t("trip.open")}</span><span className="trip-short">{t("trip.short")}</span></button>}
         {onShowShortcuts && <button className="icon-button topbar-shortcuts" type="button" onClick={onShowShortcuts} aria-label={t("topbar.shortcuts")} title={t("topbar.shortcutsHint")} aria-keyshortcuts="?"><KeyboardIcon size={17} /></button>}
         {onShowTour && <button className="icon-button" type="button" onClick={onShowTour} aria-label={t("topbar.tour")} title={t("topbar.tour")}><CircleHelp size={17} /></button>}
         <button className="icon-button" type="button" onClick={(event) => {

@@ -116,7 +116,7 @@ export function flightId(flight: Flight): string {
 }
 
 export function routeLabel(flight: Flight): string {
-  if (flight.data_source === "live-nearby") return "Live position";
+  if (flight.data_source === "live-nearby") return translate("panel.livePosition");
   return `${flight.departure_airport || "---"} → ${flight.arrival_airport || "---"}`;
 }
 
@@ -226,9 +226,9 @@ const EMERGENCY_STATES: Record<string, string> = {
 /** Emergency declared by squawk (7500/7600/7700) or the ADS-B emergency field. */
 export function emergencyInfo(aircraft: { squawk?: string | null; emergency?: string | null }): EmergencyInfo | null {
   const squawk = String(aircraft.squawk ?? "").trim();
-  if (EMERGENCY_SQUAWKS[squawk]) return { code: squawk, label: EMERGENCY_SQUAWKS[squawk] };
+  if (EMERGENCY_SQUAWKS[squawk]) return { code: squawk, label: translate(`emergency.${squawk}` as "emergency.7700") };
   const state = String(aircraft.emergency ?? "").trim().toLowerCase();
-  if (EMERGENCY_STATES[state]) return { code: state.toUpperCase(), label: EMERGENCY_STATES[state] };
+  if (EMERGENCY_STATES[state]) return { code: state.toUpperCase(), label: translate(`emergency.${state}` as "emergency.general") };
   return null;
 }
 
@@ -262,7 +262,9 @@ const COMPASS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "
 
 /** 16-point compass name for a heading in degrees. */
 export function compassPoint(degrees: number): string {
-  return COMPASS[Math.round((((degrees % 360) + 360) % 360) / 22.5) % 16];
+  const point = COMPASS[Math.round((((degrees % 360) + 360) % 360) / 22.5) % 16];
+  // French writes west as "O".
+  return translate("format.locale") === "fr-FR" ? point.replaceAll("W", "O") : point;
 }
 
 /** "2h 05m" / "42 min" for a duration in seconds; null when it makes no sense. */

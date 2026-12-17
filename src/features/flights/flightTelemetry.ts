@@ -1,3 +1,4 @@
+import { translate } from "../../shared/i18n";
 import type { Flight, LiveAircraft } from "../../shared/types";
 
 const normalize = (value?: string | null) => (value ?? "").replace(/\s/g, "").toUpperCase();
@@ -40,8 +41,8 @@ export function positionAge(flight: Pick<Flight, "time_position">, nowSeconds: n
 }
 
 export function positionAgeLabel(age: number | null): string {
-  if (age == null) return "Position age unknown";
-  if (age < 60) return `Seen ${Math.floor(age)}s ago`;
-  if (age < 3600) return `Seen ${Math.floor(age / 60)}m ${Math.floor(age % 60)}s ago`;
-  return `Seen ${Math.floor(age / 3600)}h ago`;
+  if (age == null) return translate("age.unknown");
+  if (age < 60) return translate("age.seconds", { s: Math.floor(age) });
+  if (age < 3600) return translate("age.minutes", { m: Math.floor(age / 60), s: Math.floor(age % 60) });
+  return translate("age.hours", { h: Math.floor(age / 3600) });
 }

@@ -1,14 +1,16 @@
 import { useId, useMemo, useState, type PointerEvent } from "react";
 import type { TrackPoint } from "../../../shared/types";
 import { altitudeColor, formatAltitude } from "../../../shared/utils";
+import { useT, translate } from "../../../shared/i18n";
 import { useUnits } from "../../../shared/units";
 import { altitudeProfile, nearestProfileTime, PROFILE_WIDTH as width, PROFILE_HEIGHT as height, PROFILE_PAD as pad } from "../altitudeProfile";
 
 
-const utcDay = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "2-digit", month: "short" });
 const utcTime = (seconds: number) => new Date(seconds * 1000).toISOString().slice(11, 19);
 export function AltitudeChart({ points }: { points: TrackPoint[] }) {
   const units = useUnits();
+  const t = useT();
+  const utcDay = new Intl.DateTimeFormat(translate("format.locale"), { timeZone: "UTC", day: "2-digit", month: "short" });
   const fillId = useId();
   const [inspectedIndex, setInspectedIndex] = useState<number | null>(null);
   const chart = useMemo(() => altitudeProfile(points), [points]);
@@ -16,8 +18,8 @@ export function AltitudeChart({ points }: { points: TrackPoint[] }) {
   if (!chart) return null;
   const index = Math.min(inspectedIndex ?? chart.points.length - 1, chart.points.length - 1);
   const point = chart.coordinates[index];
-  const label = point.altitude == null ? "No altitude" : formatAltitude(point.altitude);
-  const readout = `${utcDay.format(point.time*1000)} ${utcTime(point.time)} UTC, altitude ${label}`;
+  const label = point.altitude == null ? t("chart.noAltitude") : formatAltitude(point.altitude);
+  const readout = t("chart.readout", { day: utcDay.format(point.time*1000), time: utcTime(point.time), altitude: label });
   const spansDays = new Date(chart.start * 1000).toISOString().slice(0, 10) !== new Date(chart.end * 1000).toISOString().slice(0, 10);
   const axisLabel = (time: number) => `${spansDays ? `${utcDay.format(time * 1000)} ` : ""}${utcTime(time).slice(0, 5)}`;
   const unitFactor = units === "aviation" ? 3.28084 : 1;
@@ -35,9 +37,9 @@ export function AltitudeChart({ points }: { points: TrackPoint[] }) {
     setInspectedIndex(nearestProfileTime(times, chart!.start + ratio * (chart!.end - chart!.start)));
   }
   return <div className="altitude-profile">
-    <div className="chart-summary"><div><span className="chart-series-key" />Altitude ({units === "aviation" ? "ft" : "m"}) <strong>{label}</strong></div><time dateTime={new Date(point.time * 1000).toISOString()}>{utcDay.format(point.time * 1000)}, {utcTime(point.time).slice(0,5)} UTC</time></div>
-    <svg className="altitude-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Altitude from ${formatAltitude(chart.min)} to ${formatAltitude(chart.max)}`}>
-      <title>Altitude observations over time. Use the point slider or touch the path to inspect.</title>
+    <div className="chart-summary"><div><span className="chart-series-key" />{t("panel.altitude")} ({units === "aviation" ? "ft" : "m"}) <strong>{label}</strong></div><time dateTime={new Date(point.time * 1000).toISOString()}>{utcDay.format(point.time * 1000)}, {utcTime(point.time).slice(0,5)} UTC</time></div>
+    <svg className="altitude-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={t("chart.aria", { min: formatAltitude(chart.min), max: formatAltitude(chart.max) })}>
+      <title>{t("chart.help")}</title>
       <defs><linearGradient id={fillId} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="var(--accent)" stopOpacity=".18" /><stop offset="100%" stopColor="var(--accent)" stopOpacity="0" /></linearGradient></defs>
       {ticks.map(tick => <g key={tick.y} className="chart-grid"><line x1={pad} x2={width-pad} y1={tick.y} y2={tick.y} /><text x={pad-10} y={tick.y+6} textAnchor="end">{tick.label}</text></g>)}
       <path d={chart.area} fill={`url(#${fillId})`} />
@@ -50,7 +52,7 @@ export function AltitudeChart({ points }: { points: TrackPoint[] }) {
       <rect className="altitude-hover-target" x={pad} y="0" width={width-pad*2} height={height} fill="transparent" onPointerMove={inspectPointer} onPointerDown={inspectPointer} />
     </svg>
     <div className="chart-time-axis">{[chart.start, (chart.start + chart.end) / 2, chart.end].map((time, i) => <time key={i} dateTime={new Date(time*1000).toISOString()}>{axisLabel(time)}</time>)}</div>
-    <label className="chart-inspector"><span>Inspect track point</span><input type="range" min="0" max={chart.points.length-1} value={index} aria-label="Inspect altitude point" aria-valuetext={readout} onChange={event => setInspectedIndex(Number(event.target.value))} /></label>
-    {inspectedIndex != null && <output className="altitude-hover-readout" aria-live="off" aria-label="Selected altitude observation">{readout}</output>}
+    <label className="chart-inspector"><span>{t("chart.inspect")}</span><input type="range" min="0" max={chart.points.length-1} value={index} aria-label={t("chart.inspectAria")} aria-valuetext={readout} onChange={event => setInspectedIndex(Number(event.target.value))} /></label>
+    {inspectedIndex != null && <output className="altitude-hover-readout" aria-live="off" aria-label={t("chart.selected")}>{readout}</output>}
   </div>;
 }

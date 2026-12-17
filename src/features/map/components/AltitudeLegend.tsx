@@ -1,3 +1,4 @@
+import { useT } from "../../../shared/i18n";
 import { ALTITUDE_COLOR_BANDS, ALTITUDE_UNKNOWN_COLOR } from "../../../shared/utils";
 
 interface AltitudeLegendProps {
@@ -8,11 +9,12 @@ interface AltitudeLegendProps {
 }
 
 export function AltitudeLegend({ className = "", compact = false, only }: AltitudeLegendProps) {
-  const label = `Altitude colour scale: ${ALTITUDE_COLOR_BANDS.map((band) => `${band.label}`).join(", ")}, unknown altitude in grey`;
+  const t = useT();
+  const label = t("legend.aria", { bands: ALTITUDE_COLOR_BANDS.map((band) => band.label).join(", ") });
 
   return (
     <div className={`altitude-legend ${compact ? "altitude-legend-compact" : ""} ${className}`.trim()} role="img" aria-label={label}>
-      <span className="altitude-legend-title">Altitude</span>
+      <span className="altitude-legend-title">{t("panel.altitude")}</span>
       <div className="altitude-legend-items">
         {ALTITUDE_COLOR_BANDS.filter((band) => !only || only.has(band.label)).map((band) => (
           <span className="altitude-legend-item" key={band.label}>
@@ -22,7 +24,7 @@ export function AltitudeLegend({ className = "", compact = false, only }: Altitu
         ))}
         {(!only || only.has("Unknown")) && <span className="altitude-legend-item">
           <i aria-hidden="true" style={{ backgroundColor: ALTITUDE_UNKNOWN_COLOR }} />
-          <span>Unknown</span>
+          <span>{t("legend.unknown")}</span>
         </span>}
       </div>
     </div>

@@ -27,7 +27,7 @@ describe("trip planner", () => {
     window.history.replaceState(null, "", "/?trip=1&from=LFPG&to=LOWW&when=2026-12-13T11:30&airline=AFR&type=A320");
     open();
     expect(await screen.findByText("Sun on the right for about 100% of the flight.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "174-seat configuration" })).toHaveAttribute("href", "https://www.aerolopa.com/af-a320-euro");
+    expect(screen.getByRole("link", { name: "Euro · 174-seat configuration" })).toHaveAttribute("href", "https://www.aerolopa.com/af-a320-euro");
   });
 
   it("writes the choices into a link that can be shared", async () => {

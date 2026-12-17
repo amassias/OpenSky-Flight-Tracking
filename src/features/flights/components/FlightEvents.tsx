@@ -1,25 +1,27 @@
 import type { Airport, Flight, TrackResponse } from "../../../shared/types";
+import { useT } from "../../../shared/i18n";
 import { emergencyInfo, formatTime } from "../../../shared/utils";
 import { confirmedDiversion, possibleDiversion } from "../flightEvents";
 
 export function FlightEvents({ flight, track, airports }: { flight: Flight; track?: TrackResponse; airports?: ReadonlyMap<string, Airport> }) {
+  const t = useT();
   const signal = emergencyInfo(flight);
   const events = track?.track.emergency_events ?? [];
   const diversion = possibleDiversion(flight, track, airports);
   const confirmed = confirmedDiversion(flight);
   if (!signal && !events.length && !diversion && !confirmed) return null;
   return (
-    <section className="flight-events" aria-label="Flight alerts and events">
-      <h3>Flight alerts & events</h3>
-      {signal && <p><strong>{signal.code}: {signal.label}</strong><span>Transponder signal, cause unknown</span></p>}
-      {confirmed && <p><strong>Diverted, reported by FlightAware</strong><span>{flight.flightaware?.status || "The operational provider reports a diversion."}</span></p>}
-      {diversion && <p><strong>{diversion.returned ? "Possible return to origin" : "Possible diversion"} (ADS-B estimate)</strong><span>Near {diversion.airport.iata || diversion.airport.icao}, unconfirmed</span></p>}
+    <section className="flight-events" aria-label={t("events.aria")}>
+      <h3>{t("events.title")}</h3>
+      {signal && <p><strong>{signal.code}: {signal.label}</strong><span>{t("events.signal")}</span></p>}
+      {confirmed && <p><strong>{t("events.diverted")}</strong><span>{flight.flightaware?.status || t("events.diversionNote")}</span></p>}
+      {diversion && <p><strong>{diversion.returned ? t("events.return") : t("events.maybe")}</strong><span>{t("events.near", { airport: diversion.airport.iata || diversion.airport.icao })}</span></p>}
       {events.length > 0 && <>
         <ul>{events.map((event) => {
-          const label = emergencyInfo({ squawk: event.code, emergency: event.code })?.label ?? "Priority signal";
-          return <li key={`${event.first_seen}-${event.code}`}><strong>{event.code}: {label}</strong><span>{formatTime(event.first_seen)}–{formatTime(event.last_seen)} UTC observed{event.ended_at ? `, signal changed at ${formatTime(event.ended_at)} UTC` : ", end not observed"}</span></li>;
+          const label = emergencyInfo({ squawk: event.code, emergency: event.code })?.label ?? t("events.priority");
+          return <li key={`${event.first_seen}-${event.code}`}><strong>{event.code}: {label}</strong><span>{t("events.observed", { from: formatTime(event.first_seen), to: formatTime(event.last_seen) })}{event.ended_at ? t("events.changed", { time: formatTime(event.ended_at) }) : t("events.noEnd")}</span></li>;
         })}</ul>
-        <p className="conditions-note">Sampled signals from ADSB.lol</p>
+        <p className="conditions-note">{t("events.source")}</p>
       </>}
     </section>
   );

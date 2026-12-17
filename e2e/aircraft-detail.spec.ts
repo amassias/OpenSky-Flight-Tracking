@@ -56,7 +56,7 @@ test('opens immediately, estimates the route, links the seat map and survives fa
   await expect(page.locator('.flight-map')).not.toHaveAttribute('data-map-overlays', /heading-projection/);
   const seatMap = page.getByRole('link', { name: '324-seat configuration' });
   await expect(seatMap).toHaveAttribute('href', 'https://www.aerolopa.com/af-359-1');
-  await expect(page.getByText('Published A359 configurations. The layout for this flight is unconfirmed.')).toBeVisible();
+  await expect(page.getByText('Published Airbus A350-900 configurations. The layout for this flight is unconfirmed.')).toBeVisible();
   await expect(page.getByRole('link', { name: '292-seat configuration' })).toHaveAttribute('href', 'https://www.aerolopa.com/af-359-2');
   if (info.project.name === 'webkit-mobile') await page.getByRole('button', {name: 'Expand details'}).click();
   await seatMap.scrollIntoViewIfNeeded();
