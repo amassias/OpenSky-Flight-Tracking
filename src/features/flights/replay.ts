@@ -55,7 +55,7 @@ export function sampleReplay(points: readonly TrackPoint[], time: number): Repla
     return { time: clamped, position: [b[1], b[2]], altitude: b[3], heading: b[4], onGround: b[5], inGap: false };
   }
   if (span > REPLAY_GAP_SECONDS) {
-    return { time: clamped, position: [a[1], a[2]], altitude: a[3], heading: a[4], onGround: a[5], inGap: true };
+    return { time: clamped, position: [a[1], a[2]], altitude: a[3], heading: a[4], onGround: a[5], inGap: clamped > a[0] };
   }
   const f = (clamped - a[0]) / span;
   // Cross the antimeridian the short way.

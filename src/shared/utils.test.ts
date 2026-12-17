@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALTITUDE_UNKNOWN_COLOR, aircraftIconKind, altitudeColor, bearingDeg, boundsEqual, callsignsForFlightNumber, currentLegTrack, matchingFlightTrack, flightNumberForCallsign, distanceKm, emergencyInfo, expandBounds, extent, formatAltitude, formatSpeed, parseMapView, quantizeBounds, splitBoundsIntoTiles, verticalTrend, viewportTileCount } from "./utils";
+import { ALTITUDE_UNKNOWN_COLOR, aircraftIconKind, altitudeColor, bearingDeg, boundsEqual, callsignsForFlightNumber, currentLegTrack, matchingFlightTrack, flightNumberForCallsign, liveAircraftToFlight, distanceKm, emergencyInfo, expandBounds, extent, formatAltitude, formatSpeed, parseMapView, quantizeBounds, splitBoundsIntoTiles, verticalTrend, viewportTileCount } from "./utils";
 import type { TrackPoint, TrackResponse } from "./types";
 
 describe("altitude colour scale", () => {
@@ -260,4 +260,9 @@ describe("matchingFlightTrack", () => {
     expect(matchingFlightTrack(track, historical, now + 86400)).toBe(track);
     expect(matchingFlightTrack(track, { ...historical, primary_time: now - 86400 }, now)).toBeUndefined();
   });
+});
+
+it("preserves unknown ground state when selecting a live aircraft", () => {
+  expect(liveAircraftToFlight({ icao24: "abc123", callsign: "AFR1", on_ground: null }).status).toBe("unknown");
+  expect(liveAircraftToFlight({ icao24: "abc123", callsign: "AFR1", on_ground: false }).status).toBe("airborne");
 });

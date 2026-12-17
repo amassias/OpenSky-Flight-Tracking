@@ -193,19 +193,24 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
       notice: failedTiles > 0 ? "Some live sectors are delayed. Loaded sectors remain visible." : undefined,
     });
 
-    const rememberAircraft = (states: LiveAircraft[]) => {
+    const mergeAircraft = (states: readonly LiveAircraft[], viewport?: Bounds) => {
       const seenAt = Date.now();
-      for (let index = 0; index < states.length; index++) {
-        const incoming = states[index];
-        const cached = aircraftCacheRef.current.get(incoming.icao24);
+      for (const incoming of states) {
+        if (!incoming.icao24) continue;
         const displayed = retained.get(incoming.icao24);
+        const incomingInView = !viewport || isAircraftInBounds(incoming, viewport);
+        if (!incomingInView && !displayed) continue;
+        const cached = aircraftCacheRef.current.get(incoming.icao24);
         const known = displayed ? newestFix(displayed, cached ?? displayed) : cached;
-        // Snapshot and Local feed meet here: the newest fix per aircraft wins.
         const aircraft = newestFix(known, preserveAirframeAppearance(incoming, known));
-        states[index] = aircraft;
-        if (!aircraft.icao24) continue;
         aircraftCacheRef.current.set(aircraft.icao24, aircraft);
         aircraftCacheSeenAtRef.current.set(aircraft.icao24, seenAt);
+        if (viewport && (aircraft === known ? !isAircraftInBounds(aircraft, viewport) : !incomingInView)) {
+          retained.delete(aircraft.icao24);
+        } else {
+          retained.set(aircraft.icao24, aircraft);
+          freshAircraft.add(aircraft.icao24);
+        }
       }
     };
     const saveViewportCache = () => {
@@ -241,6 +246,7 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
           return api.liveFlights(cell, controller.signal, false);
         });
         let response: LiveFlightsResponse;
+        let globalResponse = false;
         let covered: Bounds[] = [tile];
         if (wideView) {
           try {
@@ -285,6 +291,7 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
               latestTime = response.time;
               throw new ApiError("Global snapshot is delayed", response.degraded_reason === "quota" ? 429 : 503);
             }
+            globalResponse = true;
           } catch (error) {
             if (controller.signal.aborted) throw error;
             // No snapshot: fall back to a few Local feed cells around the centre.
@@ -314,13 +321,8 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
         if (!(wideView && keptSnapshotRef.current)) {
           lastAnswerRef.current = { time: response.time, receivedAt: Date.now() };
         }
-        // Keep the decoded world response immutable when combining local fixes.
-        const states = wideView ? response.states.slice() : response.states;
-        rememberAircraft(states);
-        for (const aircraft of states) {
-          retained.set(aircraft.icao24, aircraft);
-          freshAircraft.add(aircraft.icao24);
-        }
+        // A cached world remains available for the next pan. Only merge its current viewport.
+        mergeAircraft(response.states, globalResponse ? tile : undefined);
         loadedTiles += 1;
         coveredTiles.push(...covered);
         latestTime = Math.max(latestTime ?? 0, response.time ?? 0) || latestTime;
@@ -370,7 +372,7 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
       if (!wideView && failedTiles === 0 && loadedTiles > 0 && !cause) {
         coverageRef.current = { bounds, until: Date.now() + Math.max(minRefreshSeconds, refreshAfterSeconds) * 1_000 };
       }
-      const data = retained.size ? snapshot() : null;
+      const data = retained.size || loadedTiles ? snapshot() : null;
       setLiveState({
         data,
         fetching: false,
@@ -383,7 +385,7 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
       });
       // A failed or empty round is retried quickly instead of waiting a full
       // refresh interval with a blank or stale map.
-      const retrySoon = failedTiles > 0 || retained.size === 0;
+      const retrySoon = failedTiles > 0 || (!wideView && retained.size === 0);
       // While degraded, retry gently: the server already holds the last snapshot.
       const wait = retrySoon ? (cause ? 30_000 : 5_000) : Math.max(cause ? 30 : minRefreshSeconds, refreshAfterSeconds) * 1_000;
       refreshTimer = setTimeout(requestLiveRefresh, globalRefreshAt == null ? wait : Math.min(wait, Math.max(1_000, globalRefreshAt - Date.now())));

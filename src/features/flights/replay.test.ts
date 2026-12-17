@@ -35,6 +35,14 @@ describe("replay", () => {
     expect(sample.position).toEqual([0, 0]);
   });
 
+  it("marks an interruption only between observations", () => {
+    const gappy = [p(10, 0, 0), p(40, 1, 1), p(600, 2, 2)];
+    expect(sampleReplay([gappy[1], gappy[2]], 0)).toMatchObject({ position: [1, 1], inGap: false });
+    expect(sampleReplay(gappy, 40)).toMatchObject({ position: [1, 1], inGap: false });
+    expect(sampleReplay(gappy, 41)?.inGap).toBe(true);
+    expect(sampleReplay(gappy, 600)?.inGap).toBe(false);
+  });
+
   it("crosses the date line the short way and turns headings through north", () => {
     const wrap = [p(0, 0, 179, null, 350), p(100, 0, -179, null, 10)];
     const sample = sampleReplay(wrap, 50)!;

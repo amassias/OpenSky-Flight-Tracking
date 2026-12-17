@@ -16,7 +16,12 @@ interface Ranking { key: string; name: string; count: number }
 function countFlight(counts: Map<string, Ranking>, key: string, name: string) {
   if (!key) return;
   const previous = counts.get(key);
-  counts.set(key, { key, name: previous?.name ?? name, count: (previous?.count ?? 0) + 1 });
+  if (previous) {
+    previous.count += 1;
+    if (previous.name === key) previous.name = name;
+  } else {
+    counts.set(key, { key, name, count: 1 });
+  }
 }
 
 function top(counts: Map<string, Ranking>, limit: number) {
@@ -40,7 +45,9 @@ export function viewStats(flights: readonly Flight[], limit = 3): ViewStats {
     }
     const airlineKey = aircraftGroupKey(flight, "airline");
     const typeKey = aircraftGroupKey(flight, "type");
-    countFlight(airlines, airlineKey, flight.airline_name || airlineKey);
+    const namedCode = flight.airline_code?.trim().toUpperCase();
+    const airlineName = !namedCode || namedCode === airlineKey ? flight.airline_name : null;
+    countFlight(airlines, airlineKey, airlineName || airlineKey);
     countFlight(types, typeKey, typeKey);
   }
   return {

@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { stubBasemap } from "./helpers/stubBasemap";
 
 const airport = { icao: "LFPG", iata: "CDG", name: "Paris Charles de Gaulle", display_name: "Paris Charles de Gaulle (CDG)", country: "FR", region: "Île-de-France", latitude: 49, longitude: 2.5 };
 
@@ -9,12 +10,18 @@ const airport = { icao: "LFPG", iata: "CDG", name: "Paris Charles de Gaulle", di
 test.use({ reducedMotion: "reduce" });
 
 test.beforeEach(async ({ page }) => {
+  await stubBasemap(page);
+  const now = Math.floor(Date.now() / 1000);
+  const states = Array.from({ length: 3 }, (_, i) => ({
+    icao24: `39abc${i}`, callsign: `AFR12${i}`, airline_name: "Air France", latitude: 49 + i / 20,
+    longitude: 2.5 + i / 20, true_track: 90, baro_altitude: 3000 + i * 2000, velocity: 200, on_ground: false, time_position: now,
+  }));
+  const fields = ["icao24", "callsign", "latitude", "longitude", "baro_altitude", "velocity", "true_track", "on_ground"] as const;
   await page.route("**/api/**", (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path === "/api/health") return route.fulfill({ json: { credentials_configured: true } });
-    if (path === "/api/live-flights") {
-      return route.fulfill({ json: { count: 3, time: 1, states: Array.from({ length: 3 }, (_, i) => ({ icao24: `39abc${i}`, callsign: `AFR12${i}`, airline_name: "Air France", latitude: 49 + i / 20, longitude: 2.5 + i / 20, true_track: 90, baro_altitude: 3000 + i * 2000, velocity: 200, on_ground: false })) } });
-    }
+    if (path === "/api/global-snapshot") return route.fulfill({ json: { success: true, time: now, fields, aircraft: states.map(state => fields.map(field => state[field])) } });
+    if (path === "/api/live-flights") return route.fulfill({ json: { count: states.length, time: now, states } });
     if (path.endsWith("airports") || path === "/api/search-airports") return route.fulfill({ json: [airport] });
     if (path === "/api/airport-conditions") {
       return route.fulfill({ json: {

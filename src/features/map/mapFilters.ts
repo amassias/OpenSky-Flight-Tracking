@@ -1,3 +1,4 @@
+import { brandingOperator, operatorCode } from "../../shared/aircraftIdentity";
 import type { Flight } from "../../shared/types";
 import { callsignsForFlightNumber, emergencyInfo } from "../../shared/utils";
 
@@ -8,7 +9,9 @@ export interface AircraftGroup {
 }
 
 export function aircraftGroupKey(flight: Flight, kind: AircraftGroup["kind"]): string {
-  return (kind === "airline" ? flight.airline_code || flight.airline_name : flight.aircraft_type)?.trim().toUpperCase() ?? "";
+  if (kind === "type") return flight.aircraft_type?.trim().toUpperCase() ?? "";
+  if (flight.military || (flight.callsign && flight.registration && !operatorCode(flight))) return "";
+  return brandingOperator(flight) ?? ((flight.airline_code || flight.airline_name)?.trim().toUpperCase() ?? "");
 }
 
 export interface MapFilters {
@@ -59,7 +62,12 @@ export function matchesFilters(aircraft: Flight, filters: MapFilters, query: Com
     if (filters.minAltitudeFt != null && feet < filters.minAltitudeFt) return false;
     if (filters.maxAltitudeFt != null && feet > filters.maxAltitudeFt) return false;
   }
-  if (filters.group && aircraftGroupKey(aircraft, filters.group.kind) !== filters.group.key) return false;
+  if (filters.group) {
+    const { kind, key } = filters.group;
+    const actualKey = aircraftGroupKey(aircraft, kind);
+    const matchesLegacyName = kind === "airline" && actualKey && aircraft.airline_name?.trim().toUpperCase() === key;
+    if (actualKey !== key && !matchesLegacyName) return false;
+  }
   const { terms, flightNumbers } = query;
   if (terms.length) {
     const haystack = [aircraft.callsign, aircraft.airline_name, aircraft.airline_code, aircraft.registration, aircraft.aircraft_type, aircraft.aircraft_description, aircraft.icao24]

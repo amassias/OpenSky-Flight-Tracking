@@ -31,3 +31,14 @@ it("groups operator variants by their ICAO code when available", () => {
   ] as Flight[];
   expect(viewStats(flights).airlines).toEqual([{ name: "Air France", key: "AFR", count: 2 }]);
 });
+
+it("joins catalogued global callsigns to the operator from the local feed", () => {
+  const flights = [
+    f({ callsign: "AFR12" }),
+    f({ callsign: "AFR34", airline_code: "AFR", airline_name: "Air France" }),
+    f({ callsign: "AFR56", registration: "AF-R56" }),
+    f({ callsign: "ZZZ12" }),
+    f({ callsign: "AFR78", military: true }),
+  ];
+  expect(viewStats(flights).airlines).toEqual([{ name: "Air France", key: "AFR", count: 2 }]);
+});
