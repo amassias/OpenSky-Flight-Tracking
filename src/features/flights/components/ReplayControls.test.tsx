@@ -17,20 +17,28 @@ describe("ReplayControls", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it("shows the slider at once, at the aircraft's latest point, and goes back in time as soon as it moves", () => {
+    render(<><ReplayControls path={path} icao24="abc" /><Probe /></>);
+    const slider = screen.getByRole("slider", { name: "Replay position" });
+    expect(slider).toHaveValue("1100");
+    fireEvent.change(slider, { target: { value: "1040" } });
+    expect(screen.getByTestId("state")).toHaveTextContent("on 1040 paused");
+  });
+
   it("starts at the first recorded point, pauses, scrubs and closes", async () => {
     vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
     try {
       render(<><ReplayControls path={path} icao24="abc" /><Probe /></>);
-      await userEvent.click(screen.getByRole("button", { name: "Replay this flight" }));
+      await userEvent.click(screen.getByRole("button", { name: "Play" }));
       expect(screen.getByTestId("state")).toHaveTextContent("on 1000 playing");
       await userEvent.click(screen.getByRole("button", { name: "Pause" }));
       expect(screen.getByTestId("state")).toHaveTextContent("on 1000 paused");
       fireEvent.change(screen.getByRole("slider", { name: "Replay position" }), { target: { value: "1050" } });
       expect(screen.getByTestId("state")).toHaveTextContent("on 1050 paused");
       expect(screen.getByRole("status")).toHaveTextContent("UTC");
-      await userEvent.click(screen.getByRole("button", { name: "Close replay" }));
+      await userEvent.click(screen.getByRole("button", { name: "Back to live" }));
       expect(screen.getByTestId("state")).toHaveTextContent("off");
-      expect(screen.getByRole("button", { name: "Replay this flight" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Back to live" })).not.toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }
@@ -52,7 +60,7 @@ describe("ReplayControls", () => {
 
   it("stops the replay when the component goes away", async () => {
     const { unmount } = render(<><ReplayControls path={path} icao24="abc" /><Probe /></>);
-    await userEvent.click(screen.getByRole("button", { name: "Replay this flight" }));
+    await userEvent.click(screen.getByRole("button", { name: "Play" }));
     unmount();
     render(<Probe />);
     expect(screen.getByTestId("state").textContent).toBe("off");

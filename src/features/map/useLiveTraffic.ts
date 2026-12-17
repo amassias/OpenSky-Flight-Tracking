@@ -3,7 +3,7 @@ import { api, ApiError } from "../../shared/api";
 import type { Bounds, LiveAircraft, LiveFlightsResponse } from "../../shared/types";
 import { splitBoundsIntoTiles, viewportTileCount } from "../../shared/utils";
 import { newestFix, preserveAirframeAppearance, isAircraftInBounds, LIVE_AIRCRAFT_CACHE_TTL_MS, pruneExpiredViewportCache, viewportCacheKey, writeViewportCache, type ViewportCacheEntry } from "../flights/liveCache";
-import { causeFromError, causeFromReason, snapshotAgeSeconds, type LiveCause } from "./liveStatus";
+import { causeFromError, causeFromReason, type LiveCause } from "./liveStatus";
 
 const REDUCED_COVERAGE_CELLS = 4;
 const LOCAL_FEED_REFRESH_SECONDS = 8;
@@ -87,7 +87,6 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
   const globalCacheRef = useRef<{ response: LiveFlightsResponse; until: number } | null>(null);
   const globalRequestRef = useRef<Promise<LiveFlightsResponse> | null>(null);
   const keptSnapshotRef = useRef<KeptSnapshot | null>(null);
-  const lastAnswerRef = useRef<LastAnswer | null>(null);
   const degradationRef = useRef<{ cause: LiveCause | null; reducedCoverage: boolean }>({ cause: null, reducedCoverage: false });
   useEffect(() => {
     if (!bounds || !liveAvailable || !liveEnabled) return;
@@ -318,9 +317,6 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
           }
         }
         if (controller.signal.aborted) return;
-        if (!(wideView && keptSnapshotRef.current)) {
-          lastAnswerRef.current = { time: response.time, receivedAt: Date.now() };
-        }
         // A cached world remains available for the next pan. Only merge its current viewport.
         mergeAircraft(response.states, globalResponse ? tile : undefined);
         loadedTiles += 1;
@@ -397,16 +393,5 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
     };
   }, [bounds, liveAvailable, liveEnabled, liveProbePending, liveRefresh, requestLiveRefresh, visibleBoundsRef]);
 
-  const [statusNow, setStatusNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!liveState.cause) return;
-    setStatusNow(Date.now());
-    const timer = setInterval(() => setStatusNow(Date.now()), 5_000);
-    return () => clearInterval(timer);
-  }, [liveState.cause]);
-  const globalObservation = bounds && viewportTileCount(bounds) > 2 ? keptSnapshotRef.current?.observation : undefined;
-  const lastAnswer = globalObservation ?? lastAnswerRef.current;
-  const snapshotAge = lastAnswer ? snapshotAgeSeconds(lastAnswer, statusNow) : null;
-  const usingGlobalContext = Boolean(liveState.reducedCoverage && globalObservation);
-  return { liveState, snapshotAge, usingGlobalContext, requestLiveRefresh };
+  return { liveState, requestLiveRefresh };
 }

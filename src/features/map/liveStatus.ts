@@ -20,39 +20,19 @@ export function causeFromReason(reason: DegradedReason | undefined): LiveCause {
   return reason === "quota" ? "quota" : "provider";
 }
 
-/**
- * Age of the positions on the map. It counts from the absolute time of the snapshot (unix seconds):
- * a CDN may hand out an answer long after it was made, so a relative age the server wrote into the
- * body would be stale on arrival. Without a snapshot time the age counts from the moment of receipt.
- */
-export function snapshotAgeSeconds({ time, receivedAt }: { time: number | null; receivedAt: number }, nowMs: number): number {
-  const observedAt = time != null ? time * 1000 : receivedAt;
-  return Math.max(0, (nowMs - observedAt) / 1000);
-}
-
 interface LiveStatusInput {
   count: number;
   cause: LiveCause | null;
-  /** Age of the snapshot kept on the map, when known. */
-  ageSeconds: number | null;
-  /** Only Local feed cells answered, so far fewer aircraft than the Global snapshot. */
+  /** Only the area around the centre is current: the world view is behind. */
   reducedCoverage: boolean;
-  usingGlobalContext?: boolean;
 }
 
-/** Map status line. The last snapshot stays visible and is labelled with its age. */
-export function describeLiveStatus({ count, cause, ageSeconds, reducedCoverage, usingGlobalContext }: LiveStatusInput): string {
+/** Map status line: a few words, with no ages. */
+export function describeLiveStatus({ count, cause, reducedCoverage }: LiveStatusInput): string {
   const counted = translate("live.statusCount", { count });
   if (!cause) return counted;
   if (count === 0) return translate("live.statusDown", { cause: translate(CAUSE_KEY[cause]) });
-  const parts = [counted];
-  if (reducedCoverage) parts.push(translate("live.statusReduced"));
-  if (ageSeconds != null) {
-    const source = translate(usingGlobalContext ? "live.sourceGlobal" : reducedCoverage ? "live.sourceLocal" : "live.sourceSnapshot");
-    parts.push(translate("live.statusAge", { source, seconds: Math.max(0, Math.round(ageSeconds)) }));
-  }
-  parts.push(translate(CAUSE_KEY[cause]));
-  return parts.join(", ");
+  return `${counted} · ${translate(reducedCoverage ? "live.zoomIn" : "live.stalled")}`;
 }
 
 /** What the empty "In view" list says: the real cause, or advice to move the map. */

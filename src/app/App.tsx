@@ -7,7 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import { TriangleAlert } from "../shared/components/icons";
 import { List } from "../shared/components/customIcons";
-import { sameLiveFlight } from "../features/flights/flightTelemetry";
+import { sameLiveFlight, withNewerFix } from "../features/flights/flightTelemetry";
 import { mergeFlightDetails } from "../features/flights/flightDetails";
 import { aircraftPhoto, api, readableApiError } from "../shared/api";
 import type { AirportView } from "../features/airports/components/AirportTab";
@@ -19,6 +19,7 @@ import { FlightMap } from "../features/map/components/FlightMap";
 import { MapToolbar } from "../features/map/components/MapToolbar";
 import { OmniSearch } from "./components/OmniSearch";
 import { PanelBoundary } from "../shared/components/PanelBoundary";
+import { newerFix, useSelectedFix } from "../features/flights/hooks/useSelectedFix";
 import { preloadable } from "../shared/preloadable";
 import { Topbar } from "./components/Topbar";
 import { TrafficPanel, type TrafficTab } from "./components/TrafficPanel";
@@ -40,12 +41,10 @@ if (typeof window !== "undefined") {
   else setTimeout(prefetch, 2000);
 }
 import { embedMode } from "./embed";
-import { tripDraft } from "../features/trip/tripDraft";
 import { buildUrlQuery, readSharedFilters, readSharedReplay } from "./urlState";
 import { deriveAirportBoard, liveSnapshotSummary } from "./liveBoard";
 import { useMapViewState } from "./useMapViewState";
 const Onboarding = lazy(() => import("./components/Onboarding").then(module => ({ default: module.Onboarding })));
-const TripPlanner = lazy(() => import("../features/trip/TripPlanner").then(module => ({ default: module.TripPlanner })));
 const WatchList = lazy(() => import("../features/alerts/components/WatchList").then(module => ({ default: module.WatchList })));
 const GlobalAlerts = lazy(() => import("../features/alerts/components/GlobalAlerts").then(module => ({ default: module.GlobalAlerts })));
 const HourlyTraffic = lazy(() => import("../features/airports/components/HourlyTraffic").then(module => ({ default: module.HourlyTraffic })));
@@ -109,15 +108,6 @@ export function App() {
     setFilterGroup(next.group);
     setFilterQuery(next.query);
   }, [setStoredFilters, sharedFilters]);
-  const [tripOpen, setTripOpen] = useState(() => initialParams.get("trip") === "1");
-  const [tripParams, setTripParams] = useState(initialParams);
-  const tripTrigger = useRef<HTMLElement | null>(null);
-  const closeTrip = useCallback(() => setTripOpen(false), []);
-  const openTrip = useCallback((flight?: Flight, trigger?: HTMLElement) => {
-    tripTrigger.current = trigger ?? null;
-    setTripParams(flight ? tripDraft(flight) : new URLSearchParams());
-    setTripOpen(true);
-  }, []);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const closeShortcuts = useCallback(() => setShortcutsOpen(false), []);
   const [tab, setTab] = useState<TrafficTab>(initialParams.get("airport") ? "airport" : "live");
@@ -277,13 +267,15 @@ export function App() {
     retry: false,
   });
 
+  const selectedFix = useSelectedFix(selectedFlight, liveEnabled && liveAvailable);
+
   // The selected aircraft keeps reporting after the click. Only a flight picked
   // from the live map or board is the current one; a recorded flight from an
   // earlier date must not borrow today's position for the same airframe.
   const liveSelected = useMemo(() => {
     if (!selectedFlight || selectedFlight.data_source === "scheduled" || !(selectedFlight.primary_time === 0 || selectedFlight.data_source === "live-nearby")) return null;
-    return liveFallbackSnapshot?.data.states.find((aircraft) => sameLiveFlight(selectedFlight, aircraft)) ?? null;
-  }, [liveFallbackSnapshot, selectedFlight]);
+    return newerFix(liveFallbackSnapshot?.data.states.find((aircraft) => sameLiveFlight(selectedFlight, aircraft)) ?? null, selectedFix);
+  }, [liveFallbackSnapshot, selectedFix, selectedFlight]);
 
   const detailsFlight = useMemo(
     () => mergeFlightDetails({ selectedFlight, liveSelected, route: route.data, flightInfo: flightInfo.data }),
@@ -322,8 +314,6 @@ export function App() {
   });
 
   useEffect(() => {
-    // The trip planner writes its own address while it is open.
-    if (tripOpen) return;
     const openingSharedFlight = Boolean(sharedIcao24 && !restoredFlight.current);
     urlTracksMapRef.current = !request && !selectedFlight && !openingSharedFlight;
     const query = buildUrlQuery({ request, airportView, selectedFlight, openingSharedFlight, sharedIcao24, view: latestViewRef.current ?? mapView, filters: sharedFilters ?? undefined, replayTime });
@@ -331,7 +321,7 @@ export function App() {
     // Follow mode settles the map every second; Safari throttles (and throws
     // on) frequent replaceState calls, so skip the ones that change nothing.
     if (next !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(null, "", next);
-  }, [airportView, latestViewRef, mapView, replayTime, request, selectedFlight, sharedFilters, sharedIcao24, tripOpen, urlTracksMapRef]);
+  }, [airportView, latestViewRef, mapView, replayTime, request, selectedFlight, sharedFilters, sharedIcao24, urlTracksMapRef]);
 
   const titleAirport = request ? request.airport.iata || request.airport.icao : null;
   useEffect(() => {
@@ -422,8 +412,8 @@ export function App() {
     }
   }, [setToast, watchNotify]));
   const filteredLive = useMemo(
-    () => filterAircraft(liveStates, deferredFilters).map((flight) => ({ ...flight, data_source: "live-nearby" as const })),
-    [deferredFilters, liveStates],
+    () => filterAircraft(liveStates, deferredFilters).map((flight) => ({ ...withNewerFix(flight, detailsFlight), data_source: "live-nearby" as const })),
+    [deferredFilters, detailsFlight, liveStates],
   );
   const filtersActive = activeFilterCount(deferredFilters) > 0;
 
@@ -673,7 +663,6 @@ export function App() {
         onToggleTheme={toggleTheme}
         onShowTour={() => setTourOpen(true)}
         onShowShortcuts={() => setShortcutsOpen(true)}
-        onPlanTrip={() => openTrip()}
         search={(
           <OmniSearch
             focusRequest={searchFocusRequest}
@@ -693,6 +682,7 @@ export function App() {
 
       <main id="workspace" tabIndex={-1} className={`workspace ${dockOpen ? "has-dock" : ""} ${dockOpen && sheetExpanded ? "sheet-expanded" : ""} ${trafficOpen ? "traffic-open" : ""}`}>
         <FlightMap
+          viewKey={tab}
           // A shared map position wins over the home airport until one is opened.
           airport={request?.airport ?? (sharedView ? null : homeAirport)}
           airportFocusRequest={airportFocusRequest}
@@ -779,7 +769,6 @@ export function App() {
             <PanelBoundary key="details" label="flight details" resetKey={detailsFlight.icao24} frameClassName="details-drawer dock-panel">
             <Suspense fallback={<aside className="details-drawer dock-panel" aria-busy="true" />}>
             <FlightDetails
-              onPlanTrip={openTrip}
               replayTime={replayTime}
               onShareReplay={shareReplay}
               flight={detailsFlight}
@@ -858,7 +847,6 @@ export function App() {
                     )}
                     <FlightList
                       variant="live"
-                      onFilterGroup={group => setFilters({ ...filters, group })}
                       emptyMessage={liveCause ? listEmptyMessage(liveCause) : undefined}
                       flights={filteredLive}
                       selectedFlight={selectedFlight}
@@ -933,7 +921,6 @@ export function App() {
       </main>
 
       {tourOpen && <Suspense fallback={null}><Onboarding onClose={closeTour} /></Suspense>}
-      {tripOpen && <Suspense fallback={null}><TripPlanner initialParams={tripParams} returnFocusTo={tripTrigger.current} onClose={closeTrip} /></Suspense>}
       <Suspense fallback={null}><AnimatePresence>{shortcutsOpen && <ShortcutsDialog onClose={closeShortcuts} />}</AnimatePresence></Suspense>
 
       <AnimatePresence>

@@ -54,11 +54,11 @@ describe("FlightList live board", () => {
     expect(screen.getByRole("combobox", { name: /sort order/i })).toHaveValue("distance_asc");
   });
 
-  it("shows distance and direction on a distance-sorted board and a collapsed view summary", async () => {
+  it("shows distance and direction on a distance-sorted board, with no view summary", async () => {
     window.localStorage.clear();
     render(<FlightList flights={live} variant="live" selectedFlight={null} loading={false} hasSearched onSelect={vi.fn()} onRetry={vi.fn()} referencePoint={[49.0097, 2.5479]} />);
     expect(screen.getAllByTitle("Distance and direction from the map centre").length).toBe(3);
-    expect(screen.getByText("View summary: 3 aircraft")).toBeInTheDocument();
+    expect(screen.queryByText(/View summary/)).not.toBeInTheDocument();
   });
 
   it("keeps the pressed order while the camera moves, then re-sorts on release (issue #31)", async () => {
@@ -136,19 +136,19 @@ describe("FlightList exploration and recovery", () => {
   });
 });
 
-it("shows fix age only when the fix is older than 60 s", () => {
+it("shows fix age only when the fix is older than three minutes", () => {
   const now = Math.floor(Date.now() / 1000);
   vi.spyOn(Date, "now").mockReturnValue(now * 1000);
   render(<FlightList variant="live" flights={[
     {icao24:"new001",callsign:"NEW1",on_ground:false,time_position:now-4,last_contact:now},
     {icao24:"edge01",callsign:"EDGE1",on_ground:false,time_position:now-60,last_contact:now},
-    {icao24:"old001",callsign:"OLD1",on_ground:false,time_position:now-125,last_contact:now},
+    {icao24:"old001",callsign:"OLD1",on_ground:false,time_position:now-205,last_contact:now},
     {icao24:"unk001",callsign:"UNKNOWN1",on_ground:false,last_contact:now},
   ]} selectedFlight={null} loading={false} hasSearched onSelect={vi.fn()} onRetry={vi.fn()} />);
   expect(screen.queryByText("Seen 4s ago")).not.toBeInTheDocument();
   expect(screen.queryByText("Seen 1m 0s ago")).not.toBeInTheDocument();
-  expect(screen.getByText("Seen 2m 5s ago")).toHaveClass("freshness-delayed");
-  expect(screen.getByText("Position age unknown")).toHaveClass("freshness-unknown");
+  expect(screen.getByText("Seen 3m 25s ago")).toHaveClass("freshness-delayed");
+  expect(screen.queryByText("Position age unknown")).not.toBeInTheDocument();
 });
 
 describe("FlightList live card carries the hover-preview facts", () => {

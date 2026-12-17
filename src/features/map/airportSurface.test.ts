@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fetchSurface, surfaceQuery, surfaceToGeoJson } from "./airportSurface";
+import { fetchRunways, fetchSurface, surfaceQuery, surfaceToGeoJson } from "./airportSurface";
 
 const runway = { type: "way", tags: { aeroway: "runway", ref: "09L/27R" }, geometry: [{ lat: 49, lon: 2.5 }, { lat: 49.001, lon: 2.55 }] };
 const apron = { type: "way", tags: { aeroway: "apron" }, geometry: [{ lat: 1, lon: 1 }, { lat: 1, lon: 2 }, { lat: 2, lon: 2 }, { lat: 1, lon: 1 }] };
@@ -39,5 +39,19 @@ describe("fetchSurface", () => {
   it("returns null when every endpoint fails, and rejects an error page", async () => {
     const fetcher = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ error: "banned" }) });
     expect(await fetchSurface(49, 2.5, fetcher as unknown as typeof fetch)).toBeNull();
+  });
+});
+
+describe("fetchRunways", () => {
+  it("draws the bundled runways of one airport, from the file of its area", async () => {
+    const fetcher = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ LFPG: [["09L/27R", 2.51, 49.02, 2.57, 49.03]] }) });
+    const result = await fetchRunways("LFPG", 49.01, 2.55, fetcher as unknown as typeof fetch);
+    expect(fetcher.mock.calls[0][0]).toBe("/data/runways/4_0.json");
+    expect(result?.features).toEqual([{ type: "Feature", properties: { kind: "runway", ref: "09L/27R" }, geometry: { type: "LineString", coordinates: [[2.51, 49.02], [2.57, 49.03]] } }]);
+  });
+
+  it("returns null for an airport with no recorded runway", async () => {
+    const fetcher = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
+    expect(await fetchRunways("ZZZZ", 0, 0, fetcher as unknown as typeof fetch)).toBeNull();
   });
 });

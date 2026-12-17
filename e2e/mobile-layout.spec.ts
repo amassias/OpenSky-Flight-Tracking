@@ -61,24 +61,6 @@ test("clear, panel-close and segmented controls reach 44 px on touch screens", a
   await expectTouchTarget(page.getByRole("button", { name: "Clear search" }), "clear search");
 });
 
-test("the map legend opens only on request inside Display", async ({ page }) => {
-  await page.goto("/");
-  const legend = page.locator("details").filter({ has: page.getByText("Map legend", { exact: true }) });
-  await expect(legend).toHaveCount(0);
-
-  const display = page.getByRole("button", { name: /^Display/ });
-  await display.click();
-  await expect(display).toHaveAttribute("aria-expanded", "true");
-  await expect(legend).toBeVisible();
-  expect(await legend.getAttribute("open")).toBeNull();
-
-  await legend.locator("summary").click();
-  await expect(legend).toHaveAttribute("open", "");
-  await page.getByRole("button", { name: "Close Display", exact: true }).click();
-  await expect(display).toHaveAttribute("aria-expanded", "false");
-  await expect(legend).toHaveCount(0);
-});
-
 test("secondary buttons reach 44 px on touch screens", async ({ page, isMobile }) => {
   test.skip(!isMobile, "Phone layout only.");
   await page.goto("/");

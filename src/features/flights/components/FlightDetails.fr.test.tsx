@@ -22,13 +22,12 @@ describe("flight panel in French", () => {
     vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response(JSON.stringify({ success: false }), { status: 404 }))));
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(<QueryClientProvider client={client}><FlightDetails flight={flight} track={track} trackLoading={false} onRetryTrack={vi.fn()} onClose={vi.fn()} onShare={vi.fn()} onToggleWatch={vi.fn()} /></QueryClientProvider>);
-    await screen.findByRole("slider");
+    await screen.findByRole("slider", { name: "Moment du vol" });
     const panel = screen.getByRole("complementary");
     const spoken = [...panel.querySelectorAll("[aria-label], [title]")].map(node => `${node.getAttribute("aria-label") ?? ""} ${node.getAttribute("title") ?? ""}`).join(" ");
     const words = `${panel.textContent} ${spoken}`;
     expect(words).not.toMatch(/Position updated|Estimated map|progress|remaining|Speed|Track\b|Ground|Selected|Close|Copy|Watch|Origin\b|Registration|Aircraft|Also on|Inspect|Replay/);
     expect(words).toMatch(/Vitesse/);
-    expect(words).toMatch(/Position mise à jour/);
   });
 
   it("translates the unknown altitude in the legend", () => {

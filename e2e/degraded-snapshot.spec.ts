@@ -38,24 +38,23 @@ async function mockApi(page: Page, mode: Mode, calls: string[] = []) {
   });
 }
 
-// The age shown comes from the snapshot's absolute time, never from the relative age_seconds a CDN may have kept.
-test('a delayed OpenSky keeps the snapshot on the map labelled with its age', async ({ page }) => {
+// No ages on screen: a delayed world view says so in a few words.
+test('a delayed OpenSky keeps the snapshot on the map labelled as paused', async ({ page }) => {
   await mockApi(page, { snapshot: () => ({ status: 200, json: snapshot({ degraded: true, degraded_reason: 'provider', age_seconds: 0, time: Math.floor(Date.now() / 1000) - 40, notice: 'Live refresh delayed.' }) }), cells: 'fail' });
   await page.goto('/?at=48,5,5');
   const status = page.locator('.map-status');
   await expect(status).toContainText('300 aircraft', { timeout: 10_000 });
-  await expect(status).toContainText(/snapshot from (4\d|5\d) s ago/);
-  await expect(status).toContainText('OpenSky is not answering');
+  await expect(status).toContainText('updates paused');
+  await expect(status).not.toContainText(/\d+ s ago/);
   await expect(status).not.toContainText('Zoom out');
 });
 
-test('an exhausted credit budget is named as the quota', async ({ page }) => {
+test('an exhausted credit budget keeps the world on the map', async ({ page }) => {
   await mockApi(page, { snapshot: () => ({ status: 200, json: snapshot({ degraded: true, degraded_reason: 'quota', age_seconds: 0, time: Math.floor(Date.now() / 1000) - 600 }) }), cells: 'fail' });
   await page.goto('/?at=48,5,5');
   const status = page.locator('.map-status');
   await expect(status).toContainText('300 aircraft', { timeout: 10_000 });
-  await expect(status).toContainText('snapshot from');
-  await expect(status).toContainText('OpenSky credit budget reached');
+  await expect(status).toContainText('updates paused');
 });
 
 test('when the snapshot is unavailable a wide view falls back to a few local cells', async ({ page }) => {
@@ -63,9 +62,7 @@ test('when the snapshot is unavailable a wide view falls back to a few local cel
   await mockApi(page, { snapshot: () => ({ status: 503, json: { success: false, error: 'OpenSky down' } }), cells: 'ok' }, calls);
   await page.goto('/?at=48,5,5');
   const status = page.locator('.map-status');
-  await expect(status).toContainText('reduced coverage', { timeout: 10_000 });
-  await expect(status).toContainText('local observations from');
-  await expect(status).toContainText('OpenSky is not answering');
+  await expect(status).toContainText('zoom in for live traffic', { timeout: 10_000 });
   const cells = calls.filter(path => path === '/api/live-flights').length;
   expect(cells).toBeGreaterThan(1);
   // At most four cells per attempt at the snapshot, never the old 24 to 36 tiles.
@@ -81,8 +78,7 @@ test('the last snapshot is never erased when the backend becomes unreachable', a
   down = true;
   await page.clock.setFixedTime(new Date(Date.now() + 90_000));
   await page.getByRole('button', { name: 'Zoom out' }).click();
-  await expect(status).toContainText('snapshot from', { timeout: 10_000 });
-  await expect(status).toContainText('SkyTrace cannot be reached');
+  await expect(status).toContainText('updates paused', { timeout: 10_000 });
   await expect(status).toContainText('300 aircraft');
 });
 
@@ -101,8 +97,7 @@ test('a successful but 44-minute-old snapshot switches to fresh local positions 
   await mockApi(page, { snapshot: () => ({ status: 200, json: snapshot({ time: Math.floor(Date.now() / 1000) - 44 * 60 }) }), cells: 'ok' }, calls);
   await page.goto('/?at=48,5,5');
   const status = page.locator('.map-status');
-  await expect(status).toContainText('reduced coverage', { timeout: 10_000 });
-  await expect(status).toContainText(/global snapshot from 26[4-5]\d s ago/);
+  await expect(status).toContainText('zoom in for live traffic', { timeout: 10_000 });
   expect(calls).toContain('/api/live-flights');
   await expect(page.getByLabel('Connection status')).toContainText('Delayed');
   await expect(page.locator('[data-icao24^="c"]')).not.toHaveCount(0);
@@ -123,7 +118,7 @@ test('a delayed local fallback cannot erase the last global observations', async
     }] },
   }));
   await page.goto('/?at=48,5,5');
-  await expect(page.locator('.map-status')).toContainText('reduced coverage', { timeout: 10_000 });
+  await expect(page.locator('.map-status')).toContainText('zoom in for live traffic', { timeout: 10_000 });
   await expect(page.locator('[data-icao24="400000"]')).toHaveCount(1);
   await expect(page.locator('[data-icao24="400001"]')).toHaveCount(1);
 });
@@ -136,11 +131,10 @@ test('fresh coverage returns after a missed global publication while local traff
   });
   await page.goto('/?at=48,5,5');
   const status = page.locator('.map-status');
-  await expect(status).toContainText('reduced coverage');
-  await expect(status).toContainText('local observations from');
+  await expect(status).toContainText('zoom in for live traffic');
   publicationMissed = false;
   await page.clock.setFixedTime(new Date(Date.now() + 120_000));
   await page.getByRole('button', { name: 'Zoom out' }).click();
   await expect(status).toContainText('300 aircraft');
-  await expect(status).not.toContainText('reduced coverage');
+  await expect(status).not.toContainText('zoom in for live traffic');
 });

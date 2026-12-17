@@ -14,7 +14,7 @@ const flight = {
 function renderDetails(overrides: Partial<Flight> = {}, observer: [number, number] | null = null, track?: TrackResponse, photo?: AircraftPhoto, onFilterOperator?: (operator: string) => void) {
   vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response(JSON.stringify({ success: false }), { status: 404 }))));
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
+  return render(
     <QueryClientProvider client={client}>
       <FlightDetails flight={{ ...flight, ...overrides }} track={track} photo={photo} trackLoading={false} onRetryTrack={vi.fn()} onClose={vi.fn()} onShare={vi.fn()} observer={observer} onFilterOperator={onFilterOperator} />
     </QueryClientProvider>,
@@ -27,6 +27,19 @@ describe("FlightDetails", () => {
     renderDetails({}, null, undefined, undefined, onFilterOperator);
     await userEvent.click(screen.getByRole("button", { name: "Show this operator in view" }));
     expect(onFilterOperator).toHaveBeenCalledWith("Air France");
+  });
+
+  it("shows one altitude, with the target only while the aircraft is climbing or descending", () => {
+    const view = renderDetails({ latitude: 49, longitude: 2, baro_altitude: 5486, vertical_rate: 8, nav_altitude_mcp: 28000, velocity: 166 });
+    expect(screen.getByText(/towards 28,000 ft/)).toBeInTheDocument();
+    view.unmount();
+    renderDetails({ latitude: 49, longitude: 2, baro_altitude: 8534, vertical_rate: 0, nav_altitude_mcp: 28000, velocity: 166 });
+    expect(screen.queryByText(/towards/)).not.toBeInTheDocument();
+  });
+
+  it("links FlightAware to this flight, not to its home page", () => {
+    renderDetails({ callsign: "AFR1234", departure_airport: "LFPG", arrival_airport: "LIRF", route_source: "flightaware" });
+    for (const link of screen.getAllByRole("link", { name: /FlightAware/ })) expect(link).toHaveAttribute("href", "https://www.flightaware.com/live/flight/AFR1234");
   });
 
   it("names the aircraft type in its chip", () => {

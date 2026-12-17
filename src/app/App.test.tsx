@@ -336,7 +336,7 @@ describe("App", () => {
           live_state: { icao24: "39abcd", callsign: "AFR999", latitude: 50, longitude: 3, time_position: now, last_contact: now, squawk: "7700", emergency: "general" } }) });
     renderApp();
     expect(await screen.findByText("Other episode packet")).toBeInTheDocument();
-    expect(screen.getByText(/Position delayed/)).toBeInTheDocument();
+    expect(screen.getByText(/Signal lost/)).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Flight alerts and events" })).not.toBeInTheDocument();
   });
 
@@ -354,7 +354,7 @@ describe("Traffic panel in French", () => {
     expect(await screen.findByText(/Dézoomez ou déplacez la carte/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Ouvrir le panneau de trafic|Réduire le panneau de trafic/ })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "lose the map" }));
-    expect(await screen.findByText(/La carte est indisponible/)).toBeInTheDocument();
+    expect(await screen.findByText(/Carte indisponible/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Chercher un vol" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Parcourir les aéroports" })).toBeInTheDocument();
   });

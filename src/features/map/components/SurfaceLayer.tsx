@@ -4,13 +4,13 @@ import type { Airport } from "../../../shared/types";
 import { LAYERS, useGeoJsonLayers } from "../mapLayers";
 import { useMapHandle } from "../mapHandle";
 import { setOverlayInfo } from "../overlays";
-import { SURFACE_ATTRIBUTION, SURFACE_MIN_ZOOM, fetchSurface } from "../airportSurface";
+import { SURFACE_ATTRIBUTION, RUNWAY_MIN_ZOOM, SURFACE_MIN_ZOOM, fetchRunways, fetchSurface } from "../airportSurface";
 
 const SOURCE = "surface";
 const LAYER_SPECS: LayerSpecification[] = [
   { id: LAYERS.surfaceApron, type: "fill", source: SOURCE, filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": "#8a93a0", "fill-opacity": 0.22 } },
   { id: LAYERS.surfaceTaxiway, type: "line", source: SOURCE, filter: ["==", ["get", "kind"], "taxiway"], paint: { "line-color": "#e0a030", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.8, 16, 3] }, layout: { "line-cap": "round" } },
-  { id: LAYERS.surfaceRunway, type: "line", source: SOURCE, filter: ["==", ["get", "kind"], "runway"], paint: { "line-color": "#f2f2f2", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 2, 16, 9], "line-opacity": 0.9 }, layout: { "line-cap": "butt" } },
+  { id: LAYERS.surfaceRunway, type: "line", source: SOURCE, filter: ["==", ["get", "kind"], "runway"], paint: { "line-color": "#2563eb", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 2, 12, 3, 16, 10], "line-opacity": 0.9 }, layout: { "line-cap": "butt" } },
 ];
 const cache = new Map<string, GeoJSON.FeatureCollection>();
 
@@ -26,18 +26,37 @@ export function SurfaceLayer({ airport }: { airport: Pick<Airport, "icao" | "lat
     const { icao, latitude, longitude } = airport;
     let cancelled = false;
     const controller = new AbortController();
+    // Bundled runways as soon as the airport is in sight; OpenStreetMap's full layout closer in.
+    let runways: Promise<GeoJSON.FeatureCollection | null> | null = null;
+    let asked = false;
     const load = async () => {
-      if (map.getZoom() < SURFACE_MIN_ZOOM) { setOverlayInfo({ surface: "zoom" }); return; }
+      const zoom = map.getZoom();
+      if (zoom < RUNWAY_MIN_ZOOM) { if (!runways) setOverlayInfo({ surface: "zoom" }); return; }
       const known = cache.get(icao);
-      if (known) { setData(known); setOverlayInfo({ surface: known.features.length ? "ok" : "empty" }); return; }
-      setOverlayInfo({ surface: "loading" });
+      if (known) { setData(known); setOverlayInfo({ surface: "ok" }); return; }
+      if (!runways) {
+        setOverlayInfo({ surface: "loading" });
+        runways = fetchRunways(icao, latitude, longitude, fetch, controller.signal);
+        const bundled = await runways;
+        if (cancelled || cache.has(icao)) return;
+        if (bundled) { setData(bundled); setOverlayInfo({ surface: "runways" }); }
+        else if (map.getZoom() < SURFACE_MIN_ZOOM) { setOverlayInfo({ surface: "zoom" }); return; }
+      }
+      if (map.getZoom() < SURFACE_MIN_ZOOM || asked) return;
+      asked = true;
+      const bundled = await runways;
       const result = await fetchSurface(latitude, longitude, fetch, controller.signal);
       if (cancelled) return;
-      if (!result) { setOverlayInfo({ surface: "error" }); return; }
-      cache.set(icao, result);
-      setData(result);
-      setOverlayInfo({ surface: result.features.length ? "ok" : "empty" });
+      if (result?.features.length) {
+        cache.set(icao, result);
+        setData(result);
+        setOverlayInfo({ surface: "ok" });
+      } else if (!bundled) {
+        asked = false;
+        setOverlayInfo({ surface: result ? "empty" : "error" });
+      }
     };
+    setData({ type: "FeatureCollection", features: [] });
     void load();
     map.on("zoomend", load);
     return () => { cancelled = true; controller.abort(); map.off("zoomend", load); setOverlayInfo({ surface: undefined }); };

@@ -22,7 +22,7 @@ test("the first visit keeps the map clear and makes the tour available on reques
   const tour = page.getByRole("dialog");
   await expect(tour.getByRole("heading", { name: "Welcome to SkyTrace" })).toBeVisible();
   await tour.getByRole("button", { name: "Take the tour" }).click();
-  await expect(tour.getByRole("heading", { name: "The live map" })).toBeVisible();
+  await expect(tour.getByRole("heading", { name: "The map" })).toBeVisible();
   await tour.getByRole("button", { name: "Skip the tour" }).click();
   await expect(tour).toHaveCount(0);
 });

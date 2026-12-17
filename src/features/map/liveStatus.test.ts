@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "../../shared/api";
-import { causeFromError, describeLiveStatus, listEmptyMessage, snapshotAgeSeconds } from "./liveStatus";
+import { causeFromError, describeLiveStatus, listEmptyMessage } from "./liveStatus";
 
 describe("causeFromError", () => {
   it("reads a rate limit as the quota", () => {
@@ -18,22 +18,14 @@ describe("causeFromError", () => {
 
 describe("describeLiveStatus", () => {
   it("is plain when nothing is wrong", () => {
-    expect(describeLiveStatus({ count: 120, cause: null, ageSeconds: 4, reducedCoverage: false })).toBe("120 aircraft");
+    expect(describeLiveStatus({ count: 120, cause: null, reducedCoverage: false })).toBe("120 aircraft");
   });
-  it("labels a kept snapshot with its age and the cause", () => {
-    expect(describeLiveStatus({ count: 9000, cause: "provider", ageSeconds: 40, reducedCoverage: false }))
-      .toBe("9000 aircraft, snapshot from 40 s ago, OpenSky is not answering");
-    expect(describeLiveStatus({ count: 9000, cause: "quota", ageSeconds: 95, reducedCoverage: false }))
-      .toContain("OpenSky credit budget reached");
-    expect(describeLiveStatus({ count: 9000, cause: "backend", ageSeconds: 12, reducedCoverage: false }))
-      .toContain("SkyTrace cannot be reached");
-  });
-  it("says coverage is reduced when only local cells answered", () => {
-    expect(describeLiveStatus({ count: 300, cause: "quota", ageSeconds: 12, reducedCoverage: true }))
-      .toContain("reduced coverage");
+  it("says only what to do when the world view is behind, with no ages", () => {
+    expect(describeLiveStatus({ count: 300, cause: "quota", reducedCoverage: true })).toBe("300 aircraft · zoom in for live traffic");
+    expect(describeLiveStatus({ count: 9000, cause: "provider", reducedCoverage: false })).toBe("9000 aircraft · updates paused");
   });
   it("names the cause when there is nothing to show", () => {
-    expect(describeLiveStatus({ count: 0, cause: "quota", ageSeconds: null, reducedCoverage: false }))
+    expect(describeLiveStatus({ count: 0, cause: "quota", reducedCoverage: false }))
       .toBe("Live traffic unavailable: OpenSky credit budget reached");
   });
 });
@@ -47,15 +39,3 @@ describe("listEmptyMessage", () => {
   });
 });
 
-describe("snapshotAgeSeconds", () => {
-  it("counts from the absolute time of the snapshot, not from when this browser received it", () => {
-    // A CDN served this answer 50 s after the snapshot was taken; the age shown now is 50 s + 10 s later.
-    expect(snapshotAgeSeconds({ time: 1_000, receivedAt: 1_050_000 }, 1_060_000)).toBe(60);
-  });
-  it("falls back to the receipt time when the answer carries no snapshot time", () => {
-    expect(snapshotAgeSeconds({ time: null, receivedAt: 1_000_000 }, 1_012_000)).toBe(12);
-  });
-  it("never goes negative when the clocks disagree", () => {
-    expect(snapshotAgeSeconds({ time: 2_000, receivedAt: 1_000_000 }, 1_000_000)).toBe(0);
-  });
-});

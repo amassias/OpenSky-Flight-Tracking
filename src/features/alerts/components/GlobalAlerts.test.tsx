@@ -19,15 +19,15 @@ it("opens a fresh global signal and explains the code", async () => {
   const { onSelect } = setup();
   await userEvent.click(await screen.findByRole("button", { name: /TEST1/ }));
   expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ callsign: "TEST1" }));
-  expect(screen.getByText(/Latest snapshot/)).toBeVisible();
+  expect(screen.queryByText(/UTC/)).not.toBeInTheDocument();
   await userEvent.click(screen.getByText("What do these codes mean?"));
   expect(screen.getByText(/reason is not transmitted/)).toBeVisible();
 });
-it("keeps delayed observations distinct and prevents selection as live", async () => {
+it("keeps delayed observations distinct but still opens them", async () => {
   setup({ ...snapshot, status: "delayed", time: now - 100 });
-  expect(await screen.findByRole("button", { name: /TEST1/ })).toBeDisabled();
+  expect(await screen.findByRole("button", { name: /TEST1/ })).toBeEnabled();
   expect(screen.getByText("Updates delayed")).toBeVisible();
-  expect(screen.getByText(/not a current emergency report/)).toBeVisible();
+  expect(screen.getByText(/possibly out of date/)).toBeVisible();
 });
 it("hides an expired observation even if returned by a cache", async () => {
   setup({ ...snapshot, time: now - 301 });
@@ -44,5 +44,5 @@ it("does not present an outage as no emergencies and recovers on retry", async (
 });
 it("an old empty snapshot says current status is unknown", async () => {
   setup({ ...snapshot, status: "delayed", states: [], time: now - 100 });
-  expect(await screen.findByText(/Current status is unknown/)).toBeVisible();
+  expect(await screen.findByText(/No signal in the last observation/)).toBeVisible();
 });

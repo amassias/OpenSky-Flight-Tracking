@@ -47,30 +47,34 @@ export function ReplayControls({ path, icao24, initialTime, onShare }: { path: T
   }, [replay.active, replay.playing, bounds, end]);
 
   if (!bounds) return null;
-  if (!replay.active) {
-    return <div className="replay-controls"><button type="button" className="text-button" onClick={() => startReplay(bounds.start)}>{t("replay.start")}</button></div>;
-  }
-  const sample = sampleReplay(points, replay.time);
-  const atEnd = replay.time >= end;
+  const time = replay.active ? replay.time : end;
+  const sample = sampleReplay(points, time);
+  const atEnd = time >= end;
+  const playing = replay.active && replay.playing;
   return (
-    <div className="replay-controls active" role="group" aria-label={t("replay.group")}>
+    <div className={`replay-controls ${replay.active ? "active" : ""}`} role="group" aria-label={t("replay.group")}>
+      <input type="range" aria-label={t("replay.position")} min={bounds.start} max={end} step={1} value={Math.round(time)}
+        onChange={(event) => {
+          const next = Number(event.target.value);
+          if (replay.active) { setReplayPlaying(false); setReplayTime(next); } else startReplay(next, false);
+        }} />
       <div className="replay-row">
         <button type="button" className="text-button" onClick={() => {
-          if (atEnd) { setReplayTime(bounds.start); setReplayPlaying(true); } else setReplayPlaying(!replay.playing);
-        }}>{atEnd ? t("replay.again") : replay.playing ? t("replay.pause") : t("replay.play")}</button>
+          if (!replay.active) startReplay(bounds.start);
+          else if (atEnd) { setReplayTime(bounds.start); setReplayPlaying(true); }
+          else setReplayPlaying(!replay.playing);
+        }}>{playing && !atEnd ? t("replay.pause") : t("replay.play")}</button>
         <label className="replay-speed">
           <span>{t("replay.speed")}</span>
           <select value={replay.speed} onChange={(event) => setReplaySpeed(Number(event.target.value) as ReplaySpeed)}>
             {REPLAY_SPEEDS.map((speed) => <option key={speed} value={speed}>×{speed}</option>)}
           </select>
         </label>
-        {onShare && <button type="button" className="text-button" onClick={() => onShare(bounds.start, getReplay().time)}>{t("replay.shareInstant")}</button>}
-        <button type="button" className="text-button" onClick={stopReplay}>{t("replay.stop")}</button>
+        {replay.active && onShare && <button type="button" className="text-button" onClick={() => onShare(bounds.start, getReplay().time)}>{t("replay.shareInstant")}</button>}
+        {replay.active && <button type="button" className="text-button" onClick={stopReplay}>{t("replay.stop")}</button>}
       </div>
-      <input type="range" aria-label={t("replay.position")} min={bounds.start} max={end} step={1} value={Math.round(replay.time)}
-        onChange={(event) => { setReplayPlaying(false); setReplayTime(Number(event.target.value)); }} />
       <p className="replay-readout mono" role="status">
-        {utcTime(replay.time)} UTC, {sample?.onGround ? t("list.onGround") : sample?.altitude != null ? formatAltitude(sample.altitude) : "—"}
+        {utcTime(time)} UTC, {sample?.onGround ? t("list.onGround") : sample?.altitude != null ? formatAltitude(sample.altitude) : "—"}
         {sample?.inGap && <span className="replay-gap">, {t("replay.gap")}</span>}
       </p>
     </div>

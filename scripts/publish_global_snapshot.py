@@ -58,6 +58,9 @@ def main(output_path: str | os.PathLike, *, allow_anonymous: bool = True) -> int
         print("Skipping this OAuth-only slot because no access token is available.")
         return 0
     headers = {"Authorization": f"Bearer {token}"} if token else {}
+    if os.getenv("GITHUB_OUTPUT"):  # the workflow spaces its runs according to the quota in use
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as handle:
+            handle.write(f"auth={'oauth' if token else 'anonymous'}\n")
     response = requests.get(STATES_URL, params={"extended": 1}, headers=headers, timeout=60)
     print(
         f"opensky status={response.status_code} auth={'oauth' if token else 'anonymous'} "

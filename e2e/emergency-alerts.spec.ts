@@ -55,7 +55,7 @@ test('lists worldwide emergency signals on demand and handles unavailable data',
   if (await open.isVisible()) await open.click();
   await page.getByRole('tab',{name:'Alerts',exact:true}).click();
   await expect(page.getByText('Global emergency feed is temporarily unavailable.')).toBeVisible();
-  await expect(page.getByText(/No emergency squawks reported/)).not.toBeVisible();
+  await expect(page.getByText(/No emergency code right now/)).not.toBeVisible();
 });
 
 test('shows a provider diversion only for the matching flight instance', async ({page}) => {
@@ -73,17 +73,17 @@ test('labels a landing away from the planned destination as an estimate', async 
   await expect(page.getByText(/, unconfirmed/)).toBeVisible();
 });
 
-test('a delayed global observation is not selectable as a current emergency and recovers', async ({page}) => {
+test('a delayed global observation is marked as such, stays clickable and recovers', async ({page}) => {
   const open = page.getByRole('button', {name:'Open traffic panel'});
   if (await open.isVisible()) await open.click();
   const now = Math.floor(Date.now()/1000);
   await page.route('**/api/emergencies', route => route.fulfill({json:{success:true,states:[{icao24:'406a02',callsign:'BAW52T',squawk:'7700',emergency:'general'}],time:now-100,status:'delayed',retry_after_seconds:30}}));
   await page.getByRole('tab',{name:'Alerts',exact:true}).click();
   await expect(page.getByText('Updates delayed')).toBeVisible();
-  await expect(page.locator('.global-alert-row')).toBeDisabled();
+  await expect(page.locator('.global-alert-row')).toBeEnabled();
   await page.route('**/api/emergencies', route => route.fulfill({json:{success:true,states:[],time:now,status:'fresh',retry_after_seconds:60}}));
   await page.getByRole('button',{name:'Refresh',exact:true}).click();
-  await expect(page.getByText(/No emergency squawks reported/)).toBeVisible();
+  await expect(page.getByText(/No emergency code right now/)).toBeVisible();
   await expect(page.getByText('Updates delayed')).not.toBeVisible();
 });
 

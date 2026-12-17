@@ -46,3 +46,15 @@ export function positionAgeLabel(age: number | null): string {
   if (age < 3600) return translate("age.minutes", { m: Math.floor(age / 60), s: Math.floor(age % 60) });
   return translate("age.hours", { h: Math.floor(age / 3600) });
 }
+
+/** The map's row for the selected aircraft, brought up to the newer position the panel shows. */
+export function withNewerFix(state: LiveAircraft, flight: Flight | null): LiveAircraft {
+  if (!flight || !sameLiveFlight(flight, state) || (flight.time_position ?? 0) <= (state.time_position ?? 0)) return state;
+  return {
+    ...state,
+    latitude: flight.latitude ?? state.latitude, longitude: flight.longitude ?? state.longitude,
+    baro_altitude: flight.baro_altitude ?? state.baro_altitude, geo_altitude: flight.geo_altitude ?? state.geo_altitude,
+    velocity: flight.velocity ?? state.velocity, true_track: flight.true_track ?? state.true_track,
+    vertical_rate: flight.vertical_rate ?? state.vertical_rate, time_position: flight.time_position,
+  };
+}

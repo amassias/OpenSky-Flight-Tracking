@@ -301,8 +301,8 @@ test("replaces the flight drawer cleanly when another aircraft is selected", asy
 test("shows who owned and operated the selected airframe, and recent flights on request", async ({ page }) => {
   await page.locator(".aircraft-marker-wrap").first().dispatchEvent("click");
   const drawer = page.getByRole("complementary", { name: "Selected flight details" });
-  await expect(drawer.getByText("Airframe history")).toBeVisible();
-  await drawer.locator("summary").filter({ hasText: "Airframe history" }).click();
+  await expect(drawer.getByText("Aircraft history")).toBeVisible();
+  await drawer.locator("summary").filter({ hasText: "Aircraft history" }).click();
   const section = drawer.locator(".airframe");
   await expect(section.locator(".airframe-registration")).toHaveText("F-HABC");
   await expect(section.getByText("Airbus A350-941")).toBeVisible();
@@ -373,7 +373,7 @@ test("watches an aircraft, finds it in the alerts tab, and stops watching", asyn
   await page.getByRole("tab", { name: /Alerts/ }).click();
   await expect(watching.getByText("AFR123")).toBeVisible();
   await watching.getByRole("button", { name: "Stop watching AFR123" }).click();
-  await expect(watching.getByText(/Press the bookmark/)).toBeVisible();
+  await expect(watching.getByText(/Tap an aircraft/)).toBeVisible();
 });
 
 test("bottom-left map overlays never overlap", async ({ page, isMobile }) => {

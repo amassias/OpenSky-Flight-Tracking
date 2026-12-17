@@ -10,7 +10,7 @@ const inView = { icao24: "39abcd", callsign: "AFR123", baro_altitude: 10_000, on
 describe("WatchList", () => {
   it("explains how to add an aircraft when empty", () => {
     render(<WatchList entries={[]} live={[]} onOpen={vi.fn()} onRemove={vi.fn()} />);
-    expect(screen.getByText(/Press the bookmark/)).toBeInTheDocument();
+    expect(screen.getByText(/Tap an aircraft/)).toBeInTheDocument();
   });
 
   it("says which watched aircraft are in view and opens them", async () => {

@@ -27,15 +27,6 @@ test("the airport board keeps its heading levels in order", async ({ page }) => 
   expect(results.violations).toEqual([]);
 });
 
-test("no unreachable scroll area behind the trip planner", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("skytrace-traffic-open", "true"));
-  await page.goto("/?trip=1&at=49.01,2.55,10");
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await expect(page.locator(".flight-card").first()).toBeAttached();
-  const results = await new AxeBuilder({ page }).withRules(["scrollable-region-focusable"]).analyze();
-  expect(results.violations).toEqual([]);
-});
-
 test("the list is reachable by keyboard while it is still loading", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("skytrace-traffic-open", "true"));
   await page.route("**/api/live-flights**", () => new Promise(() => undefined));

@@ -1,0 +1,48 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "../../../shared/api";
+import type { Flight, LiveAircraft } from "../../../shared/types";
+import { sameLiveFlight } from "../flightTelemetry";
+
+const REFRESH_MS = 5_000;
+/** Half a side of the box asked around the aircraft, in degrees. */
+const REACH = 0.5;
+
+/**
+ * The newest position of the selected aircraft, asked at the click and then every few seconds,
+ * whether or not the map still shows the area it is in.
+ */
+export function useSelectedFix(selected: Flight | null, enabled: boolean): LiveAircraft | null {
+  const [last, setLast] = useState<LiveAircraft | null>(null);
+  const known = last && selected && last.icao24.toLowerCase() === selected.icao24.toLowerCase() ? last : null;
+  const latitude = known?.latitude ?? selected?.latitude;
+  const longitude = known?.longitude ?? selected?.longitude;
+  const current = Boolean(selected && selected.data_source !== "scheduled" && selected.data_source !== "opensky"
+    && (selected.data_source === "live-nearby" || selected.primary_time === 0));
+  useQuery({
+    queryKey: ["selected-fix", selected?.icao24],
+    enabled: enabled && current && latitude != null && longitude != null,
+    queryFn: async ({ signal }) => {
+      const response = await api.liveFlights({
+        lamin: Math.max(-90, latitude! - REACH), lamax: Math.min(90, latitude! + REACH),
+        lomin: Math.max(-180, longitude! - REACH), lomax: Math.min(180, longitude! + REACH),
+      }, signal, true);
+      const found = response.states.find(aircraft => sameLiveFlight(selected!, aircraft)) ?? null;
+      // A missed round keeps the last position: the panel says when the signal is lost.
+      if (found) setLast(found);
+      return found;
+    },
+    refetchInterval: REFRESH_MS,
+    refetchOnMount: "always",
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+  });
+  return known;
+}
+
+/** The more recent of the two observations of one aircraft. */
+export function newerFix(a: LiveAircraft | null, b: LiveAircraft | null): LiveAircraft | null {
+  if (!a || !b) return a ?? b;
+  return (b.time_position ?? 0) > (a.time_position ?? 0) ? b : a;
+}

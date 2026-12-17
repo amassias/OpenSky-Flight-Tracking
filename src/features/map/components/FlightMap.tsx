@@ -6,21 +6,22 @@ import { mapColors } from "../mapColors";
 import { AircraftGlLayer } from "./AircraftGlLayer";
 import { MapCanvas } from "./MapCanvas";
 import { RadarLayer } from "./RadarLayer";
+import { useRefreshOnChange } from "../useRefreshOnChange";
+import { useReplay } from "../../flights/replay";
 import { ReplayMarker } from "./ReplayMarker";
 import { FrameListener } from "./FrameListener";
 import { OverlayLayers } from "./OverlayLayers";
 import { SatelliteLabels } from "./SatelliteLabels";
 import { DensityLayer } from "./DensityLayer";
-import { AirspaceLayer } from "./AirspaceLayer";
 import { SurfaceLayer } from "./SurfaceLayer";
 import { TiltView } from "./TiltView";
-import { useAirspaceEnabled, useDensityEnabled, useSurfaceEnabled, useTiltEnabled } from "../overlays";
+import { useDensityEnabled, useSurfaceEnabled, useTiltEnabled } from "../overlays";
 import { translate, useT } from "../../../shared/i18n";
 import { useMapHandle, type MapHandle } from "../mapHandle";
 import { focusLabels, labelLevelForZoom, placeLabels, type FocusReason, type LabelLevel } from "../mapLabels";
 import { headingProjection } from "../headingProjection";
 import { destinationGuide } from "../futurePath";
-import { positionAge, positionAgeLabel, sameLiveFlight } from "../../flights/flightTelemetry";
+import { positionAge, positionAgeLabel, sameLiveFlight, withNewerFix } from "../../flights/flightTelemetry";
 import { useMediaQuery } from "../../../shared/hooks/useMediaQuery";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { LngLatBounds, LayerSpecification, Map as GlMap } from "maplibre-gl";
@@ -456,6 +457,17 @@ function flyCamera(map: GlMap, center: [number, number], viewZoom: number, optio
   else map.flyTo({ ...target, duration: options.duration * 1000, essential: true }, { follow: options.follow });
 }
 
+/** Recentres on `position` once it slides under a panel or off the map. */
+function keepInFreeArea(map: GlMap, position: [number, number]) {
+  const insets = getSafeInsets(map);
+  const point = map.project([position[1], position[0]]);
+  const { width, height } = map.getCanvas().getBoundingClientRect();
+  const margin = 40;
+  if (point.x > insets.left + margin && point.x < width - insets.right - margin && point.y > insets.top + margin && point.y < height - insets.bottom - margin) return;
+  const zoom = fromGlZoom(map.getZoom());
+  flyCamera(map, placementCenter(position, zoom, insets), zoom, { animate: !prefersReducedMotion(), duration: 0.4 });
+}
+
 /** Frames `points` (latitude, longitude) inside the free part of the map, with a tenth of margin around them. */
 function fitPoints(map: GlMap, points: [number, number][], options: { animate: boolean; duration: number; maxZoom: number; extraPadding?: number }) {
   if (!points.length) return;
@@ -838,6 +850,7 @@ interface SelectedTrackProps {
   theme: MapTheme;
   following: boolean;
   onRelease: () => void;
+  replaying: boolean;
 }
 
 /**
@@ -846,7 +859,7 @@ interface SelectedTrackProps {
  * and the follow camera. It ticks on its own clock so the aircraft's other
  * traffic never re-renders with it.
  */
-function SelectedTrack({ flight, track, live, theme, following, onRelease }: SelectedTrackProps) {
+function SelectedTrack({ flight, track, live, theme, replaying, following, onRelease }: SelectedTrackProps) {
   const handle = useMapHandle();
   const { map } = handle;
   const now = useNowSeconds(true);
@@ -874,10 +887,10 @@ function SelectedTrack({ flight, track, live, theme, following, onRelease }: Sel
   const lastBase = basePoints[basePoints.length - 1];
   // The last stretch joins the end of the trace to the aircraft's position now.
   const headSegment = useMemo<TrackSegment | null>(() => {
-    if (!head || !lastBase || fraction < 1) return null;
+    if (replaying || !head || !lastBase || fraction < 1) return null;
     const altitude = live?.baro_altitude ?? lastBase[3];
     return { positions: [[lastBase[1], lastBase[2]], head], color: altitudeColor(altitude) };
-  }, [fraction, head, lastBase, live?.baro_altitude]);
+  }, [fraction, head, lastBase, live?.baro_altitude, replaying]);
   const firstPoint = basePoints[0];
   const startLook = useMemo(() => routeEndpointIcon("start", theme), [theme]);
   const showStart = Boolean(firstPoint && basePoints.length > 1 && fade > 0.5);
@@ -900,8 +913,8 @@ function SelectedTrack({ flight, track, live, theme, following, onRelease }: Sel
     [flight, units],
   );
 
-  const projection = headingProjection(live ?? flight, now, head);
-  const futurePath = destinationGuide({ ...flight, ...live }, now, head);
+  const projection = replaying ? null : headingProjection(live ?? flight, now, head);
+  const futurePath = replaying ? null : destinationGuide({ ...flight, ...live }, now, head);
   const projectionData = useMemo<GeoJSON.FeatureCollection>(() => {
     if (futurePath) return { type: "FeatureCollection", features: [lineString(futurePath, { kind: "future", color: theme === "dark" ? "#a1a1a6" : "#515154" })] };
     if (projection) return { type: "FeatureCollection", features: [lineString(projection, { kind: "heading", color: mapColors(theme).accent })] };
@@ -967,7 +980,7 @@ function SelectedTrack({ flight, track, live, theme, following, onRelease }: Sel
     <>
       {!futurePath && projection && <HeadingArrow position={projection[1]} look={arrowLook} />}
       {showStart && firstPoint && <TraceStart position={[firstPoint[1], firstPoint[2]]} look={startLook} altitude={firstPoint[3]} />}
-      {!live && head && <FallbackAircraft position={head} look={fallbackLook} />}
+      {!replaying && !live && head && <FallbackAircraft position={head} look={fallbackLook} />}
     </>
   );
 }
@@ -1036,6 +1049,8 @@ function UserLocationMarker({ location, theme }: { location: UserLocation; theme
 }
 
 interface FlightMapProps {
+  /** The open traffic tab: changing it asks for fresh positions. */
+  viewKey?: string;
   airportFocusRequest?: number;
   readingDetails?: boolean;
   airport: Airport | null;
@@ -1080,6 +1095,7 @@ interface FlightMapProps {
 }
 
 export function FlightMap({
+  viewKey = "",
   airport,
   airportFocusRequest = 0,
   readingDetails = false,
@@ -1164,7 +1180,6 @@ export function FlightMap({
   }, [onMapUnavailable]);
   // A context lost mid-session usually comes back; if it does not, the user can rebuild the map.
   const densityEnabled = useDensityEnabled();
-  const airspaceEnabled = useAirspaceEnabled();
   const surfaceEnabled = useSurfaceEnabled();
   const tiltEnabled = useTiltEnabled();
   const [contextLost, setContextLost] = useState(false);
@@ -1216,9 +1231,10 @@ export function FlightMap({
   useEffect(() => {
     airportIcaoRef.current = airport?.icao ?? null;
   }, [airport?.icao]);
-  const { liveState, snapshotAge, usingGlobalContext, requestLiveRefresh } = useLiveTraffic({
+  const { liveState, requestLiveRefresh } = useLiveTraffic({
     bounds, visibleBoundsRef, liveAvailable, liveEnabled, liveProbePending,
   });
+  useRefreshOnChange(`${viewKey}|${JSON.stringify(filters)}`, requestLiveRefresh);
 
   const displayedLiveData = liveState.data;
   const hasLiveSnapshot = Boolean(displayedLiveData?.states.length);
@@ -1233,17 +1249,24 @@ export function FlightMap({
     () => selectedFlight ? displayedLiveStates.find(aircraft => aircraft.icao24.toLowerCase() === selectedFlight.icao24.toLowerCase()) ?? null : null,
     [displayedLiveStates, selectedFlight],
   );
-  const selectedLive = selectedFlight && selectedCandidate && sameLiveFlight(selectedFlight, selectedCandidate) ? selectedCandidate : null;
+  const selectedLive = useMemo(() => selectedFlight && selectedCandidate && sameLiveFlight(selectedFlight, selectedCandidate)
+    ? withNewerFix(selectedCandidate, selectedFlight) : null, [selectedCandidate, selectedFlight]);
   const liveSelection = selectedFlight && selectedFlight.data_source !== "scheduled" && selectedFlight.data_source !== "opensky"
     && (selectedFlight.data_source === "live-nearby" || selectedFlight.primary_time === 0);
   const selectedIcao24 = liveSelection && (!selectedCandidate || selectedLive) ? selectedFlight.icao24.toLowerCase() : null;
   const filteredStates = useMemo(() => filterAircraft(displayedLiveStates, filters), [displayedLiveStates, filters]);
   // The filters narrow the map and keep the aircraft the user is looking at.
-  const visibleStates = useMemo(() => selectedLive && !filteredStates.includes(selectedLive)
-    ? [...filteredStates, selectedLive] : filteredStates, [filteredStates, selectedLive]);
+  const visibleStates = useMemo(() => !selectedLive ? filteredStates
+    : filteredStates.includes(selectedCandidate!) ? filteredStates.map(aircraft => aircraft === selectedCandidate ? selectedLive : aircraft)
+    : [...filteredStates, selectedLive], [filteredStates, selectedCandidate, selectedLive]);
   // A broad viewport can contain thousands of aircraft. Keep the detailed
   // plane icons for normal views, then switch to the map's WebGL layer so
   // zooming out does not turn every aircraft into a DOM subtree.
+  // While a replay runs, the selected aircraft is drawn at its past position only.
+  const replaying = useReplay().active;
+  const trafficStates = useMemo(() => replaying && selectedFlight
+    ? visibleStates.filter(aircraft => aircraft.icao24.toLowerCase() !== selectedFlight.icao24.toLowerCase())
+    : visibleStates, [replaying, selectedFlight, visibleStates]);
   const denseTraffic = visibleStates.length > DENSE_AIRCRAFT_THRESHOLD;
   // Trails come from successive live snapshots, so they cost no request and
   // start when the page opens. Only airborne aircraft keep one.
@@ -1277,16 +1300,12 @@ export function FlightMap({
   const filteredCount = filteredStates.length;
   const hiddenByFilters = displayedLiveStates.length - filteredCount;
   const liveStatus = liveState.cause && !(liveState.fetching && liveState.loadedTiles === 0 && !hasLiveSnapshot)
-    ? describeLiveStatus({ count: filteredCount, cause: liveState.cause, ageSeconds: snapshotAge, reducedCoverage: Boolean(liveState.reducedCoverage), usingGlobalContext })
+    ? describeLiveStatus({ count: filteredCount, cause: liveState.cause, reducedCoverage: Boolean(liveState.reducedCoverage) })
     : liveState.error || liveState.failedTiles > 0
-    ? hasLiveSnapshot ? translate("mapui.delayed", { count: filteredCount, loaded: liveState.loadedTiles, total: liveState.totalTiles }) : translate("mapui.tempDown")
-    : liveState.fetching && liveState.loadedTiles === 0
-      ? hasLiveSnapshot ? translate("mapui.scanningCount", { count: filteredCount }) : translate("mapui.scanning")
-      : liveState.fetching
-        ? translate("mapui.sector", { count: filteredCount, loaded: Math.min(liveState.loadedTiles + 1, liveState.totalTiles), total: liveState.totalTiles })
-        : liveState.loadedTiles < liveState.totalTiles
-          ? translate("mapui.sectors", { count: filteredCount, loaded: liveState.loadedTiles, total: liveState.totalTiles })
-          : translate("live.statusCount", { count: filteredCount });
+    ? hasLiveSnapshot ? translate("mapui.delayed", { count: filteredCount }) : translate("mapui.tempDown")
+    : liveState.fetching && !hasLiveSnapshot
+      ? translate("mapui.scanning")
+      : translate("live.statusCount", { count: filteredCount });
 
   const reportedCause = liveState.cause ?? null;
   useEffect(() => {
@@ -1336,12 +1355,11 @@ export function FlightMap({
         <OverlayLayers />
         <SatelliteLabels />
         {densityEnabled && <DensityLayer aircraft={visibleStates} />}
-        {airspaceEnabled && <AirspaceLayer />}
         {tiltEnabled && <TiltView />}
         {surfaceEnabled && <SurfaceLayer airport={airport ?? null} />}
         <RadarLayer />
         <FrameListener />
-        <ReplayMarker path={track?.track.path} />
+        {selectedFlight && <ReplayMarker path={track?.track.path} size={AIRCRAFT_MARKER_SIZE} keepInSight={keepInFreeArea} look={(heading, onGround) => planeIcon({ heading, onGround, active: true, airborne: !onGround, icao24: selectedFlight.icao24, kind: aircraftIconKind(selectedFlight), aircraftType: selectedFlight.aircraft_type })} />}
         <BoundsReporter onBounds={handleVisible} />
         <MapViewClasses labelsEnabled={labelsEnabled} />
         <MapController
@@ -1358,9 +1376,9 @@ export function FlightMap({
         />
         <AircraftSelectionBridge aircraft={displayedLiveStates} onSelect={selectFlightAndCloseHover} />
         {onSelectAirport && <AirportPins airports={airports} activeIcao={airport?.icao ?? null} onSelect={onSelectAirport} />}
-        {selectedFlight && selectedFlight.data_source !== "scheduled" && <SelectedTrack flight={selectedFlight} track={track} live={selectedLive} theme={theme} following={following} onRelease={releaseFollow} />}
+        {selectedFlight && selectedFlight.data_source !== "scheduled" && <SelectedTrack flight={selectedFlight} track={track} live={selectedLive} theme={theme} replaying={replaying} following={following && !replaying} onRelease={releaseFollow} />}
         {trailsEnabled && !denseTraffic && <Trails trails={trails.filter((trail) => trail.icao24 !== selectedIcao24)} />}
-        <TrafficAircraft aircraft={visibleStates} selectedId={selectedIcao24} followedId={following ? followingIcao24 : null} previewId={previewFlight?.icao24}
+        <TrafficAircraft aircraft={trafficStates} selectedId={selectedIcao24} followedId={following ? followingIcao24 : null} previewId={previewFlight?.icao24}
           labelsEnabled={labelsEnabled} dense={denseTraffic} theme={theme} onSelect={selectFlightAndCloseHover} hoverStore={hoverStore} />
         {userLocation && <UserLocationMarker location={userLocation} theme={theme} />}
       </MapCanvas>
@@ -1404,11 +1422,11 @@ export function FlightMap({
       {hasTrace && <AltitudeLegend compact className="map-altitude-legend" />}
       {!mapUnavailable && <div className={`map-status ${!liveAvailable ? "offline" : !liveEnabled || liveState.cause ? "paused" : "active"}`} aria-live="polite">
         <span className={`pulse-dot ${liveEnabled && liveAvailable && !liveState.cause ? "active" : ""}`} />
-        <strong>{!liveAvailable ? translate("mapui.offline") : !liveEnabled ? translate("mapui.paused") : liveState.cause ? translate("mapui.stale") : translate("mapui.live")}</strong>
+        <strong>{!liveAvailable ? translate("mapui.offline") : !liveEnabled ? translate("mapui.paused") : liveState.cause ? translate(liveState.reducedCoverage ? "mapui.partial" : "mapui.stale") : translate("mapui.live")}</strong>
         <span className="map-status-copy">{!liveAvailable ? translate("mapui.down") : !liveEnabled ? translate("mapui.trafficPaused") : liveStatus}</span>
         {hiddenByFilters > 0 && <span className="map-status-filter">{translate("mapui.hidden", { n: hiddenByFilters })}</span>}
         {liveEnabled && liveState.fetching && liveState.totalTiles > 1 && <span className="live-coverage-progress" aria-hidden="true"><span style={{ transform: `scaleX(${Math.max(0.04, liveState.loadedTiles / liveState.totalTiles)})` }} /></span>}
-        {liveEnabled && (liveState.error || liveState.failedTiles > 0) && <button type="button" className="live-retry" onClick={requestLiveRefresh}>Retry</button>}
+        {liveEnabled && (liveState.error || liveState.failedTiles > 0) && <button type="button" className="live-retry" onClick={requestLiveRefresh}>{translate("airportBoard.retry")}</button>}
       </div>}
       </div>
 

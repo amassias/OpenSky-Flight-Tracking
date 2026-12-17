@@ -17,11 +17,10 @@ test.beforeEach(async ({page})=>{
   await page.goto('/?icao24=3949eb');
 });
 
-test('shows the matching operational route and a dated position',async ({page})=>{
+test('shows the matching operational route and says nothing about a current position',async ({page})=>{
   await expect(page.getByText('Santiago',{exact:true})).toBeVisible();
   await expect(page.locator('.route-source-note').getByRole('link', { name: /FlightAware/ })).toBeVisible();
-  await expect(page.locator('.position-observation')).toContainText('Position updated');
-  await expect(page.locator('.position-observation span').first()).toHaveAttribute('title', /UTC$/);
+  await expect(page.locator('.position-observation')).toHaveCount(0);
   await expect(page.getByText('Usual route, not confirmed')).not.toBeVisible();
 });
 
@@ -61,7 +60,7 @@ test('a delayed position is shown as an observation rather than a current fix',a
   await page.route('**/api/live-flights**',route=>route.fulfill({json:{success:true,states:[],time:Math.floor(Date.now()/1000),count:0}}));
   await page.route('**/api/flight-info**',route=>route.fulfill({json:{success:true,icao24:'3949eb',callsign:'AFR531',latitude:49,longitude:2.5,baro_altitude:3000,time_position:Math.floor(Date.now()/1000)-180,last_contact:Math.floor(Date.now()/1000)-180}}));
   await page.reload();
-  await expect(page.locator('.position-observation')).toContainText('Position delayed');
+  await expect(page.locator('.position-observation')).toContainText('Signal lost');
 });
 
 test('a shared flight URL survives a slow lookup and retry',async ({page})=>{

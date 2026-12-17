@@ -18,6 +18,7 @@ export function GlobalAlerts({ onSelect }: { onSelect: (flight: Flight) => void 
       return Math.max(30, Math.min(300, typeof retry === "number" && Number.isFinite(retry) ? retry : query.state.data?.retry_after_seconds ?? 60)) * 1000;
     },
     refetchOnReconnect: true,
+    refetchOnMount: "always",
   });
   const age = alerts.data ? Math.max(0, now - alerts.data.time) : 0;
   const expired = age > 300;
@@ -48,16 +49,16 @@ export function GlobalAlerts({ onSelect }: { onSelect: (flight: Flight) => void 
         <button className="text-button" type="button" disabled={alerts.isFetching} onClick={() => alerts.refetch()}>{t("alerts.retry")}</button>
       </div>}
       {snapshot && <>
-        <p className="alerts-freshness"><span className={`system-dot ${delayed ? "warning" : "online"}`} aria-hidden="true" />{delayed ? t("alerts.lastObservation") : t("alerts.latestSnapshot")}: {formatTime(snapshot.time)} UTC, {age < 60 ? t("alerts.lessThanMinute") : t("alerts.minutesAgo", { count: Math.floor(age / 60) })}</p>
+        {delayed && <p className="alerts-freshness"><span className="system-dot warning" aria-hidden="true" />{t("alerts.lastObservation")}: {formatTime(snapshot.time)} UTC</p>}
         {!snapshot.states.length && <p>{delayed ? t("alerts.noneDelayed") : t("alerts.none")}</p>}
         {snapshot.states.map(aircraft => {
           const emergency = emergencyInfo(aircraft);
-          return <button className="global-alert-row" type="button" key={aircraft.icao24} disabled={delayed} onClick={() => onSelect(liveAircraftToFlight(aircraft))}>
+          return <button className="global-alert-row" type="button" key={aircraft.icao24} onClick={() => onSelect(liveAircraftToFlight(aircraft))}>
             <strong>{aircraft.callsign || aircraft.registration || aircraft.icao24.toUpperCase()}</strong>
             {aircraft.airline_name && <span className="alert-operator">{aircraft.airline_name}</span>}
             <span>{emergency?.code}: {emergency?.label}</span>
             <small>{[aircraft.registration, aircraft.aircraft_type].filter(Boolean).join(", ")}</small>
-            <span className="alert-action">{delayed ? t("alerts.awaiting") : t("alerts.view")}</span>
+            <span className="alert-action">{t("alerts.view")}</span>
           </button>;
         })}
       </>}

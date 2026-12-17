@@ -9,6 +9,8 @@ export const OVERPASS_ENDPOINTS = [
   "https://overpass.kumi.systems/api/interpreter",
 ];
 export const SURFACE_MIN_ZOOM = 12;
+/** Bundled runways cost nothing to draw, so they show from further out (map zoom). */
+export const RUNWAY_MIN_ZOOM = 9;
 export const SURFACE_RADIUS_DEG = 0.035;
 export const SURFACE_ATTRIBUTION = '<a href="https://www.openstreetmap.org/copyright">Airport layout © OpenStreetMap contributors</a>';
 
@@ -43,6 +45,19 @@ export function surfaceToGeoJson(response: unknown): GeoJSON.FeatureCollection {
   return { type: "FeatureCollection", features };
 }
 
+/** Runways bundled with the site (OurAirports, public domain): available when OpenStreetMap is not. */
+export async function fetchRunways(icao: string, latitude: number, longitude: number, fetcher: typeof fetch = fetch, signal?: AbortSignal): Promise<GeoJSON.FeatureCollection | null> {
+  try {
+    const response = await fetcher(`/data/runways/${Math.floor(latitude / 10)}_${Math.floor(longitude / 10)}.json`, { signal });
+    if (!response.ok) return null;
+    const runways = ((await response.json()) as Record<string, Array<[string, number, number, number, number]>>)[icao];
+    if (!runways?.length) return null;
+    return { type: "FeatureCollection", features: runways.map(([ref, lon1, lat1, lon2, lat2]) => ({ type: "Feature", properties: { kind: "runway", ref }, geometry: { type: "LineString", coordinates: [[lon1, lat1], [lon2, lat2]] } })) };
+  } catch {
+    return null;
+  }
+}
+
 /** First endpoint that answers with usable JSON, or null when every one fails. */
 export async function fetchSurface(latitude: number, longitude: number, fetcher: typeof fetch = fetch, signal?: AbortSignal): Promise<GeoJSON.FeatureCollection | null> {
   const body = new URLSearchParams({ data: surfaceQuery(latitude, longitude) });
@@ -51,7 +66,8 @@ export async function fetchSurface(latitude: number, longitude: number, fetcher:
       const response = await fetcher(endpoint, { method: "POST", body, signal });
       if (!response.ok) continue;
       const json = await response.json();
-      if (json && Array.isArray(json.elements)) return surfaceToGeoJson(json);
+      // A busy server answers 200 with no element and a remark: that is a failure too.
+      if (json && Array.isArray(json.elements) && (json.elements.length > 0 || !json.remark)) return surfaceToGeoJson(json);
     } catch (error) {
       if (signal?.aborted) return null;
       // Try the next endpoint.

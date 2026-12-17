@@ -1,4 +1,3 @@
-import type { AircraftGroup } from "../../map/mapFilters";
 import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { listEmptyMessage } from "../../map/liveStatus";
 import { ArrowDownUp, Filter, Plane, Search, TrendDown, TrendUp, TriangleAlert } from "../../../shared/components/icons";
@@ -9,8 +8,10 @@ import { useNowSeconds } from "../../map/aircraftMotion";
 import { positionAge, positionAgeLabel } from "../flightTelemetry";
 import { distanceText, useUnits } from "../../../shared/units";
 import { useT } from "../../../shared/i18n";
-import { viewStats } from "../viewStats";
 import { aircraftModel } from "../../../shared/aircraftIdentity";
+
+/** The world view is refreshed every few minutes: a row says its age only beyond that. */
+const LATE_AFTER_SECONDS = 180;
 
 /** Cards rendered per step: a zoomed-out map can hold thousands of aircraft. */
 const PAGE_SIZE = 100;
@@ -20,7 +21,6 @@ type SortOrder = "time_desc" | "time_asc" | "airline_asc" | "distance_asc" | "al
 
 interface FlightListProps {
   flights: Flight[];
-  onFilterGroup?: (group: AircraftGroup) => void;
   /** "live" lists aircraft in the map view; "airport" lists recorded movements. */
   variant?: "live" | "airport";
   selectedFlight: Flight | null;
@@ -50,29 +50,6 @@ interface FlightCardProps {
   fromYou?: boolean;
 }
 
-function ViewSummary({ flights, onFilterGroup }: Pick<FlightListProps, "flights" | "onFilterGroup">) {
-  useUnits();
-  const t = useT();
-  const stats = useMemo(() => viewStats(flights), [flights]);
-  const ranking = (items: typeof stats.airlines, kind: AircraftGroup["kind"]) => items.map((item, index) => (
-    <span key={item.key}>{index > 0 && ", "}{onFilterGroup
-      ? <button type="button" className="text-button" onClick={() => onFilterGroup({ kind, key: item.key, name: item.name })}>{item.name} {item.count}</button>
-      : `${item.name} ${item.count}`}</span>
-  ));
-  return (
-    <details className="view-summary">
-      <summary>{t("list.summary", { count: stats.total })}</summary>
-      <dl>
-        <div><dt>{t("list.airborne")}</dt><dd className="mono">{stats.airborne}</dd></div>
-        <div><dt>{t("list.onGround")}</dt><dd className="mono">{stats.onGround}</dd></div>
-        <div><dt>{t("list.meanAltitude")}</dt><dd className="mono">{stats.meanAltitude != null ? formatAltitude(stats.meanAltitude) : "—"}</dd></div>
-        {stats.airlines.length > 0 && <div><dt>{t("list.topOperators")}</dt><dd>{ranking(stats.airlines, "airline")}</dd></div>}
-        {stats.types.length > 0 && <div><dt>{t("list.topTypes")}</dt><dd>{ranking(stats.types, "type")}</dd></div>}
-      </dl>
-    </details>
-  );
-}
-
 const FlightCard = memo(function FlightCard({ flight, selected, onSelect, onPreview, now, from, fromYou }: FlightCardProps) {
   useUnits();
   const t = useT();
@@ -80,7 +57,7 @@ const FlightCard = memo(function FlightCard({ flight, selected, onSelect, onPrev
     ? `${distanceText(distanceKm(from, [flight.latitude, flight.longitude]))} ${compassPoint(bearingDeg(from, [flight.latitude, flight.longitude]))}`
     : null;
   const age = now == null ? null : positionAge(flight, now);
-  const freshness = age == null ? "unknown" : age > 60 ? "delayed" : "recent";
+  const freshness = age == null ? "unknown" : age > LATE_AFTER_SECONDS ? "delayed" : "recent";
   const status = statusLabel(flight.status, flight.on_ground);
   const time = flight.primary_time ?? flight.first_seen ?? flight.last_seen;
   const emergency = emergencyInfo(flight);
@@ -119,7 +96,7 @@ const FlightCard = memo(function FlightCard({ flight, selected, onSelect, onPrev
           {emergency
             ? <span className="flight-emergency"><TriangleAlert size={11} aria-hidden="true" /> {emergency.code}: {emergency.label}</span>
             : <span className={`flight-status-label status-text-${statusKey}`}>{status}</span>}
-          {now != null && (age == null || age > 60) && <span className={`flight-position-age freshness-${freshness}`} title={t("list.ageTitle")}>{positionAgeLabel(age)}</span>}
+          {now != null && age != null && age > LATE_AFTER_SECONDS && <span className={`flight-position-age freshness-${freshness}`} title={t("list.ageTitle")}>{positionAgeLabel(age)}</span>}
           {where && <span className="flight-bearing mono" title={t(fromYou ? "list.fromYou" : "list.fromCentre")}>{where}</span>}
           {time != null && <span className="flight-time">{formatTime(time)} UTC</span>}
           <span className="flight-measures">
@@ -139,7 +116,6 @@ const FlightCard = memo(function FlightCard({ flight, selected, onSelect, onPrev
 
 export function FlightList({
   flights,
-  onFilterGroup,
   variant = "airport",
   selectedFlight,
   loading,
@@ -303,7 +279,6 @@ export function FlightList({
         </div>
       )}
 
-      {live && flights.length > 0 && <ViewSummary flights={flights} onFilterGroup={onFilterGroup} />}
       <div className="flight-list" aria-busy={loading} onKeyDown={moveFocus} tabIndex={visibleFlights.length ? undefined : 0}
         onPointerEnter={(event) => { if (event.pointerType === "mouse") freezeOrder(); }}
         onPointerLeave={(event) => { if (event.pointerType === "mouse") releaseOrder(); }}

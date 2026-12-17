@@ -39,7 +39,7 @@ One test file: `npx vitest run src/shared/api.test.ts` or `python3 -m pytest tes
 - Write the failing test first for behaviour changes; fix flaky tests, never retry them away.
 - Prefer deep modules: small interfaces, logic behind them. The largest files are `src/features/map/components/FlightMap.tsx` (camera, layers, live fetching and status), `src/app/App.tsx` and `backend/api_client.py`; when you change one, move what you touch into its own module rather than growing it.
 - Do not add a dependency without a measured reason in the commit message.
-- Keep labels honest: source and age on every data point.
+- Keep labels honest: name the source of data, and never show an old or estimated value as current. Show an age only when the data is late (docs/adr/0011).
 - Record a decision in `docs/adr/` when it is hard to reverse, surprising, or the result of a real trade-off.
 
 ## Agent skills

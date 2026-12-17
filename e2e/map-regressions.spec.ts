@@ -104,7 +104,7 @@ test('keeps the last live snapshot when a zoom refresh fails', async ({page, isM
   const target = (await page.locator('.aircraft-marker').first().boundingBox())!;
   await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2);
   await page.mouse.wheel(0, 1100);
-  await expect(page.locator('.map-status')).toContainText(/snapshot from \d+ s ago/);
+  await expect(page.locator('.map-status')).toContainText('updates paused');
   await expect(page.locator('.map-status')).not.toContainText('Your search is preserved');
   await expect(page.locator('.aircraft-marker')).toHaveCount(300);
 });

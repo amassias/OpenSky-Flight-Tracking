@@ -1,48 +1,22 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { X } from "../../shared/components/icons";
+import { useT } from "../../shared/i18n";
 
 interface TourStep {
   /** CSS selector of the area to light up; a missing target centres the card instead. */
   target?: string;
-  title: string;
-  body: string;
-  keys?: string[];
+  id: "welcome" | "map" | "search" | "panel" | "flight" | "menus";
+  keys?: Array<"keyFollow" | "keyRoute" | "keyClose" | "keyTheme" | "keyAll">;
 }
 
 const STEPS: TourStep[] = [
-  {
-    title: "Welcome to SkyTrace",
-    body: "Live air traffic on one map. Here is a quick tour of what you can do. It takes under a minute.",
-  },
-  {
-    target: ".map-surface",
-    title: "The live map",
-    body: "Every aircraft in view moves in real time. Drag to pan, scroll to zoom, and new traffic loads wherever you go.",
-  },
-  {
-    target: ".topbar-search",
-    title: "Find anything",
-    body: "Search a flight number, a registration or an airport, and jump straight to it.",
-    keys: ["⌘ K", "/"],
-  },
-  {
-    target: ".traffic-slot, .traffic-reopen",
-    title: "Traffic and airports",
-    body: "The panel lists what is in view. Open an airport to see its departures and arrivals, scheduled flights included, and tap any flight to follow it live.",
-  },
-  {
-    target: ".map-surface",
-    title: "Open a flight",
-    body: "Click any aircraft to see its route, progress, altitude profile and photo. Its path is drawn on the map, coloured by altitude.",
-    keys: ["F follow", "R full route", "Esc close"],
-  },
-  {
-    target: ".map-controls",
-    title: "Make it yours",
-    body: "Zoom, find your location, pause live updates or go full screen. Filters, labels and units live in the toolbar on the left, and they stay as you leave them.",
-    keys: ["T theme", "? all shortcuts"],
-  },
+  { id: "welcome" },
+  { id: "map", target: ".map-surface" },
+  { id: "search", target: ".topbar-search" },
+  { id: "panel", target: ".traffic-slot, .traffic-reopen" },
+  { id: "flight", target: ".map-surface", keys: ["keyFollow", "keyRoute", "keyClose"] },
+  { id: "menus", target: ".map-toolbar", keys: ["keyTheme", "keyAll"] },
 ];
 
 interface Rect { top: number; left: number; width: number; height: number }
@@ -95,6 +69,7 @@ interface OnboardingProps {
 
 /** First-visit walkthrough: a spotlight moves over the interface while a card explains each part. */
 export function Onboarding({ onClose }: OnboardingProps) {
+  const t = useT();
   const [index, setIndex] = useState(0);
   const [rect, setRect] = useState<Rect | null>(null);
   const [cardHeight, setCardHeight] = useState(220);
@@ -144,12 +119,12 @@ export function Onboarding({ onClose }: OnboardingProps) {
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.25 }}
       >
-        <button type="button" className="icon-button tour-close" onClick={onClose} aria-label="Skip the tour"><X size={15} /></button>
+        <button type="button" className="icon-button tour-close" onClick={onClose} aria-label={t("tour.close")}><X size={15} /></button>
         <div key={index} className="tour-body">
           <p className="tour-count mono">{index + 1} / {STEPS.length}</p>
-          <h2 id="tour-title">{step.title}</h2>
-          <p>{step.body}</p>
-          {step.keys && <p className="tour-keys">{step.keys.map((key) => <kbd key={key}>{key}</kbd>)}</p>}
+          <h2 id="tour-title">{t(`tour.${step.id}.title`)}</h2>
+          <p>{t(`tour.${step.id}.body`)}</p>
+          {step.keys && <p className="tour-keys">{step.keys.map((key) => <kbd key={key}>{t(`tour.${key}`)}</kbd>)}</p>}
         </div>
         <div className="tour-footer">
           <div className="tour-dots" aria-hidden="true">
@@ -157,11 +132,11 @@ export function Onboarding({ onClose }: OnboardingProps) {
           </div>
           <div className="tour-actions">
             {index === 0 ? (
-              <button type="button" className="tour-skip" onClick={onClose}>Skip</button>
+              <button type="button" className="tour-skip" onClick={onClose}>{t("tour.skip")}</button>
             ) : (
-              <button type="button" className="tour-skip" onClick={back}>Back</button>
+              <button type="button" className="tour-skip" onClick={back}>{t("tour.back")}</button>
             )}
-            <button type="button" className="tour-next" onClick={next} autoFocus>{last ? "Start exploring" : index === 0 ? "Take the tour" : "Next"}</button>
+            <button type="button" className="tour-next" onClick={next} autoFocus>{t(last ? "tour.done" : index === 0 ? "tour.begin" : "tour.next")}</button>
           </div>
         </div>
       </motion.div>

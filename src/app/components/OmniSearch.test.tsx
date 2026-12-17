@@ -69,7 +69,7 @@ describe("OmniSearch", () => {
     const { input } = renderSearch();
     await userEvent.click(input);
     expect(await screen.findByRole("option", { name: /Paris Charles de Gaulle/ })).toBeInTheDocument();
-    expect(screen.getByText(/Type a full callsign such as BAW52T to search live aircraft worldwide/i)).toBeInTheDocument();
+    expect(screen.getByText(/A full callsign \(BAW52T\) searches worldwide/i)).toBeInTheDocument();
   });
 
   it("explains an empty result instead of staying silent", async () => {

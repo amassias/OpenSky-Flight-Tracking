@@ -14,7 +14,6 @@ import { useAirframeHistory } from "../hooks/useAirframeHistory";
 import { operationsMatchFlight } from "../flightEvents";
 import { AircraftCabin } from "./AircraftCabin";
 import { aircraftModel } from "../../../shared/aircraftIdentity";
-import { compareSeries, pinForComparison, usePinnedComparison } from "../compare";
 import { hasExportableTrace, traceFileName, traceToCsv, traceToGpx, type TraceFormat } from "../traceExport";
 
 interface FlightDetailsProps {
@@ -36,7 +35,6 @@ interface FlightDetailsProps {
   expanded?: boolean;
   onToggleExpanded?: () => void;
   onShare: () => void;
-  onPlanTrip?: (flight: Flight, trigger: HTMLButtonElement) => void;
   replayTime?: number;
   onShareReplay?: (flight: Flight, episodeTime: number, instant: number) => void;
   /** Whether this airframe is on the visitor's watchlist. */
@@ -50,7 +48,6 @@ interface FlightDetailsProps {
 
 // Loaded on demand to stay out of the initial bundle.
 const AirframeHistory = lazy(() => import("./AirframeHistory").then(module => ({ default: module.AirframeHistory })));
-const CompareChart = lazy(() => import("./CompareChart").then(module => ({ default: module.CompareChart })));
 const AltitudeChart = lazy(() => import("./AltitudeChart").then(module => ({ default: module.AltitudeChart })));
 const FlightEvents = lazy(() => import("./FlightEvents").then(module => ({ default: module.FlightEvents })));
 const ReplayControls = lazy(() => import("./ReplayControls").then(module => ({ default: module.ReplayControls })));
@@ -151,6 +148,12 @@ function CopyHex({ icao24 }: { icao24: string }) {
   );
 }
 
+/** This flight's own tracking page; the site's home page only when the callsign is unusable. */
+function flightawareUrl(callsign?: string | null): string {
+  const ident = callsign?.trim().toUpperCase() ?? "";
+  return /^[A-Z0-9]{3,8}$/.test(ident) ? `https://www.flightaware.com/live/flight/${ident}` : "https://www.flightaware.com/";
+}
+
 /** The same aircraft on other trackers, for cross-checking a route or a gap in coverage. */
 function externalTrackers(flight: Flight) {
   const hex = flight.icao24.toLowerCase();
@@ -178,7 +181,7 @@ function Section({ title, aside, open = false, children }: { title: string; asid
   );
 }
 
-export function FlightDetails({ flight: liveFlight, track, trackLoading, trackError, routeLoading = false, photo, photoLoading = false, photoError = false, airports, onRetryTrack, onClose, onBack, expanded = false, onToggleExpanded, backLabel = "Back to traffic", onShare, onPlanTrip, replayTime, onShareReplay, watched = false, onToggleWatch, onFilterOperator, observer = null }: FlightDetailsProps) {
+export function FlightDetails({ flight: liveFlight, track, trackLoading, trackError, routeLoading = false, photo, photoLoading = false, photoError = false, airports, onRetryTrack, onClose, onBack, expanded = false, onToggleExpanded, backLabel = "Back to traffic", onShare, replayTime, onShareReplay, watched = false, onToggleWatch, onFilterOperator, observer = null }: FlightDetailsProps) {
   useUnits();
   const flightNumber = flightNumberForCallsign(liveFlight.callsign);
   const aircraftPosition: [number, number] | null = liveFlight.latitude != null && liveFlight.longitude != null ? [liveFlight.latitude, liveFlight.longitude] : null;
@@ -206,7 +209,6 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
     };
   }, [airframe, liveFlight]);
   const path = useMemo(() => track?.track.path ?? [], [track]);
-  const pinnedFlight = usePinnedComparison();
   const shareImage = async () => {
     try {
       const { shareCardBlob, shareCardContent } = await import("../shareCard");
@@ -222,7 +224,6 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
       if ((error as Error).name !== "AbortError") console.warn("Share image failed", error);
     }
   };
-  const currentSeries = useMemo(() => compareSeries(flight.icao24, flight.callsign?.trim() || flight.registration || flight.icao24.toUpperCase(), path), [flight.icao24, flight.callsign, flight.registration, path]);
   const traceSource = TRACE_SOURCES[track?.track.source ?? ""];
   const airframeHistory = useAirframeHistory(flight.icao24);
   // An aircraft in the air cannot be on a leg that has already arrived: that
@@ -345,8 +346,7 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
       </section>}
 
       {usualRoute && <p className="conditions-note route-source-note">{t("panel.usualRoute")}</p>}
-      {onPlanTrip && <button type="button" className="text-button" onClick={event => onPlanTrip(flight, event.currentTarget)}>{t("trip.fromFlight")}</button>}
-      {flight.route_source === "flightaware" && <p className="conditions-note route-source-note"><a href="https://www.flightaware.com/" target="_blank" rel="noreferrer">FlightAware ↗</a></p>}
+      {flight.route_source === "flightaware" && <p className="conditions-note route-source-note"><a href={flightawareUrl(flight.callsign)} target="_blank" rel="noreferrer">FlightAware ↗</a></p>}
       <div className="live-readouts" aria-label={t("panel.readouts")}>
         {(flight.on_ground || flight.baro_altitude != null || flight.geo_altitude != null) && <div>
           <span>{t("panel.altitude")}</span>
@@ -357,11 +357,12 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
             {trend === "descending" && <TrendDown size={11} className="trend trend-down" aria-hidden="true" />}
             {flight.vertical_rate != null && !flight.on_ground ? verticalRateText(flight.vertical_rate) : null}
           </small>
+          {/* The autopilot's selected altitude: only useful while the aircraft is on its way there. */}
+          {(trend === "climbing" || trend === "descending") && flight.nav_altitude_mcp != null && <small className="mono">{t("panel.towards", { altitude: formatFeet(flight.nav_altitude_mcp) })}</small>}
         </div>}
         {flight.velocity != null && <div>
           <span>{t("panel.speed")}</span>
           <strong className="mono">{formatSpeed(flight.velocity)}</strong>
-          <small className="mono">{flight.nav_altitude_mcp != null ? t("panel.selected", { altitude: formatFeet(flight.nav_altitude_mcp) }) : null}</small>
         </div>}
         {heading != null && <div>
           <span>{t("panel.track")}</span>
@@ -429,13 +430,6 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
         {path.some(point => point[3] != null && Number.isFinite(point[3])) ? <>
           <Suspense fallback={null}><AltitudeChart points={path} /></Suspense>
 
-          <div className="compare-controls">
-            {pinnedFlight && currentSeries && pinnedFlight.icao24 !== flight.icao24
-              ? <><Suspense fallback={null}><CompareChart current={currentSeries} pinned={pinnedFlight} /></Suspense><button type="button" className="text-button" onClick={() => pinForComparison(null)}>{t("compare.stop")}</button></>
-              : pinnedFlight && pinnedFlight.icao24 === flight.icao24
-                ? <><small>{t("compare.pinned", { label: pinnedFlight.label })}</small><button type="button" className="text-button" onClick={() => pinForComparison(null)}>{t("compare.stop")}</button></>
-                : currentSeries && <button type="button" className="text-button" onClick={() => pinForComparison(currentSeries)}>{t("compare.start")}</button>}
-          </div>
           {hasExportableTrace(track) && <div className="trace-export" role="group" aria-label={t("trace.exportAria")}>
             <span>{t("trace.export")}</span>
             {(["gpx", "csv"] as const).map((format) => (
