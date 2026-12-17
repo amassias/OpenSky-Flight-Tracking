@@ -57,7 +57,7 @@ const NON_AIRLINE_OPERATORS = new Set([
   "RCH", "RDF", "RSD", "SKQ", "SRK", "SUM", "UNO",
 ]);
 
-function brandingOperator(flight: AirlineIdentity): string | null {
+export function brandingOperator(flight: AirlineIdentity): string | null {
   if (flight.military) return null;
   const operator = operatorCode(flight);
   return KNOWN_OPERATORS.has(operator) && !NON_AIRLINE_OPERATORS.has(operator) ? operator : null;

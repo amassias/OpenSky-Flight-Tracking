@@ -64,3 +64,9 @@ describe("military filter", () => {
     expect(activeFilterCount({ ...NO_FILTERS, militaryOnly: true })).toBe(1);
   });
 });
+
+it("matches an operator group across local and world feed formats", () => {
+  const group = { kind: "airline", key: "AFR", name: "Air France" } as const;
+  expect(matchesFilters({ icao24: "abc123", callsign: "AFR23" }, { ...NO_FILTERS, group })).toBe(true);
+  expect(matchesFilters({ icao24: "abc123", callsign: "AFR23", registration: "AF-R23" }, { ...NO_FILTERS, group })).toBe(false);
+});
