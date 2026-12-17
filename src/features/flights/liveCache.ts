@@ -53,7 +53,7 @@ export function writeViewportCache(cache: Map<string, ViewportCacheEntry>, key: 
 
 /** Preserve only stable airframe facts for the same hex, never old flight or position data. */
 export function preserveAirframeAppearance(incoming: LiveAircraft, known?: LiveAircraft): LiveAircraft {
-  if (!known || known.icao24 !== incoming.icao24) return incoming;
+  if (!known || incoming === known || known.icao24 !== incoming.icao24) return incoming;
   return {
     ...incoming,
     aircraft_type: incoming.aircraft_type || known.aircraft_type,

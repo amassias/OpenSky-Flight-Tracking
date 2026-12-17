@@ -1,20 +1,41 @@
-// SkyTrace service worker: makes the app installable and lets it open offline.
-// It keeps only the app shell. API responses and map tiles are never cached, so
-// nothing stale can ever be shown as live traffic.
-const SHELL = "skytrace-shell-v1";
+// SkyTrace serves the last application shell during an offline navigation.
+const SHELL = "skytrace-shell-v2";
 const ASSETS = "skytrace-assets-v1";
 
+function isHtml(response) {
+  return response.ok && /^text\/html(?:;|$)/i.test(response.headers.get("content-type") || "");
+}
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(SHELL).then((cache) => cache.add("/")).then(() => self.skipWaiting()));
+  event.waitUntil((async () => {
+    const response = await fetch("/", { cache: "reload" });
+    if (!isHtml(response)) throw new Error("Application shell unavailable");
+    const cache = await caches.open(SHELL);
+    await cache.put("/", response);
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== SHELL && key !== ASSETS).map((key) => caches.delete(key))))
-      .then(() => self.clients.claim()),
-  );
+  event.waitUntil(caches.delete("skytrace-shell-v1").then(() => self.clients.claim()));
 });
+
+async function navigate(request, key) {
+  let response;
+  try {
+    response = await fetch(request);
+  } catch {
+    const cache = await caches.open(SHELL);
+    return await cache.match(key) || Response.error();
+  }
+  if (isHtml(response) && !response.redirected) {
+    try {
+      const cache = await caches.open(SHELL);
+      await cache.put(key, response.clone());
+    } catch { /* A storage failure should not interrupt an online navigation. */ }
+  }
+  return response;
+}
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;
@@ -22,16 +43,8 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Pages: the network first, the saved shell only when the network is unreachable.
   if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response.ok) caches.open(SHELL).then((cache) => cache.put("/", response.clone()));
-          return response;
-        })
-        .catch(() => caches.match("/").then((cached) => cached || Response.error())),
-    );
+    if (url.pathname === "/" || url.pathname === "/embed") event.respondWith(navigate(request, url.pathname));
     return;
   }
 

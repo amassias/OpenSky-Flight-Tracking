@@ -14,6 +14,7 @@ interface MapToolbarProps {
   menu: MapMenu;
   onMenuChange: (menu: MapMenu) => void;
   filters: MapFilters;
+  onShareFilters?: () => void;
   onFiltersChange: (filters: MapFilters) => void;
   labelsEnabled: boolean;
   onLabelsChange: (enabled: boolean) => void;
@@ -87,7 +88,7 @@ function altitudeLabel(feet: number | null, fallback: string, units: UnitSystem)
   return units === "metric" ? `${Math.round(feet * 0.3048).toLocaleString("en-US")} m` : `${feet.toLocaleString("en-US")} ft`;
 }
 
-export function MapToolbar({ menu, onMenuChange, filters, onFiltersChange, labelsEnabled, onLabelsChange, trailsEnabled = false, onTrailsChange, airportsEnabled, onAirportsChange, favoritesOnly, favoriteCount, onFavoritesOnlyChange }: MapToolbarProps) {
+export function MapToolbar({ menu, onMenuChange, filters, onFiltersChange, onShareFilters, labelsEnabled, onLabelsChange, trailsEnabled = false, onTrailsChange, airportsEnabled, onAirportsChange, favoritesOnly, favoriteCount, onFavoritesOnlyChange }: MapToolbarProps) {
   const units = useUnits();
   const t = useT();
   const radar = useRadar();
@@ -127,7 +128,7 @@ export function MapToolbar({ menu, onMenuChange, filters, onFiltersChange, label
         </div>
         <label className="popover-field">
           <span>{t("toolbar.queryLabel")}</span>
-          <input type="search" value={filters.query} placeholder={t("toolbar.queryPlaceholder")} onChange={(event) => update({ query: event.target.value })} />
+          <input type="search" maxLength={120} value={filters.query} placeholder={t("toolbar.queryPlaceholder")} onChange={(event) => update({ query: event.target.value })} />
         </label>
         <div className="popover-field">
           <span>{t("toolbar.altitude")} <b className="mono">{altitudeLabel(filters.minAltitudeFt, t("toolbar.ground"), units)} – {altitudeLabel(filters.maxAltitudeFt, t("toolbar.any"), units)}</b></span>
@@ -140,6 +141,7 @@ export function MapToolbar({ menu, onMenuChange, filters, onFiltersChange, label
         </div>
         <Switch label={t("toolbar.hideGround")} checked={filters.hideGround} onChange={(hideGround) => update({ hideGround })} />
         <Switch label={t("toolbar.militaryOnly")} checked={Boolean(filters.militaryOnly)} onChange={(militaryOnly) => update({ militaryOnly })} />
+        {onShareFilters && <button type="button" className="text-button" onClick={onShareFilters}>{t("toolbar.shareFilters")}</button>}
         <button type="button" className="popover-reset" disabled={count === 0} onClick={() => onFiltersChange(NO_FILTERS)}>{t("toolbar.reset")}</button>
       </Popover>
 

@@ -1,0 +1,51 @@
+import type { DegradedReason, LiveAircraft, LiveFlightsResponse } from "./types";
+
+interface SnapshotBody {
+  success?: boolean;
+  time?: unknown;
+  provider?: string;
+  degraded?: boolean;
+  notice?: string;
+  refresh_after_seconds?: number;
+  age_seconds?: number;
+  degraded_reason?: DegradedReason;
+  fields?: unknown;
+  aircraft?: unknown;
+}
+
+const finiteNumber = (value: unknown) => typeof value === "number" && Number.isFinite(value) ? value : null;
+const text = (value: unknown) => typeof value === "string" ? value : null;
+
+export function decodeGlobalSnapshot(body: SnapshotBody | null): LiveFlightsResponse | null {
+  if (!body || body.success === false || !Array.isArray(body.fields) || !Array.isArray(body.aircraft)) return null;
+  const columns = new Map(body.fields.map((name, index) => [name, index]));
+  if (!["icao24", "latitude", "longitude"].every(field => columns.has(field))) return null;
+  const timestamp = finiteNumber(body.time);
+  const time = timestamp != null && timestamp > 0 && timestamp <= 8.64e12 ? timestamp : null;
+  const states: LiveAircraft[] = [];
+  for (const row of body.aircraft) {
+    if (!Array.isArray(row)) continue;
+    const at = (field: string): unknown => row[columns.get(field) ?? -1];
+    const icao24 = text(at("icao24"));
+    const latitude = finiteNumber(at("latitude"));
+    const longitude = finiteNumber(at("longitude"));
+    if (!icao24 || !/^[\da-f]{6}$/i.test(icao24) || latitude == null || Math.abs(latitude) > 90 || longitude == null || Math.abs(longitude) > 180) continue;
+    const fixAge = finiteNumber(at("fix_age"));
+    const ground = at("on_ground");
+    states.push({
+      icao24: icao24.toLowerCase(), callsign: text(at("callsign")) ?? "", latitude, longitude,
+      baro_altitude: finiteNumber(at("baro_altitude")), geo_altitude: finiteNumber(at("geo_altitude")),
+      velocity: finiteNumber(at("velocity")), true_track: finiteNumber(at("true_track")), vertical_rate: finiteNumber(at("vertical_rate")),
+      on_ground: ground === 1 || ground === true ? true : ground === 0 || ground === false ? false : null,
+      squawk: text(at("squawk")), category: finiteNumber(at("category")),
+      time_position: time != null && fixAge != null && fixAge >= 0 && fixAge <= time ? time - fixAge : null,
+      data_source: "opensky",
+    });
+  }
+  if (body.aircraft.length && !states.length) return null;
+  return {
+    success: true, time, time_iso: time == null ? null : new Date(time * 1000).toISOString(), count: states.length, states,
+    provider: body.provider, degraded: body.degraded, notice: body.notice, refresh_after_seconds: body.refresh_after_seconds,
+    age_seconds: body.age_seconds, degraded_reason: body.degraded_reason,
+  };
+}

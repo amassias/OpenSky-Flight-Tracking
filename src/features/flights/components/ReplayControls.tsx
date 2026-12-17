@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { TrackPoint } from "../../../shared/types";
 import { useT } from "../../../shared/i18n";
 import { formatAltitude } from "../../../shared/utils";
@@ -8,16 +8,26 @@ import { REPLAY_SPEEDS, getReplay, replayBounds, replayPoints, sampleReplay, set
 const utcTime = (seconds: number) => new Date(seconds * 1000).toISOString().slice(11, 19);
 
 /** Plays the recorded trace back on the map: play or pause, speed, and a slider through the recording. */
-export function ReplayControls({ path, icao24 }: { path: TrackPoint[]; icao24: string }) {
+export function ReplayControls({ path, icao24, initialTime, onShare }: { path: TrackPoint[]; icao24: string; initialTime?: number; onShare?: (start: number, instant: number) => void }) {
   useUnits();
   const t = useT();
   const replay = useReplay();
   const points = useMemo(() => replayPoints(path), [path]);
   const bounds = useMemo(() => replayBounds(points), [points]);
   const end = bounds?.end ?? 0;
+  const restored = useRef(false);
 
   // Another aircraft, or leaving the panel, ends the replay.
-  useEffect(() => () => stopReplay(), [icao24]);
+  useEffect(() => () => {
+    restored.current = false;
+    stopReplay();
+  }, [icao24]);
+
+  useEffect(() => {
+    if (restored.current || initialTime == null || !bounds) return;
+    restored.current = true;
+    startReplay(Math.max(bounds.start, Math.min(initialTime, bounds.end)), false);
+  }, [bounds, initialTime]);
 
   useEffect(() => {
     if (!replay.active || !replay.playing || !bounds) return;
@@ -54,6 +64,7 @@ export function ReplayControls({ path, icao24 }: { path: TrackPoint[]; icao24: s
             {REPLAY_SPEEDS.map((speed) => <option key={speed} value={speed}>×{speed}</option>)}
           </select>
         </label>
+        {onShare && <button type="button" className="text-button" onClick={() => onShare(bounds.start, getReplay().time)}>{t("replay.shareInstant")}</button>}
         <button type="button" className="text-button" onClick={stopReplay}>{t("replay.stop")}</button>
       </div>
       <input type="range" aria-label={t("replay.position")} min={bounds.start} max={end} step={1} value={Math.round(replay.time)}

@@ -8,11 +8,12 @@ const airports = [
   { icao: "LIRF", iata: "FCO", name: "Rome Fiumicino", display_name: "FCO", country: "IT", region: "Europe", latitude: 41.8, longitude: 12.24, timezone: "Europe/Rome" },
 ];
 
-async function fixture(page: Page) {
+async function fixture(page: Page, destination: string | null = null) {
   await page.route("**/api/**", async route => {
     const url = new URL(route.request().url());
     const query = (url.searchParams.get("q") ?? "").toLowerCase();
     const body = url.pathname === "/api/health" ? { live_available: true }
+      : url.pathname === "/api/flight-info" ? { success: true, icao24: "abc123", callsign: "AFR1", departure_airport: "LFPG", arrival_airport: destination, airline_code: "AFR", aircraft_type: "A320", route_source: "callsign" }
       : url.pathname === "/api/search-airports" ? airports.filter(airport => `${airport.icao} ${airport.name}`.toLowerCase().includes(query))
       : url.pathname === "/api/airports" || url.pathname === "/api/map-airports" ? airports
       : url.pathname === "/api/emergencies" ? { states: [], time: Math.floor(Date.now() / 1000) }
@@ -48,5 +49,27 @@ for (const theme of ["dark", "light"] as const) {
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page).not.toHaveURL(/trip=1/);
+  });
+}
+
+for (const destination of ["LIRF", null]) {
+  test(`starts a trip from a flight with destination ${destination ?? "unknown"}`, async ({ page }) => {
+    await fixture(page, destination);
+    await page.goto("/?icao24=abc123");
+    const trigger = page.getByRole("button", { name: "Plan a trip from this flight" });
+    await trigger.click();
+    const dialog = page.getByRole("dialog", { name: "Plan my flight" });
+    await expect(dialog.getByLabel("From")).toHaveValue(/CDG/);
+    await expect(dialog.getByLabel("To")).toHaveValue(destination ? /FCO/ : "");
+    await expect(dialog.getByLabel("Departure date and time")).toHaveValue("");
+    await expect(dialog.getByLabel("Airline", { exact: true })).toHaveValue("AFR");
+    await expect(dialog.getByLabel("Aircraft")).toHaveValue("A320");
+    await expect(dialog.getByText(/usual route/)).toBeVisible();
+    const link = page.url();
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+    await page.goto(link);
+    await expect(dialog.getByLabel("From")).toHaveValue(/CDG/);
+    await expect(dialog.getByLabel("To")).toHaveValue(destination ? /FCO/ : "");
   });
 }

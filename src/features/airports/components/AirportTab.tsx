@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+import { AirportComparison } from "./AirportComparison";
+import { useT } from "../../../shared/i18n";
+import { useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { CalendarDays, ChevronDown, Heart, PlaneLanding, PlaneTakeoff, Share2 } from "../../../shared/components/icons";
 import { AirportSearch } from "./AirportSearch";
@@ -58,10 +60,11 @@ function shiftDate(date: string, days: number) {
 }
 
 function ViewToggle({ view, onChange }: { view: AirportView; onChange: (view: AirportView) => void }) {
+  const t = useT();
   return (
-    <div className="segmented view-toggle" role="group" aria-label="Board view">
-      <button type="button" className={view === "live" ? "active" : ""} aria-pressed={view === "live"} onClick={() => onChange("live")}>Live</button>
-      <button type="button" className={view === "history" ? "active" : ""} aria-pressed={view === "history"} onClick={() => onChange("history")}>History</button>
+    <div className="segmented view-toggle" role="group" aria-label={t("airportBoard.view")}>
+      <button type="button" className={view === "live" ? "active" : ""} aria-pressed={view === "live"} onClick={() => onChange("live")}>{t("airportBoard.live")}</button>
+      <button type="button" className={view === "history" ? "active" : ""} aria-pressed={view === "history"} onClick={() => onChange("history")}>{t("airportBoard.history")}</button>
     </div>
   );
 }
@@ -70,6 +73,8 @@ export function AirportTab({
   selected, popular, recent, favorites, date, mode, view, onDateChange, onModeChange, onViewChange, onSelect, onClear,
   onToggleFavorite, onShare, onClearRecent, selectedIcao24, liveAircraft, onSelectFlight, onPreviewFlight, heading, children,
 }: AirportTabProps) {
+  const t = useT();
+  const [comparing, setComparing] = useState(false);
   const favoriteCodes = new Set(favorites.map((airport) => airport.icao));
   const recentOnly = recent.filter((airport) => !favoriteCodes.has(airport.icao));
   const favorite = selected ? favorites.some((item) => item.icao === selected.icao) : false;
@@ -87,7 +92,14 @@ export function AirportTab({
         />
       </div>
 
-      {selected ? (
+      {favorites.length >= 2 && <button type="button" className="text-button airport-compare-toggle" aria-expanded={comparing} onClick={() => setComparing(value => !value)}>{t("airportCompare.title")}</button>}
+      {comparing && favorites.length >= 2 ? (
+        <AirportComparison favorites={favorites} onSelect={airport => {
+          setComparing(false);
+          onViewChange("live");
+          onSelect(airport);
+        }} />
+      ) : selected ? (
         <>
           <header className="airport-identity">
             <div>
@@ -95,8 +107,8 @@ export function AirportTab({
               <p>{[selected.city, selected.country].filter(Boolean).join(", ")}</p>
             </div>
             <div className="airport-identity-actions">
-            {onShare && <button type="button" className="icon-button" aria-label="Share this airport" title="Share this airport" onClick={onShare}><Share2 size={14} /></button>}
-            <button type="button" className={`icon-button favorite-toggle ${favorite ? "selected" : ""}`} aria-label={favorite ? "Remove airport from favourites" : "Add airport to favourites"} aria-pressed={favorite} onClick={() => onToggleFavorite(selected)}><Heart size={14} /></button>
+            {onShare && <button type="button" className="icon-button" aria-label={t("airportBoard.share")} title={t("airportBoard.share")} onClick={onShare}><Share2 size={14} /></button>}
+            <button type="button" className={`icon-button favorite-toggle ${favorite ? "selected" : ""}`} aria-label={favorite ? t("airportBoard.removeFavorite") : t("airportBoard.addFavorite")} aria-pressed={favorite} onClick={() => onToggleFavorite(selected)}><Heart size={14} /></button>
             </div>
           </header>
 
@@ -105,12 +117,12 @@ export function AirportTab({
           </PanelBoundary>
 
           <div className="board-controls">
-            <div className="mode-switch" role="group" aria-label="Movement type">
+            <div className="mode-switch" role="group" aria-label={t("airportBoard.movement")}>
               {(["departure", "arrival"] as const).map((option) => (
                 <button key={option} type="button" className={mode === option ? "active" : ""} aria-pressed={mode === option} onClick={() => onModeChange(option)}>
                   {mode === option && <motion.span layoutId="mode-switch-thumb" className="mode-switch-thumb" transition={{ type: "spring", stiffness: 520, damping: 40 }} />}
                   {option === "departure" ? <PlaneTakeoff size={14} aria-hidden="true" /> : <PlaneLanding size={14} aria-hidden="true" />}
-                  <span>{option === "departure" ? "Departures" : "Arrivals"}</span>
+                  <span>{option === "departure" ? t("airportBoard.departure") : t("airportBoard.arrival")}</span>
                 </button>
               ))}
             </div>
@@ -122,14 +134,14 @@ export function AirportTab({
             <>
               <div className="history-controls">
                 <div className="date-stepper">
-                  <button type="button" className="icon-button date-step date-step-prev" aria-label="Previous day" title="Previous day" onClick={() => onDateChange(shiftDate(date, -1))}><ChevronDown size={13} /></button>
+                  <button type="button" className="icon-button date-step date-step-prev" aria-label={t("airportBoard.previous")} title={t("airportBoard.previous")} onClick={() => onDateChange(shiftDate(date, -1))}><ChevronDown size={13} /></button>
                   <label className="date-control">
-                    <span className="control-shell"><CalendarDays size={14} aria-hidden="true" /><input type="date" aria-label="UTC date" value={date} max={todayUtc()} onClick={(event) => {
+                    <span className="control-shell"><CalendarDays size={14} aria-hidden="true" /><input type="date" aria-label={t("airportBoard.date")} value={date} max={todayUtc()} onClick={(event) => {
                       // The native picker icon is hidden for room; the whole field opens it.
                       try { event.currentTarget.showPicker?.(); } catch { /* not allowed here */ }
                     }} onChange={(event) => event.target.value && onDateChange(event.target.value)} /></span>
                   </label>
-                  <button type="button" className="icon-button date-step date-step-next" aria-label="Next day" title="Next day" disabled={date >= todayUtc()} onClick={() => onDateChange(shiftDate(date, 1))}><ChevronDown size={13} /></button>
+                  <button type="button" className="icon-button date-step date-step-next" aria-label={t("airportBoard.next")} title={t("airportBoard.next")} disabled={date >= todayUtc()} onClick={() => onDateChange(shiftDate(date, 1))}><ChevronDown size={13} /></button>
                 </div>
                 <ViewToggle view={view} onChange={onViewChange} />
               </div>
@@ -148,14 +160,14 @@ export function AirportTab({
       ) : (
         <div className="airport-shortcuts">
           {favorites.length > 0 && <>
-            <h3><Heart size={11} aria-hidden="true" /> Favourites</h3>
+            <h3><Heart size={11} aria-hidden="true" /> {t("airportBoard.favorites")}</h3>
             <ShortcutList airports={favorites} onSelect={onSelect} />
           </>}
           {recentOnly.length > 0 && <>
-            <h3>Recent{onClearRecent && <button type="button" className="shortcuts-clear" onClick={onClearRecent}>Clear</button>}</h3>
+            <h3>{t("airportBoard.recent")}{onClearRecent && <button type="button" className="shortcuts-clear" onClick={onClearRecent}>{t("airportBoard.clear")}</button>}</h3>
             <ShortcutList airports={recentOnly.slice(0, favorites.length ? 3 : 6)} onSelect={onSelect} />
           </>}
-          <h3>Busy airports</h3>
+          <h3>{t("airportBoard.popular")}</h3>
           <ShortcutList airports={popular.slice(0, 8)} onSelect={onSelect} />
         </div>
       )}

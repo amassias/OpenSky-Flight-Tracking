@@ -9,16 +9,11 @@ import { bearingDeg, compassPoint, distanceKm, emergencyInfo, flightNumberForCal
 import { distanceText, useUnits, verticalRateText } from "../../../shared/units";
 import { PositionObservation } from "../../../shared/components/PositionObservation";
 import { useT } from "../../../shared/i18n";
-import { AirframeHistory } from "./AirframeHistory";
 import { hasAirframeRecord } from "../airframe";
 import { useAirframeHistory } from "../hooks/useAirframeHistory";
 import { operationsMatchFlight } from "../flightEvents";
-import { FlightEvents } from "./FlightEvents";
 import { AircraftCabin } from "./AircraftCabin";
 import { aircraftModel } from "../../../shared/aircraftIdentity";
-import { AltitudeChart } from "./AltitudeChart";
-import { CompareChart } from "./CompareChart";
-import { shareCardBlob, shareCardContent } from "../shareCard";
 import { compareSeries, pinForComparison, usePinnedComparison } from "../compare";
 import { ReplayControls } from "./ReplayControls";
 import { hasExportableTrace, traceFileName, traceToCsv, traceToGpx, type TraceFormat } from "../traceExport";
@@ -42,6 +37,9 @@ interface FlightDetailsProps {
   expanded?: boolean;
   onToggleExpanded?: () => void;
   onShare: () => void;
+  onPlanTrip?: (flight: Flight, trigger: HTMLButtonElement) => void;
+  replayTime?: number;
+  onShareReplay?: (flight: Flight, episodeTime: number, instant: number) => void;
   /** Whether this airframe is on the visitor's watchlist. */
   watched?: boolean;
   onToggleWatch?: () => void;
@@ -52,6 +50,10 @@ interface FlightDetailsProps {
 }
 
 // Loaded on demand to stay out of the initial bundle.
+const AirframeHistory = lazy(() => import("./AirframeHistory").then(module => ({ default: module.AirframeHistory })));
+const CompareChart = lazy(() => import("./CompareChart").then(module => ({ default: module.CompareChart })));
+const AltitudeChart = lazy(() => import("./AltitudeChart").then(module => ({ default: module.AltitudeChart })));
+const FlightEvents = lazy(() => import("./FlightEvents").then(module => ({ default: module.FlightEvents })));
 const LiveSun = lazy(() => import("../../trip/LiveSun"));
 const ArrivalWeather = lazy(() => import("../../airports/components/ArrivalWeather"));
 
@@ -176,7 +178,7 @@ function Section({ title, aside, open = false, children }: { title: string; asid
   );
 }
 
-export function FlightDetails({ flight: liveFlight, track, trackLoading, trackError, routeLoading = false, photo, photoLoading = false, photoError = false, airports, onRetryTrack, onClose, onBack, expanded = false, onToggleExpanded, backLabel = "Back to traffic", onShare, watched = false, onToggleWatch, onFilterOperator, observer = null }: FlightDetailsProps) {
+export function FlightDetails({ flight: liveFlight, track, trackLoading, trackError, routeLoading = false, photo, photoLoading = false, photoError = false, airports, onRetryTrack, onClose, onBack, expanded = false, onToggleExpanded, backLabel = "Back to traffic", onShare, onPlanTrip, replayTime, onShareReplay, watched = false, onToggleWatch, onFilterOperator, observer = null }: FlightDetailsProps) {
   useUnits();
   const flightNumber = flightNumberForCallsign(liveFlight.callsign);
   const aircraftPosition: [number, number] | null = liveFlight.latitude != null && liveFlight.longitude != null ? [liveFlight.latitude, liveFlight.longitude] : null;
@@ -207,6 +209,7 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
   const pinnedFlight = usePinnedComparison();
   const shareImage = async () => {
     try {
+      const { shareCardBlob, shareCardContent } = await import("../shareCard");
       const blob = await shareCardBlob(shareCardContent(flight, path));
       const name = `${(flight.callsign?.trim() || flight.icao24).toLowerCase()}-skytrace.png`;
       const file = new File([blob], name, { type: "image/png" });
@@ -300,7 +303,7 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
 
       <PositionObservation flight={flight} />
       {flight.data_source === "scheduled" && <p className="conditions-note" role="status">No live position yet</p>}
-      <FlightEvents flight={flight} track={track} airports={airports} />
+      <Suspense fallback={null}><FlightEvents flight={flight} track={track} airports={airports} /></Suspense>
 
 
       {offline ? (
@@ -342,6 +345,7 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
       </section>}
 
       {usualRoute && <p className="conditions-note route-source-note">Usual route, not confirmed</p>}
+      {onPlanTrip && <button type="button" className="text-button" onClick={event => onPlanTrip(flight, event.currentTarget)}>{t("trip.fromFlight")}</button>}
       {flight.route_source === "flightaware" && <p className="conditions-note route-source-note"><a href="https://www.flightaware.com/" target="_blank" rel="noreferrer">FlightAware ↗</a></p>}
       <div className="live-readouts" aria-label="Last reported flight readouts">
         {(flight.on_ground || flight.baro_altitude != null || flight.geo_altitude != null) && <div>
@@ -415,16 +419,19 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
       </Section>
 
       {(airframeHistory.data && hasAirframeRecord(airframeHistory.data, flight)) && <Section title={t("details.airframeHistory")} aside={t("details.airframeAside")}>
-        <AirframeHistory flight={flight} />
+        <Suspense fallback={null}><AirframeHistory flight={flight} /></Suspense>
       </Section>}
 
+      {path.length > 1 && <ReplayControls key={`${flight.icao24}-${flight.primary_time}`} path={path} icao24={flight.icao24} initialTime={replayTime}
+        onShare={onShareReplay ? (start, instant) => onShareReplay(flight, flight.primary_time || start, instant) : undefined} />}
+      {replayTime != null && !trackLoading && path.length < 2 && <p role="status">{t("replay.unavailable")}</p>}
       {(path.some(point => point[3] != null && Number.isFinite(point[3])) || Boolean(trackError)) && flight.data_source !== "scheduled" && <Section title={t("details.altitudeProfile")} aside={trackLoading ? t("details.updating") : undefined} open>
         {path.some(point => point[3] != null && Number.isFinite(point[3])) ? <>
-          <AltitudeChart points={path} />
-          <ReplayControls path={path} icao24={flight.icao24} />
+          <Suspense fallback={null}><AltitudeChart points={path} /></Suspense>
+
           <div className="compare-controls">
             {pinnedFlight && currentSeries && pinnedFlight.icao24 !== flight.icao24
-              ? <><CompareChart current={currentSeries} pinned={pinnedFlight} /><button type="button" className="text-button" onClick={() => pinForComparison(null)}>{t("compare.stop")}</button></>
+              ? <><Suspense fallback={null}><CompareChart current={currentSeries} pinned={pinnedFlight} /></Suspense><button type="button" className="text-button" onClick={() => pinForComparison(null)}>{t("compare.stop")}</button></>
               : pinnedFlight && pinnedFlight.icao24 === flight.icao24
                 ? <><small>{t("compare.pinned", { label: pinnedFlight.label })}</small><button type="button" className="text-button" onClick={() => pinForComparison(null)}>{t("compare.stop")}</button></>
                 : currentSeries && <button type="button" className="text-button" onClick={() => pinForComparison(currentSeries)}>{t("compare.start")}</button>}

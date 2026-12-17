@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { api } from "../../../shared/api";
 import { AirportTab } from "./AirportTab";
 import type { Airport } from "../../../shared/types";
 
@@ -37,4 +38,30 @@ describe("AirportTab shortcuts", () => {
     await userEvent.click(screen.getByRole("button", { name: "Clear" }));
     expect(clear).toHaveBeenCalledOnce();
   });
+});
+
+it("only starts comparing favorite airports on request", async () => {
+  const now = Math.floor(Date.now() / 1000);
+  const conditions = vi.spyOn(api, "airportConditions").mockImplementation(async code => {
+    if (code === "KZZ1") return new Promise(() => undefined);
+    const field = airport(0);
+    return { success: true, airport: field, weather: { station: "KZZ0", raw: "KZZ0 CAVOK", observed_at: now, clouds: [] }, runways: [], favoured_runways: [], runway_basis: "no-geometry", frequencies: [], delays: null, unavailable: [], generated_at: new Date().toISOString() };
+  });
+  const board = vi.spyOn(api, "airportBoard").mockImplementation(async code => {
+    if (code === "KZZ1") return new Promise(() => undefined);
+    return { success: true, airport: code, time: now, provider: "adsb.fi", departures: [], arrivals: [], radius_nm: 15, aircraft_scanned: 0, routes_pending: 0, generated_at: new Date().toISOString() };
+  });
+  renderTab([airport(0), airport(1), airport(2)], []);
+  expect(board).not.toHaveBeenCalled();
+  expect(screen.queryByRole("region", { name: "Compare favorite airports" })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Compare favorite airports" }));
+  const comparison = screen.getByRole("region", { name: "Compare favorite airports" });
+  expect(within(comparison).getAllByRole("button", { name: "Open full board" })).toHaveLength(2);
+  expect(within(comparison).getByRole("combobox", { name: "Second airport" })).toHaveValue("KZZ1");
+  expect(await within(comparison).findByText("KZZ0 CAVOK")).toBeInTheDocument();
+  expect(await within(comparison).findByText(/adsb.fi/)).toBeInTheDocument();
+  expect(within(comparison).getByText("Loading observed movements…")).toBeInTheDocument();
+  expect(board.mock.calls.map(([code]) => code)).toEqual(["KZZ0", "KZZ1"]);
+  conditions.mockRestore();
+  board.mockRestore();
 });

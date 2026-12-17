@@ -277,7 +277,7 @@ export function formatDuration(seconds?: number | null): string | null {
 export function liveAircraftToFlight(aircraft: LiveAircraft): Flight {
   return {
     ...aircraft,
-    status: aircraft.on_ground ? "on_ground" : "airborne",
+    status: aircraft.on_ground === true ? "on_ground" : aircraft.on_ground === false ? "airborne" : "unknown",
     primary_time: 0,
     airline_name: aircraft.airline_name || "",
   };

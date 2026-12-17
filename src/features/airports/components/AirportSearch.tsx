@@ -1,3 +1,4 @@
+import { useT } from "../../../shared/i18n";
 import { useEffect, useId, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Heart, MapPin, Search, X } from "../../../shared/components/icons";
@@ -25,6 +26,7 @@ export function AirportSearch({
   onClear,
   onToggleFavorite,
 }: AirportSearchProps) {
+  const t = useT();
   const listboxId = useId();
   const input = useRef<HTMLInputElement>(null);
   const container = useRef<HTMLDivElement>(null);
@@ -118,7 +120,7 @@ export function AirportSearch({
 
   return (
     <div className="airport-search" ref={container} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
-      <label className="sr-only" htmlFor="airport-search">Airport</label>
+      <label className="sr-only" htmlFor="airport-search">{t("airportSearch.name")}</label>
       <div className="search-input-wrap">
         <Search size={17} aria-hidden="true" />
         <input
@@ -130,14 +132,14 @@ export function AirportSearch({
           aria-expanded={open}
           aria-activedescendant={open && options[activeIndex] ? `${listboxId}-${activeIndex}` : undefined}
           value={query}
-          placeholder="Search city, airport, IATA or ICAO"
+          placeholder={t("airportSearch.placeholder")}
           autoComplete="off"
           onFocus={() => setOpen(true)}
           onChange={(event) => { setQuery(event.target.value); onClear?.(); setOpen(true); setActiveIndex(0); }}
           onKeyDown={handleKeyDown}
                   />
         {query && (
-          <button type="button" className="clear-button" aria-label="Clear airport" onClick={() => { setQuery(""); onClear?.(); setActiveIndex(0); input.current?.focus(); setOpen(true); }}>
+          <button type="button" className="clear-button" aria-label={t("airportSearch.clear")} onClick={() => { setQuery(""); onClear?.(); setActiveIndex(0); input.current?.focus(); setOpen(true); }}>
             <X size={15} />
           </button>
         )}
@@ -148,7 +150,7 @@ export function AirportSearch({
         // with no relatedTarget and dismisses the options before click fires.
         <div className="airport-results" id={listboxId} role="listbox" onMouseDown={(event) => event.preventDefault()}>
           <div className="results-caption">
-            {pendingSearch ? "Searching…" : searchFailed ? "Search unavailable" : searching ? `${options.length} matches` : recent.length ? "Recent airports" : "Popular airports"}
+            {pendingSearch ? t("airportSearch.searching") : searchFailed ? t("airportSearch.unavailable") : searching ? t("airportSearch.matches", { count: options.length }) : recent.length ? t("airportSearch.recent") : t("airportSearch.popular")}
           </div>
           {options.map((airport, index) => {
             const favorite = favorites.some((item) => item.icao === airport.icao);
@@ -167,17 +169,17 @@ export function AirportSearch({
                     <small><MapPin size={11} /> {airport.region || airport.country}, {airport.icao}</small>
                   </span>
                 </button>
-                <button type="button" className={`favorite-button ${favorite ? "selected" : ""}`} aria-label={`${favorite ? "Remove" : "Add"} ${airport.name} ${favorite ? "from" : "to"} favorites`} onClick={() => onToggleFavorite(airport)}>
+                <button type="button" className={`favorite-button ${favorite ? "selected" : ""}`} aria-label={t(favorite ? "airportSearch.remove" : "airportSearch.add", { airport: airport.name })} onClick={() => onToggleFavorite(airport)}>
                   <Heart size={15} fill={favorite ? "currentColor" : "none"} />
                 </button>
               </div>
             );
           })}
           {searchFailed && <div className="no-match" role="alert">
-            <p>Airport search could not connect. Check your connection and try again.</p>
-            <button type="button" className="secondary-button" onClick={() => { input.current?.focus(); search.refetch(); }}>Retry airport search</button>
+            <p>{t("airportSearch.error")}</p>
+            <button type="button" className="secondary-button" onClick={() => { input.current?.focus(); search.refetch(); }}>{t("airportSearch.retry")}</button>
           </div>}
-          {!pendingSearch && !searchFailed && options.length === 0 && <p className="no-match">No airport found. Try an ICAO code or city.</p>}
+          {!pendingSearch && !searchFailed && options.length === 0 && <p className="no-match">{t("airportSearch.none")}</p>}
         </div>
       )}
     </div>

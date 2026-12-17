@@ -1,5 +1,18 @@
+import { brandingOperator, operatorCode } from "../../shared/aircraftIdentity";
 import type { Flight } from "../../shared/types";
 import { callsignsForFlightNumber, emergencyInfo } from "../../shared/utils";
+
+export interface AircraftGroup {
+  kind: "airline" | "type";
+  key: string;
+  name: string;
+}
+
+export function aircraftGroupKey(flight: Flight, kind: AircraftGroup["kind"]): string {
+  if (kind === "type") return flight.aircraft_type?.trim().toUpperCase() ?? "";
+  if (flight.military || (flight.callsign && flight.registration && !operatorCode(flight))) return "";
+  return brandingOperator(flight) ?? ((flight.airline_code || flight.airline_name)?.trim().toUpperCase() ?? "");
+}
 
 export interface MapFilters {
   /** Hide aircraft reported on the ground. */
@@ -11,6 +24,7 @@ export interface MapFilters {
   maxAltitudeFt: number | null;
   /** Free text matched against callsign, airline, registration and type. */
   query: string;
+  group?: AircraftGroup;
 }
 
 export const NO_FILTERS: MapFilters = { hideGround: false, militaryOnly: false, minAltitudeFt: null, maxAltitudeFt: null, query: "" };
@@ -21,7 +35,7 @@ export function activeFilterCount(filters: MapFilters): number {
   return Number(filters.hideGround)
     + Number(Boolean(filters.militaryOnly))
     + Number(filters.minAltitudeFt != null || filters.maxAltitudeFt != null)
-    + Number(filters.query.trim() !== "");
+    + Number(filters.query.trim() !== "") + Number(Boolean(filters.group));
 }
 
 interface CompiledQuery {
@@ -47,6 +61,12 @@ export function matchesFilters(aircraft: Flight, filters: MapFilters, query: Com
     const feet = meters * 3.28084;
     if (filters.minAltitudeFt != null && feet < filters.minAltitudeFt) return false;
     if (filters.maxAltitudeFt != null && feet > filters.maxAltitudeFt) return false;
+  }
+  if (filters.group) {
+    const { kind, key } = filters.group;
+    const actualKey = aircraftGroupKey(aircraft, kind);
+    const matchesLegacyName = kind === "airline" && actualKey && aircraft.airline_name?.trim().toUpperCase() === key;
+    if (actualKey !== key && !matchesLegacyName) return false;
   }
   const { terms, flightNumbers } = query;
   if (terms.length) {

@@ -1210,3 +1210,23 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
 .above-me[aria-pressed="true"] { color: var(--text); background: var(--fill); }
 .above-me-note { margin: 0 12px 8px; color: var(--muted); font-size: .8125rem; }
 @media (pointer: coarse) { .above-me { min-height: 44px; } }
+
+.airport-compare-toggle {
+  align-self: flex-start;
+  margin-block: 4px 8px;
+}
+.airport-comparison-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 12px;
+}
+.airport-comparison-grid select {
+  display: block;
+  width: 100%;
+}
+.airport-comparison-grid article {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 900px) {
+  .airport-comparison-grid { grid-template-columns: 1fr; }
+}

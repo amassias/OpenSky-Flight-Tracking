@@ -202,3 +202,16 @@ describe("FlightList above me", () => {
     window.localStorage.clear();
   });
 });
+
+it("uses the visitor's position even if focus froze the map-centred order", () => {
+  const local = [
+    { icao24: "far001", callsign: "FAR1", status: "airborne", latitude: 49.5, longitude: 2.5 },
+    { icao24: "near01", callsign: "NEAR1", status: "airborne", latitude: 49.05, longitude: 2.55 },
+  ] as Flight[];
+  const base = { variant: "live" as const, flights: local, selectedFlight: null, loading: false, hasSearched: true, onSelect: vi.fn(), onRetry: vi.fn() };
+  const { rerender } = render(<FlightList {...base} />);
+  fireEvent.focusIn(screen.getByRole("button", { name: /FAR1/ }));
+  rerender(<FlightList {...base} fromYou referencePoint={[49.0, 2.55]} />);
+  expect(screen.getAllByTitle("Distance and direction from you")).toHaveLength(2);
+  expect(screen.getAllByRole("button", { name: /FAR1|NEAR1/ })[0]).toHaveTextContent("NEAR1");
+});

@@ -1,3 +1,4 @@
+import { aircraftGroupKey } from "../map/mapFilters";
 import type { Flight } from "../../shared/types";
 
 export interface ViewStats {
@@ -6,18 +7,31 @@ export interface ViewStats {
   onGround: number;
   /** Mean barometric altitude of airborne aircraft that report one, in metres. */
   meanAltitude: number | null;
-  airlines: Array<{ name: string; count: number }>;
-  types: Array<{ name: string; count: number }>;
+  airlines: Ranking[];
+  types: Ranking[];
 }
 
-function top(counts: Map<string, number>, limit: number) {
-  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, limit).map(([name, count]) => ({ name, count }));
+interface Ranking { key: string; name: string; count: number }
+
+function countFlight(counts: Map<string, Ranking>, key: string, name: string) {
+  if (!key) return;
+  const previous = counts.get(key);
+  if (previous) {
+    previous.count += 1;
+    if (previous.name === key) previous.name = name;
+  } else {
+    counts.set(key, { key, name, count: 1 });
+  }
+}
+
+function top(counts: Map<string, Ranking>, limit: number) {
+  return [...counts.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, limit);
 }
 
 /** Counts what the board lists; unknown operators and types are left out of the rankings, not guessed. */
 export function viewStats(flights: readonly Flight[], limit = 3): ViewStats {
-  const airlines = new Map<string, number>();
-  const types = new Map<string, number>();
+  const airlines = new Map<string, Ranking>();
+  const types = new Map<string, Ranking>();
   let airborne = 0;
   let onGround = 0;
   let altitudeSum = 0;
@@ -29,8 +43,12 @@ export function viewStats(flights: readonly Flight[], limit = 3): ViewStats {
       const altitude = flight.baro_altitude ?? flight.geo_altitude;
       if (altitude != null && Number.isFinite(altitude)) { altitudeSum += altitude; altitudeCount += 1; }
     }
-    if (flight.airline_name) airlines.set(flight.airline_name, (airlines.get(flight.airline_name) ?? 0) + 1);
-    if (flight.aircraft_type) types.set(flight.aircraft_type, (types.get(flight.aircraft_type) ?? 0) + 1);
+    const airlineKey = aircraftGroupKey(flight, "airline");
+    const typeKey = aircraftGroupKey(flight, "type");
+    const namedCode = flight.airline_code?.trim().toUpperCase();
+    const airlineName = !namedCode || namedCode === airlineKey ? flight.airline_name : null;
+    countFlight(airlines, airlineKey, airlineName || airlineKey);
+    countFlight(types, typeKey, typeKey);
   }
   return {
     total: flights.length,
