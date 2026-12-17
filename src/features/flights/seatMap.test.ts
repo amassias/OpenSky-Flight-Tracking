@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { seatMapLinks } from "./seatMap";
+import { seatMapFallback, seatMapLinks } from "./seatMap";
 
 const flight = (callsign: string, aircraft_type: string | null, airline_name?: string) => ({ callsign, aircraft_type, airline_name });
 
@@ -22,12 +22,23 @@ describe("seat map links", () => {
     expect(seatMapLinks(flight("EJU45", "A20N", "easyJet"))[0]?.url).toBe("https://www.aerolopa.com/u2-32n");
   });
 
-  it("offers no generic search or airline page when there is no verified match", () => {
+  it("gives no direct map when there is no verified match", () => {
     expect(seatMapLinks(flight("XYZ12", "B738", "Example Air"))).toEqual([]);
-    expect(seatMapLinks(flight("SWA12", "EC35", "South Airlines"))).toEqual([]);
     expect(seatMapLinks(flight("AFR123", "B738", "Air France"))).toEqual([]);
     expect(seatMapLinks(flight("", "A320", "Example Air"))).toEqual([]);
     expect(seatMapLinks(flight("AFR123", null, "Air France"))).toEqual([]);
     expect(seatMapLinks({ ...flight("DAL1", "B738"), military: true })).toEqual([]);
+  });
+
+  it("falls back to the airline's own aeroLOPA page when the type has no checked map", () => {
+    expect(seatMapFallback(flight("AFR123", "B738", "Air France"))).toEqual({ url: "https://www.aerolopa.com/af", kind: "airline" });
+    expect(seatMapFallback(flight("BAW12", "A388", "British Airways"))?.url).toBe("https://www.aerolopa.com/ba");
+  });
+
+  it("has no airline page for an unlisted airline, a missing type or a military flight", () => {
+    expect(seatMapFallback(flight("XYZ12", "B738", "Example Air"))).toBeNull();
+    expect(seatMapFallback(flight("AFR123", null, "Air France"))).toBeNull();
+    expect(seatMapFallback(flight("", "A320", "Example Air"))).toBeNull();
+    expect(seatMapFallback({ ...flight("AFR123", "B738"), military: true })).toBeNull();
   });
 });

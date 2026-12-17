@@ -27,6 +27,13 @@ export function airlinePage(operator: string): string | undefined {
 
 type SeatMapFlight = Pick<Flight, "callsign" | "airline_code" | "airline_name" | "aircraft_type" | "military">;
 
+/** The airline's own aeroLOPA page, for a type with no checked map. The visitor picks the version. */
+export function seatMapFallback(flight: SeatMapFlight): { url: string; kind: "airline" } | null {
+  const page = airlinePage(operatorCode(flight));
+  if (flight.military || !flight.aircraft_type?.trim() || !page) return null;
+  return { url: `https://www.aerolopa.com/${page}`, kind: "airline" };
+}
+
 export function seatMapLinks(flight: SeatMapFlight): SeatMapLink[] {
   const operator = operatorCode(flight);
   const type = flight.aircraft_type?.trim().toUpperCase();

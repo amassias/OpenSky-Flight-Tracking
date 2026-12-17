@@ -14,6 +14,12 @@ describe("cabin section", () => {
     expect(screen.getByText(/layout for this flight is unconfirmed/)).toBeInTheDocument();
   });
 
+  it("links the airline's own page when the aircraft type has no checked map", () => {
+    render(<AircraftCabin flight={flight({ aircraft_type: "B738" })} />);
+    expect(screen.getByRole("link", { name: /Airline seat maps/ })).toHaveAttribute("href", "https://www.aerolopa.com/af");
+    expect(screen.getByText(/Pick the version for your aircraft/)).toBeInTheDocument();
+  });
+
   it("can show an explicit no-match message without an external link", () => {
     render(<AircraftCabin showUnavailable flight={flight({ callsign: "XYZ12", airline_name: "Example Air" })} />);
     expect(screen.getByText("No verified seat map for this airline and aircraft.")).toBeInTheDocument();

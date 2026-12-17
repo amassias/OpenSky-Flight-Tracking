@@ -505,6 +505,8 @@ export const fr: Record<TranslationKey, string> = {
   "cabin.title": "Cabine",
   "cabin.seatMap": "Voir le plan des sièges",
   "cabin.chooseVersion": "Configurations publiées pour {type}. Celle de ce vol reste à confirmer.",
+  "cabin.airlinePage": "Plans des sièges de la compagnie",
+  "cabin.airlineNote": "Aucun plan vérifié pour le {type}. Choisissez la version de votre avion sur la page de la compagnie.",
   "cabin.unavailable": "Aucun plan vérifié pour cette compagnie et cet appareil.",
   "cabin.variant": "Configuration de {seats} sièges",
   "watch.frame": "Cadrer les avions suivis en vue",
