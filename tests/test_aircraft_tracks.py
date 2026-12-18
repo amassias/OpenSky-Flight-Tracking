@@ -128,3 +128,28 @@ def test_malformed_points_do_not_break_good_observations():
     session.get.return_value = response(payload)
     result = AircraftTracks(session).get("abc123")
     assert len(result["path"]) == 2
+
+
+def test_blocked_provider_is_reached_through_the_relay(monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("OPEN_SKY_PROXY_SECRET", "s")
+    monkeypatch.setenv("OPEN_SKY_PROXY_BASE_URL", "https://example.test")
+    page = Mock(status_code=200, headers={"content-type": "text/html"})
+    session = Mock()
+    session.get.side_effect = [page, response(trace())]
+    result = AircraftTracks(session).get("abc123", "TEST42")
+    assert result["source"] == "theairtraffic.com"
+    assert session.get.call_args.args[0] == "https://example.test/api/trace-relay"
+    assert session.get.call_args.kwargs["params"] == {"icao24": "abc123", "kind": "full"}
+
+
+def test_relay_is_not_used_without_its_secret(monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.delenv("OPEN_SKY_PROXY_SECRET", raising=False)
+    page = Mock(status_code=200, headers={"content-type": "text/html"})
+    page.json.side_effect = ValueError("not json")
+    session = Mock()
+    session.get.return_value = page
+    with pytest.raises(TraceUnavailable):
+        AircraftTracks(session).get("abc123", "TEST42")
+    assert all("trace-relay" not in call.args[0] for call in session.get.call_args_list)

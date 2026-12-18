@@ -6,6 +6,7 @@ provider so a stale/wrong flight cannot suppress the independent fallback.
 """
 
 import math
+import os
 import re
 import time
 from collections import OrderedDict
@@ -151,11 +152,7 @@ class AircraftTracks:
                         time.sleep(wait)
                     self._next_request[name] = time.time() + 1.05
                     try:
-                        response = self.session.get(
-                            f"{origin}/data/traces/{code[-2:]}/trace_{kind}_{code}.json",
-                            headers={"Accept-Encoding": "gzip", "User-Agent": "SkyTrace/2.0 (+https://github.com/amassias/OpenSky-Flight-Tracking)"},
-                            timeout=(2, 4),
-                        )
+                        response = self._fetch(name, origin, code, kind)
                         if response.status_code == 404:
                             continue
                         if response.status_code in (401, 403, 420, 429):
@@ -190,6 +187,23 @@ class AircraftTracks:
                 raise TraceUnavailable("Recorded flight paths are temporarily unavailable. Please try again shortly.", reasons)
             self._remember(key, {}, 30)
             return {}
+
+    def _fetch(self, name, origin, code, kind):
+        """The trace file; through the Vercel relay when the provider answers this server with a web page or a refusal."""
+        response = self.session.get(
+            f"{origin}/data/traces/{code[-2:]}/trace_{kind}_{code}.json",
+            headers={"Accept-Encoding": "gzip", "User-Agent": "SkyTrace/2.0 (+https://github.com/amassias/OpenSky-Flight-Tracking)"},
+            timeout=(2, 4),
+        )
+        content_type = str(response.headers.get("content-type", "application/json")).lower()
+        unusable = response.status_code in (401, 403, 420, 429) or (response.status_code == 200 and "json" not in content_type)
+        secret = os.getenv("OPEN_SKY_PROXY_SECRET")
+        base = os.getenv("OPEN_SKY_PROXY_BASE_URL", "").rstrip("/") or (f"https://{os.getenv('VERCEL_URL')}" if os.getenv("VERCEL_URL") else "")
+        if not (unusable and name == "theairtraffic.com" and secret and base and os.getenv("VERCEL")):
+            return response
+        relayed = self.session.get(f"{base}/api/trace-relay", params={"icao24": code, "kind": kind},
+                                   headers={"x-skytrace-proxy-secret": secret}, timeout=(2, 6))
+        return relayed if relayed.status_code in (200, 404) else response
 
     def _remember(self, key, result, ttl):
         self._cache[key] = (time.time() + ttl, result)
