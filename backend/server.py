@@ -26,14 +26,13 @@ from backend import airport_live
 from backend.api_client import OpenSkyAPIError, OpenSkyClient
 from backend.registrations import looks_like_icao24, n_number_to_icao24
 from backend.aircraft_types import AIRCRAFT_TYPES
-from backend.data_loader import get_airline_name, load_airlines, load_airports, search_airports
+from backend.data_loader import LIVE_AIRLINE_CALLSIGN, get_airline_name, load_airlines, load_airports, search_airports
 from backend.api_handlers import ApiHandlersMixin
 from backend.api_handlers import (  # noqa: F401  (re-exported: tests and callers use these names from backend.server)
     ALL_AIRPORTS,
     BOARD_RESPONSE_CACHE,
     BOARD_STALE_SECONDS,
     HISTORY_RESPONSE_CACHE,
-    LIVE_AIRLINE_CALLSIGN,
     LIVE_SNAPSHOT_CACHE_SECONDS,
     POPULAR_AIRPORTS,
     _validate_airport_icao,

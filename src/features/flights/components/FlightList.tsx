@@ -63,7 +63,7 @@ const FlightCard = memo(function FlightCard({ flight, selected, onSelect, onPrev
   const emergency = emergencyInfo(flight);
   const trend = flight.on_ground ? null : verticalTrend(flight.vertical_rate);
   const airframe = [flight.registration_source === "schedule" ? null : flight.registration, flight.data_source === "live-nearby" ? null : flight.aircraft_type].filter(Boolean).join(", ");
-  const operator = flight.airline_name || airframe || "Unidentified operator";
+  const operator = flight.airline_name || airframe;
   const flightNumber = flightNumberForCallsign(flight.callsign);
   const model = flight.data_source === "live-nearby" ? aircraftModel(flight.aircraft_type) : null;
   const statusKey = flight.status || (flight.on_ground === true ? "on_ground" : flight.on_ground === false ? "airborne" : "unknown");
@@ -85,7 +85,7 @@ const FlightCard = memo(function FlightCard({ flight, selected, onSelect, onPrev
             <span className="callsign mono">{flight.callsign || flight.icao24.toUpperCase()}</span>
             {flightNumber && <span className="flight-number mono" title={t("panel.flightNumber")}>{flightNumber}</span>}
           </span>
-          <span className="airline">{operator}{flight.airline_name && airframe ? <span className="row-airframe">, {airframe}</span> : null}</span>
+          {operator && <span className="airline">{operator}{flight.airline_name && airframe ? <span className="row-airframe">, {airframe}</span> : null}</span>}
         </span>
         <span className="route mono">
           {flight.data_source === "live-nearby" ? flight.aircraft_type || "" : routeLabel(flight)}

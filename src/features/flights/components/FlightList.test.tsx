@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { FlightList } from "./FlightList";
+import { decodeGlobalSnapshot } from "../../../shared/globalSnapshot";
 import type { Flight } from "../../../shared/types";
 
 const flights = [
@@ -41,6 +42,21 @@ describe("FlightList live board", () => {
   function renderBoard() {
     return render(<FlightList flights={live} selectedFlight={null} loading={false} hasSearched onSelect={vi.fn()} onRetry={vi.fn()} referencePoint={[49.0097, 2.5479]} />);
   }
+
+  it("shows snapshot operator names and omits the line when no identity is known", () => {
+    const snapshot = decodeGlobalSnapshot({
+      fields: ["icao24", "callsign", "latitude", "longitude"],
+      airline_names: { AFR: "Air France" },
+      aircraft: [
+        ["abc123", "AFR1", 48.8, 2.4],
+        ["abc124", "QZX1", 48.8, 2.4],
+      ],
+    });
+    render(<FlightList variant="live" flights={snapshot!.states} selectedFlight={null} loading={false} hasSearched onSelect={vi.fn()} onRetry={vi.fn()} />);
+
+    expect(screen.getByRole("button", { name: /AFR1/ })).toHaveTextContent("Air France");
+    expect(screen.getByRole("button", { name: /QZX1/ }).querySelector(".airline")).toBeNull();
+  });
 
   it("puts emergencies first, sorts the rest by distance and remembers the sort", async () => {
     window.localStorage.clear();

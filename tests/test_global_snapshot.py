@@ -74,6 +74,21 @@ def test_payload_is_compact_with_source_and_fix_age(client_with):
     assert aircraft["on_ground"] == 0
 
 
+def test_snapshot_names_operators_from_callsigns(client_with):
+    callsigns = [" afr1234 ", "AFR4321", "EZY4AB", "RYR2", "TAY3", "QZX1", "N123AB"]
+    rows = [opensky_row(f"{i:06x}") for i in range(len(callsigns))]
+    for row, callsign in zip(rows, callsigns):
+        row[1] = callsign
+    payload = client_with(FakeUpstream(upstream(rows))).get("/api/global-snapshot").json()
+
+    assert payload["airline_names"] == {
+        "AFR": "Air France",
+        "EZY": "easyJet",
+        "RYR": "Ryanair",
+        "TAY": "ASL Airlines Belgium",
+    }
+
+
 def test_aircraft_without_position_are_dropped_and_unknown_fix_age_stays_unknown(client_with):
     rows = [opensky_row("aaa111", lat=None), opensky_row("bbb222", time_position=None)]
     payload = client_with(FakeUpstream(upstream(rows))).get("/api/global-snapshot").json()

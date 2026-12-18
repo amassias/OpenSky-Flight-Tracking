@@ -6,12 +6,15 @@ Loads ICAO airports and airline names from CSV files
 import csv
 import json
 import os
+import re
 import sys
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 # Cache pour éviter de recharger les fichiers à chaque fois
 _airports_cache = None
 _airlines_cache = None
+
+LIVE_AIRLINE_CALLSIGN = re.compile(r"^([A-Z]{3})[0-9]")
 
 def load_airports() -> Dict[str, Dict[str, str]]:
     """
@@ -122,6 +125,16 @@ def load_airlines() -> Dict[str, str]:
         print(f"Error loading airlines: {e}", file=sys.stderr)
     
     return airlines
+
+
+def live_airline(callsign: Optional[str]) -> Tuple[Optional[str], Optional[str]]:
+    """Identify a catalogued operator from an airline-style callsign."""
+    match = LIVE_AIRLINE_CALLSIGN.match(str(callsign or "").strip().upper())
+    if not match:
+        return None, None
+    code = match.group(1)
+    name = load_airlines().get(code)
+    return (code, name) if name else (None, None)
 
 
 def get_airport_name(icao: str) -> str:

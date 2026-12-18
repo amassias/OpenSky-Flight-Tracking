@@ -18,6 +18,7 @@ import time
 from typing import Any, Callable, Dict, List, Literal, Optional
 
 from backend.api_client import OpenSkyAPIError
+from backend.data_loader import live_airline
 
 # Why a Global snapshot is stale: the credit budget or an upstream rate limit ("quota"),
 # or OpenSky failing ("provider"). The browser reads the same two words.
@@ -38,6 +39,7 @@ FIELDS = [
     "velocity", "true_track", "vertical_rate", "on_ground", "squawk", "category",
     "source", "fix_age",
 ]
+CALLSIGN_COLUMN = FIELDS.index("callsign")
 # OpenSky position_source codes (state vector index 16).
 POSITION_SOURCES = {0: "adsb", 1: "asterix", 2: "mlat", 3: "flarm"}
 
@@ -83,6 +85,16 @@ def _compact_row(state: List[Any], snapshot_time: int) -> Optional[list]:
         POSITION_SOURCES.get(at(16), "opensky"),
         fix_age,
     ]
+
+
+def _airline_names(aircraft: List[list]) -> Dict[str, str]:
+    # Send each operator name once, keeping the per-aircraft rows compact.
+    names = {}
+    for row in aircraft:
+        code, name = live_airline(row[CALLSIGN_COLUMN])
+        if code and name:
+            names[code] = name
+    return names
 
 
 class GlobalSnapshot:
@@ -188,6 +200,7 @@ class GlobalSnapshot:
                 "count": len(aircraft),
                 "fields": FIELDS,
                 "aircraft": aircraft,
+                "airline_names": _airline_names(aircraft),
             }
             self._fetched_at = now
             return self._payload(now)

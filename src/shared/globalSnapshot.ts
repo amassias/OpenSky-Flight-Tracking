@@ -1,3 +1,4 @@
+import { operatorCode } from "./aircraftIdentity";
 import type { DegradedReason, LiveAircraft, LiveFlightsResponse } from "./types";
 
 interface SnapshotBody {
@@ -11,6 +12,7 @@ interface SnapshotBody {
   degraded_reason?: DegradedReason;
   fields?: unknown;
   aircraft?: unknown;
+  airline_names?: Record<string, unknown>;
 }
 
 const finiteNumber = (value: unknown) => typeof value === "number" && Number.isFinite(value) ? value : null;
@@ -30,10 +32,13 @@ export function decodeGlobalSnapshot(body: SnapshotBody | null): LiveFlightsResp
     const latitude = finiteNumber(at("latitude"));
     const longitude = finiteNumber(at("longitude"));
     if (!icao24 || !/^[\da-f]{6}$/i.test(icao24) || latitude == null || Math.abs(latitude) > 90 || longitude == null || Math.abs(longitude) > 180) continue;
+    const callsign = text(at("callsign")) ?? "";
+    const airlineName = body.airline_names?.[operatorCode({ callsign })];
     const fixAge = finiteNumber(at("fix_age"));
     const ground = at("on_ground");
     states.push({
-      icao24: icao24.toLowerCase(), callsign: text(at("callsign")) ?? "", latitude, longitude,
+      icao24: icao24.toLowerCase(), callsign, latitude, longitude,
+      airline_name: text(airlineName) ?? undefined,
       baro_altitude: finiteNumber(at("baro_altitude")), geo_altitude: finiteNumber(at("geo_altitude")),
       velocity: finiteNumber(at("velocity")), true_track: finiteNumber(at("true_track")), vertical_rate: finiteNumber(at("vertical_rate")),
       on_ground: ground === 1 || ground === true ? true : ground === 0 || ground === false ? false : null,

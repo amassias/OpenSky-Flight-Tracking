@@ -86,6 +86,34 @@ test("map icons name themselves on keyboard focus", async ({ page }) => {
   }
 });
 
+for (const width of [390, 900, 1280]) {
+  test(`Filters and Display stay uncovered at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    const toolbar = page.getByRole("toolbar", { name: "Map options" });
+    const filters = toolbar.getByRole("button", { name: /^Filters/ });
+    const display = toolbar.getByRole("button", { name: /^Display/ });
+
+    for (const [trigger, name] of [[filters, "Filters"], [display, "Display"]] as const) {
+      await trigger.click();
+      const panel = toolbar.getByRole("group", { name, exact: true });
+      await expect(panel).toBeVisible();
+      for (const button of [filters, display]) {
+        await expect(button).toBeInViewport({ ratio: 1 });
+        await expect.poll(() => button.evaluate(element => {
+          const { left, top, right, bottom } = element.getBoundingClientRect();
+          return [left + 6, right - 6].every(x => [top + 6, bottom - 6].every(y =>
+            element.contains(document.elementFromPoint(x, y))));
+        })).toBe(true);
+      }
+    }
+
+    await filters.click();
+    await expect(display).toHaveAttribute("aria-expanded", "false");
+    await expect(filters).toHaveAttribute("aria-expanded", "true");
+  });
+}
+
 test("map menus fit a narrow phone and replace one another", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 600 });
   await page.goto("/");

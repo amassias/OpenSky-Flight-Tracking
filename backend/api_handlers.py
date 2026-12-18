@@ -5,14 +5,13 @@ tests can still replace the one in `backend.server`.
 """
 import math
 import os
-import re
 import time
 from datetime import date, datetime, timedelta, timezone
 from backend import aircraft_history
 from backend import airport_live
 from backend.api_client import OpenSkyAPIError
 from backend.registrations import looks_like_icao24, n_number_to_icao24
-from backend.data_loader import get_airline_name, load_airlines, load_airports, search_airports
+from backend.data_loader import get_airline_name, live_airline, load_airports, search_airports
 from backend.flight_logic import (
     _chunked,
     _validate_icao24,
@@ -31,8 +30,6 @@ BOARD_RESPONSE_CACHE = {}
 BOARD_STALE_SECONDS = 300
 
 HISTORY_RESPONSE_CACHE = {}
-
-LIVE_AIRLINE_CALLSIGN = re.compile(r"^([A-Z]{3})[0-9]")
 
 LIVE_SNAPSHOT_CACHE_SECONDS = 60
 
@@ -138,27 +135,13 @@ class ApiHandlersMixin:
             state.update(profile)
         return state
 
-    @staticmethod
-    def _live_airline(callsign):
-        """Airline from an airline-style callsign (three letters then a digit).
-
-        Registration-style callsigns (FHABC, N123AB) are general aviation and
-        must not be matched against airline ICAO codes.
-        """
-        match = LIVE_AIRLINE_CALLSIGN.match(str(callsign or "").strip().upper())
-        if not match:
-            return None, None
-        code = match.group(1)
-        name = load_airlines().get(code)
-        return (code, name) if name else (None, None)
-
     def _parse_states(self, states_list):
         parsed = []
         for state in states_list or []:
             if len(state) > 6 and state[5] is not None and state[6] is not None:
                 parsed_state = self._state_row_to_object(state)
                 parsed_state["data_source"] = "live-nearby"
-                airline_code, airline_name = self._live_airline(parsed_state.get("callsign"))
+                airline_code, airline_name = live_airline(parsed_state.get("callsign"))
                 if airline_name:
                     parsed_state["airline_code"] = airline_code
                     parsed_state["airline_name"] = airline_name
