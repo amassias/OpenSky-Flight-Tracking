@@ -687,9 +687,10 @@ function detect(): Language {
     const stored = window.localStorage.getItem(STORAGE_KEY);
     if (stored === "en" || stored === "fr") return stored;
   } catch {
-    // Fall through to the browser language.
+    // Fall through to the default.
   }
-  return typeof navigator !== "undefined" && /^fr\b/i.test(navigator.language || "") ? "fr" : "en";
+  // English unless the visitor chose French: the browser language is not consulted.
+  return "en";
 }
 
 let current: Language = detect();

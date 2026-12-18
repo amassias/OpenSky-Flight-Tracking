@@ -19,6 +19,7 @@ import { FlightMap } from "../features/map/components/FlightMap";
 import { MapToolbar } from "../features/map/components/MapToolbar";
 import { OmniSearch } from "./components/OmniSearch";
 import { PanelBoundary } from "../shared/components/PanelBoundary";
+import { useLocalTrace } from "../features/flights/localTrace";
 import { newerFix, useSelectedFix } from "../features/flights/hooks/useSelectedFix";
 import { preloadable } from "../shared/preloadable";
 import { Topbar } from "./components/Topbar";
@@ -295,7 +296,10 @@ export function App() {
     placeholderData: (previous) => (previous?.track?.icao24 && previous.track.icao24.toLowerCase() === detailsFlight?.icao24.toLowerCase() ? previous : undefined),
   });
 
-  const currentTrack = useMemo(() => matchingFlightTrack(track.data, detailsFlight), [detailsFlight, track.data]);
+  const recordedTrack = useMemo(() => matchingFlightTrack(track.data, detailsFlight), [detailsFlight, track.data]);
+  // Last resort when no source has a trace: what this browser has seen since the click.
+  const seenTrack = useLocalTrace(detailsFlight?.icao24, detailsFlight?.callsign, selectedFix);
+  const currentTrack = recordedTrack?.track.path?.length || !seenTrack || detailsFlight?.data_source !== "live-nearby" ? recordedTrack : seenTrack;
 
   // Only the selected aircraft is looked up, never every marker, to keep the
   // photo provider's traffic reasonable. The registration usually arrives a

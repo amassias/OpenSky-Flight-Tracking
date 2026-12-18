@@ -742,7 +742,25 @@ class OpenSkyClient(PublicAdsbMixin, EmergencyFeedMixin, FlightAwareMixin):
 
     def get_track(self, icao24: str, time_sec: int, callsign: str = ""):
         if os.getenv("VERCEL"):
-            return self._get_public_track(icao24, callsign) if int(time_sec) == 0 else {}
+            if int(time_sec) != 0:
+                return {}
+            # Public traces first; when they are down or empty, OpenSky's own track (through the proxy).
+            public_error = None
+            try:
+                public = self._get_public_track(icao24, callsign)
+                if public:
+                    return public
+            except OpenSkyAPIError as exc:
+                public_error = exc
+            try:
+                result = self._make_request("GET", "/tracks/all", params={"icao24": str(icao24).lower(), "time": 0}, not_found_value={})
+                if result and result.get("path"):
+                    return {**result, "source": "opensky"}
+            except OpenSkyAPIError as exc:
+                raise public_error or exc
+            if public_error:
+                raise public_error
+            return {}
 
         params = {
             "icao24": str(icao24).lower(),

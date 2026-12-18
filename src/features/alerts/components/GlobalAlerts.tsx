@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { withSnapshotEmergencies } from "../emergencySources";
 import { endedEntries, mergeEmergencyLog, readEmergencyLog, writeEmergencyLog, type EmergencyLogEntry } from "../emergencyLog";
 import { api, ApiError } from "../../../shared/api";
 import { emergencyInfo, formatTime, liveAircraftToFlight } from "../../../shared/utils";
@@ -20,10 +21,13 @@ export function GlobalAlerts({ onSelect }: { onSelect: (flight: Flight) => void 
     refetchOnReconnect: true,
     refetchOnMount: "always",
   });
-  const age = alerts.data ? Math.max(0, now - alerts.data.time) : 0;
+  // Second source: the worldwide snapshot, which lists emergencies the squawk feed can miss.
+  const world = useQuery({ queryKey: ["global-emergencies-snapshot"], queryFn: ({ signal }) => api.globalSnapshot(signal), staleTime: 60_000, gcTime: 5 * 60_000, retry: false, refetchInterval: 90_000, refetchOnMount: "always" });
+  const merged = useMemo(() => withSnapshotEmergencies(alerts.data, world.data, Date.now() / 1000), [alerts.data, world.data]);
+  const age = merged ? Math.max(0, now - merged.time) : 0;
   const expired = age > 300;
-  const delayed = Boolean(alerts.isError || alerts.data?.status === "delayed" || age > 90);
-  const snapshot = !expired ? alerts.data : undefined;
+  const delayed = Boolean((alerts.isError && !merged) || merged?.status === "delayed" || age > 90);
+  const snapshot = !expired ? merged : undefined;
   const [log, setLog] = useState<EmergencyLogEntry[]>(readEmergencyLog);
   // Only a fresh observation counts: a delayed snapshot must not extend a signal.
   const fresh = snapshot && !delayed ? snapshot : undefined;

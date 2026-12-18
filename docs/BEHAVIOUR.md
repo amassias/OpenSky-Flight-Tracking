@@ -11,7 +11,7 @@ Detail behind the features listed in the [README](../README.md): what each scree
 - **Replay a flight.** The slider in a selected flight's panel moves the aircraft itself along its recorded trace, with play, speed (×1 to ×300) and a button back to live. Between two points more than five minutes apart it holds the last recorded position and says so.
 - **Take a trace with you.** Export a recorded trace as GPX or CSV from the altitude profile; only recorded points are written, never estimated ones.
 - **Get told about watched aircraft.** While the page is open, saved aircraft in view announce take-off, landing, an emergency squawk and their return to view, with optional browser notifications in **Alerts**, where **Frame watched aircraft in view** fits the map around all of them. Aircraft outside the current view are not tracked.
-- **Use it in French or English.** The language follows the browser and changes in **Display → Language**; the shell, search, filters, list, flight-detail section titles, alerts, watchlist, shortcuts and map messages are translated; airport boards, the tour and most flight-detail values are still English. SkyTrace is installable and opens offline to its app shell; live data is never cached.
+- **Use it in French or English.** English is the default whatever the browser language; the choice is made in **Display → Language** and remembered; the shell, search, filters, list, flight-detail section titles, alerts, watchlist, shortcuts and map messages are translated; airport boards, the tour and most flight-detail values are still English. SkyTrace is installable and opens offline to its app shell; live data is never cached.
 
 ## Live traffic, history and enrichment
 

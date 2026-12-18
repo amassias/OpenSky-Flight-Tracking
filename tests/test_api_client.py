@@ -965,3 +965,25 @@ def test_public_adsb_row_flags_only_the_military_bit():
     assert "military" not in details(8)             # LADD alone is not military
     assert "military" not in details(None)
     assert "military" not in details(True)          # a boolean is not a flag word
+
+
+def test_vercel_track_falls_back_to_opensky_when_public_traces_are_down(monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    client = OpenSkyClient()
+    client._get_public_track = Mock(side_effect=OpenSkyAPIError("Recorded flight paths are temporarily unavailable.", status_code=503))
+    client._make_request = Mock(return_value={"icao24": "abc123", "path": [[1, 48.0, 2.0, 100, 90, False]]})
+
+    result = client.get_track("abc123", 0)
+
+    assert result["source"] == "opensky"
+    assert result["path"]
+    assert client._make_request.call_args.args[1] == "/tracks/all"
+
+
+def test_vercel_track_reports_the_outage_when_every_source_fails(monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    client = OpenSkyClient()
+    client._get_public_track = Mock(side_effect=OpenSkyAPIError("down", status_code=503))
+    client._make_request = Mock(side_effect=OpenSkyAPIError("timed out", status_code=504))
+    with pytest.raises(OpenSkyAPIError):
+        client.get_track("abc123", 0)
