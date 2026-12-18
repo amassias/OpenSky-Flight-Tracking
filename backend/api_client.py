@@ -757,9 +757,13 @@ class OpenSkyClient(PublicAdsbMixin, EmergencyFeedMixin, FlightAwareMixin):
                 if result and result.get("path"):
                     return {**result, "source": "opensky"}
             except OpenSkyAPIError as exc:
-                raise public_error or exc
+                if public_error:
+                    reasons = list((public_error.payload or {}).get("reasons", [])) + [f"opensky: HTTP {exc.status_code}"]
+                    raise OpenSkyAPIError(str(public_error), status_code=503, payload={"reasons": reasons}) from exc
+                raise
             if public_error:
-                raise public_error
+                reasons = list((public_error.payload or {}).get("reasons", [])) + ["opensky: no track"]
+                raise OpenSkyAPIError(str(public_error), status_code=503, payload={"reasons": reasons}) from public_error
             return {}
 
         params = {
@@ -800,7 +804,7 @@ class OpenSkyClient(PublicAdsbMixin, EmergencyFeedMixin, FlightAwareMixin):
         try:
             return self._tracks.get(icao24, callsign)
         except TraceUnavailable as exc:
-            raise OpenSkyAPIError(str(exc), status_code=503) from exc
+            raise OpenSkyAPIError(str(exc), status_code=503, payload={"reasons": exc.reasons}) from exc
 
     def get_flights_by_aircraft(self, icao24: str, begin_timestamp: int, end_timestamp: int):
         params = {

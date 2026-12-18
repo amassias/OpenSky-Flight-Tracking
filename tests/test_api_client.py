@@ -987,3 +987,13 @@ def test_vercel_track_reports_the_outage_when_every_source_fails(monkeypatch):
     client._make_request = Mock(side_effect=OpenSkyAPIError("timed out", status_code=504))
     with pytest.raises(OpenSkyAPIError):
         client.get_track("abc123", 0)
+
+
+def test_track_outage_names_what_each_source_answered(monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    client = OpenSkyClient()
+    client._get_public_track = Mock(side_effect=OpenSkyAPIError("down", status_code=503, payload={"reasons": ["theairtraffic.com: HTTP 403"]}))
+    client._make_request = Mock(side_effect=OpenSkyAPIError("timed out", status_code=504))
+    with pytest.raises(OpenSkyAPIError) as error:
+        client.get_track("abc123", 0)
+    assert error.value.payload["reasons"] == ["theairtraffic.com: HTTP 403", "opensky: HTTP 504"]

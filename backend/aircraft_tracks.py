@@ -23,6 +23,10 @@ MAX_AGE = 15 * 60
 class TraceUnavailable(Exception):
     """No matching trace could be obtained because a provider failed."""
 
+    def __init__(self, message, reasons=None):
+        super().__init__(message)
+        self.reasons = list(reasons or [])
+
 
 def _number(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
@@ -131,9 +135,11 @@ class AircraftTracks:
                 self._cache.move_to_end(key)
                 return cached[1]
             had_error = False
+            reasons = []
             for name, origin in providers:
                 if now < self._down_until.get(name, 0):
                     had_error = True
+                    reasons.append(f"{name}: paused after a failure")
                     continue
                 files = []
                 failed = False
@@ -153,6 +159,7 @@ class AircraftTracks:
                             continue
                         if response.status_code in (401, 403, 420, 429):
                             failed = True
+                            reasons.append(f"{name}: HTTP {response.status_code}")
                             self._down_until[name] = time.time() + 120
                             break
                         response.raise_for_status()
@@ -166,8 +173,9 @@ class AircraftTracks:
                         # update the tail from recent without losing full history.
                         if result and time.time() - result["endTime"] <= 60:
                             break
-                    except (requests.RequestException, ValueError, TypeError):
+                    except (requests.RequestException, ValueError, TypeError) as exc:
                         failed = True
+                        reasons.append(f"{name}: {type(exc).__name__}")
                 if result:
                     ttl = min(90, MAX_AGE - (time.time() - result["endTime"]))
                     self._remember(key, result, max(1, ttl))
@@ -176,7 +184,7 @@ class AircraftTracks:
                     self._down_until[name] = time.time() + 120
                     had_error = True
             if had_error:
-                raise TraceUnavailable("Recorded flight paths are temporarily unavailable. Please try again shortly.")
+                raise TraceUnavailable("Recorded flight paths are temporarily unavailable. Please try again shortly.", reasons)
             self._remember(key, {}, 30)
             return {}
 
