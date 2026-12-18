@@ -127,7 +127,7 @@ export const fr: Record<TranslationKey, string> = {
   "hourly.note": "Heure locale de l’aéroport. Certains vols peuvent manquer.",
   "airport.runwayObserved": "Avions en vue alignés sur",
   "toolbar.surface": "Plan de l’aéroport",
-  "toolbar.surfaceHint": "Pistes et taxiways de l’aéroport ouvert",
+  "toolbar.surfaceHint": "Pistes et taxiways",
   "toolbar.surface.ok": "Plan de l’aéroport ouvert",
   "toolbar.surface.runways": "Pistes affichées",
   "toolbar.surface.loading": "Chargement du plan…",

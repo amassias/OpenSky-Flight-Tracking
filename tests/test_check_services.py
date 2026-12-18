@@ -36,5 +36,5 @@ def test_one_working_mirror_is_enough(monkeypatch):
 def test_every_service_of_the_architecture_is_listed():
     names = " ".join(service.name for service in services.SERVICES)
     for expected in ("adsb.lol", "adsb.fi", "OpenSky", "adsbdb", "vrs-standing-data", "Planespotters", "Wikimedia",
-                     "NOAA", "RainViewer", "EUMETSAT", "DWD", "FAA", "OpenStreetMap", "NASA", "Relief", "Overpass", "SkyTrace"):
+                     "NOAA", "RainViewer", "EUMETSAT", "DWD", "FAA", "OpenStreetMap", "NASA", "Relief", "OpenFreeMap", "Overpass", "SkyTrace"):
         assert expected in names

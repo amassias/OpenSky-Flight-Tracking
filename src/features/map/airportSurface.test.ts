@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fetchRunways, fetchSurface, surfaceQuery, surfaceToGeoJson } from "./airportSurface";
+import { fetchRunways, fetchSurface, surfaceQuery, surfaceToGeoJson, SURFACE_TILES_URL, surfaceTileLayers } from "./airportSurface";
 
 const runway = { type: "way", tags: { aeroway: "runway", ref: "09L/27R" }, geometry: [{ lat: 49, lon: 2.5 }, { lat: 49.001, lon: 2.55 }] };
 const apron = { type: "way", tags: { aeroway: "apron" }, geometry: [{ lat: 1, lon: 1 }, { lat: 1, lon: 2 }, { lat: 2, lon: 2 }, { lat: 1, lon: 1 }] };
@@ -53,5 +53,15 @@ describe("fetchRunways", () => {
   it("returns null for an airport with no recorded runway", async () => {
     const fetcher = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
     expect(await fetchRunways("ZZZZ", 0, 0, fetcher as unknown as typeof fetch)).toBeNull();
+  });
+});
+
+describe("surfaceTileLayers", () => {
+  it("draws taxiways and aprons from the aeroway layer of the vector tiles, from zoom 12", () => {
+    const layers = surfaceTileLayers("tiles");
+    expect(SURFACE_TILES_URL).toMatch(/^https:\/\/tiles\.openfreemap\.org\//);
+    expect(layers.map((layer) => [layer.type, (layer as { "source-layer"?: string })["source-layer"], (layer as { minzoom?: number }).minzoom])).toEqual([["fill", "aeroway", 12], ["line", "aeroway", 12]]);
+    expect(JSON.stringify((layers[1] as { filter?: unknown }).filter)).toContain("taxiway");
+    expect(JSON.stringify((layers[0] as { filter?: unknown }).filter)).toContain("apron");
   });
 });

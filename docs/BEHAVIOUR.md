@@ -102,6 +102,6 @@ The live map uses 39 GPLv2 model silhouettes for 60 explicit ICAO type/family co
 ## Freshness, airport layout and service checks
 
 - The selected aircraft's position is asked at the click and then every 5 s. An age is shown only when something is wrong: "Signal lost" after a minute without a position.
-- Runways come from the bundled [OurAirports](https://ourairports.com/data/) data (public domain, `scripts/build_runways.py`); taxiways and aprons are added when an Overpass server answers.
+- Runways come from the bundled [OurAirports](https://ourairports.com/data/) data (public domain, `scripts/build_runways.py`); taxiways and aprons of every airport in view are drawn from OpenStreetMap vector tiles (OpenFreeMap). If the tiles fail to load, the map asks Overpass instead, with no action from the user. The hourly service check (`scripts/check_services.py`) watches all three sources.
 - The density layer colours sectors of the current view by the number of aircraft in flight.
 - `.github/workflows/check-services.yml` asks every outside service for data each hour and opens an issue when one fails twice.

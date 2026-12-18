@@ -26,7 +26,7 @@ The browser merges both by aircraft in `src/features/map/useLiveTraffic.ts`: the
 | Schedules and gates (needs a key) | FlightAware AeroAPI | API |
 | Weather and US delays | NOAA Aviation Weather, FAA NAS Status | API |
 | Airports, airlines, aircraft types | bundled files in `data/` | API |
-| Map tiles and layers | OpenStreetMap, NASA GIBS, DWD, EUMETSAT, AWS terrain, RainViewer, Overpass, bundled OurAirports runways | Browser |
+| Map tiles and layers | OpenStreetMap, NASA GIBS, DWD, EUMETSAT, AWS terrain, RainViewer, OpenFreeMap tiles (airport layout, Overpass as fallback), bundled OurAirports runways | Browser |
 | Aircraft photos | Planespotters | Browser |
 
 Credentials live only on the server. The browser never sees them.

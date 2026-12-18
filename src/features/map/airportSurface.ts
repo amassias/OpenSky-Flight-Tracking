@@ -3,11 +3,16 @@
  * public Overpass API when the user asks for it. The service is shared and can refuse or time
  * out, so several endpoints are tried and a failure is reported instead of hidden.
  */
+import type { LayerSpecification } from "maplibre-gl";
+import { LAYERS } from "./mapLayers";
 export const OVERPASS_ENDPOINTS = [
   "https://overpass-api.de/api/interpreter",
   "https://overpass.private.coffee/api/interpreter",
   "https://overpass.kumi.systems/api/interpreter",
 ];
+/** Main source: OpenStreetMap vector tiles (OpenFreeMap, free, no key). Overpass is the fallback. */
+export const SURFACE_TILES_URL = "https://tiles.openfreemap.org/planet";
+export const SURFACE_TILES_SOURCE = "surface-tiles";
 export const SURFACE_MIN_ZOOM = 12;
 /** Bundled runways cost nothing to draw, so they show from further out (map zoom). */
 export const RUNWAY_MIN_ZOOM = 9;
@@ -75,4 +80,12 @@ export async function fetchSurface(latitude: number, longitude: number, fetcher:
     }
   }
   return null;
+}
+
+/** Aprons and taxiways of every airport in view, drawn by the map itself from the tiles. */
+export function surfaceTileLayers(source: string): LayerSpecification[] {
+  return [
+    { id: LAYERS.surfaceApronTiles, type: "fill", source, "source-layer": "aeroway", minzoom: SURFACE_MIN_ZOOM, filter: ["==", ["get", "class"], "apron"], paint: { "fill-color": "#8a93a0", "fill-opacity": 0.22 } },
+    { id: LAYERS.surfaceTaxiwayTiles, type: "line", source, "source-layer": "aeroway", minzoom: SURFACE_MIN_ZOOM, filter: ["==", ["get", "class"], "taxiway"], paint: { "line-color": "#e0a030", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.8, 16, 3] }, layout: { "line-cap": "round" } },
+  ];
 }

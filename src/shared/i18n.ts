@@ -132,7 +132,7 @@ export const en = {
   "hourly.note": "Airport local time. Some flights may be missing.",
   "airport.runwayObserved": "Aircraft in view lined up with",
   "toolbar.surface": "Airport layout",
-  "toolbar.surfaceHint": "Runways and taxiways of the open airport",
+  "toolbar.surfaceHint": "Runways and taxiways",
   "toolbar.surface.ok": "Layout of the open airport",
   "toolbar.surface.runways": "Runways shown",
   "toolbar.surface.loading": "Loading airport layout…",
