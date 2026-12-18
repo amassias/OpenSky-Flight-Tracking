@@ -996,4 +996,4 @@ def test_track_outage_names_what_each_source_answered(monkeypatch):
     client._make_request = Mock(side_effect=OpenSkyAPIError("timed out", status_code=504))
     with pytest.raises(OpenSkyAPIError) as error:
         client.get_track("abc123", 0)
-    assert error.value.payload["reasons"] == ["theairtraffic.com: HTTP 403", "opensky: HTTP 504"]
+    assert error.value.payload["reasons"] == ["theairtraffic.com: HTTP 403", "opensky: HTTP 504 (timed out)"]

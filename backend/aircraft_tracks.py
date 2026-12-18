@@ -118,6 +118,7 @@ class AircraftTracks:
         self.session = session
         self._cache = OrderedDict()
         self._down_until = {}
+        self._down_reason = {}
         self._next_request = {}
         # Coalesce concurrent requests rather than burst the small public hosts.
         # This lock and cache are per function instance, not a global quota.
@@ -139,7 +140,7 @@ class AircraftTracks:
             for name, origin in providers:
                 if now < self._down_until.get(name, 0):
                     had_error = True
-                    reasons.append(f"{name}: paused after a failure")
+                    reasons.append(f"{name}: paused after a failure ({self._down_reason.get(name, 'unknown')})")
                     continue
                 files = []
                 failed = False
@@ -160,6 +161,7 @@ class AircraftTracks:
                         if response.status_code in (401, 403, 420, 429):
                             failed = True
                             reasons.append(f"{name}: HTTP {response.status_code}")
+                            self._down_reason[name] = f"HTTP {response.status_code}"
                             self._down_until[name] = time.time() + 120
                             break
                         response.raise_for_status()
@@ -176,6 +178,7 @@ class AircraftTracks:
                     except (requests.RequestException, ValueError, TypeError) as exc:
                         failed = True
                         reasons.append(f"{name}: {type(exc).__name__}")
+                        self._down_reason[name] = f"{type(exc).__name__}: {str(exc)[:80]}"
                 if result:
                     ttl = min(90, MAX_AGE - (time.time() - result["endTime"]))
                     self._remember(key, result, max(1, ttl))

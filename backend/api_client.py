@@ -758,7 +758,7 @@ class OpenSkyClient(PublicAdsbMixin, EmergencyFeedMixin, FlightAwareMixin):
                     return {**result, "source": "opensky"}
             except OpenSkyAPIError as exc:
                 if public_error:
-                    reasons = list((public_error.payload or {}).get("reasons", [])) + [f"opensky: HTTP {exc.status_code}"]
+                    reasons = list((public_error.payload or {}).get("reasons", [])) + [f"opensky: HTTP {exc.status_code} ({str(exc)[:100]})"]
                     raise OpenSkyAPIError(str(public_error), status_code=503, payload={"reasons": reasons}) from exc
                 raise
             if public_error:
