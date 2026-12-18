@@ -174,8 +174,8 @@ class AircraftTracks:
                             break
                     except (requests.RequestException, ValueError, TypeError) as exc:
                         failed = True
-                        reasons.append(f"{name}: {type(exc).__name__}")
-                        self._down_reason[name] = f"{type(exc).__name__}: {str(exc)[:80]}"
+                        reasons.append(f"{name}: {type(exc).__name__}: {str(exc)[:200]}")
+                        self._down_reason[name] = f"{type(exc).__name__}: {str(exc)[:200]}"
                 if result:
                     ttl = min(90, MAX_AGE - (time.time() - result["endTime"]))
                     self._remember(key, result, max(1, ttl))
@@ -203,7 +203,9 @@ class AircraftTracks:
             return response
         relayed = self.session.get(f"{base}/api/trace-relay", params={"icao24": code, "kind": kind},
                                    headers={"x-skytrace-proxy-secret": secret}, timeout=(2, 6))
-        return relayed if relayed.status_code in (200, 404) else response
+        if relayed.status_code in (200, 404):
+            return relayed
+        raise requests.HTTPError(f"relay HTTP {relayed.status_code}: {str(getattr(relayed, 'text', ''))[:140]}")
 
     def _remember(self, key, result, ttl):
         self._cache[key] = (time.time() + ttl, result)

@@ -153,3 +153,16 @@ def test_relay_is_not_used_without_its_secret(monkeypatch):
     with pytest.raises(TraceUnavailable):
         AircraftTracks(session).get("abc123", "TEST42")
     assert all("trace-relay" not in call.args[0] for call in session.get.call_args_list)
+
+
+def test_a_failing_relay_is_named_in_the_outage_details(monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("OPEN_SKY_PROXY_SECRET", "s")
+    monkeypatch.setenv("OPEN_SKY_PROXY_BASE_URL", "https://example.test")
+    page = Mock(status_code=200, headers={"content-type": "text/html"})
+    refused = Mock(status_code=502, text='{"error":"The trace provider did not answer with a trace.","upstream_status":403}')
+    session = Mock()
+    session.get.side_effect = [page, refused, page, refused]
+    with pytest.raises(TraceUnavailable) as error:
+        AircraftTracks(session).get("abc123", "TEST42", providers=(("theairtraffic.com", "https://globe.theairtraffic.com"),))
+    assert any("relay HTTP 502" in reason and "upstream_status" in reason for reason in error.value.reasons)
