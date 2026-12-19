@@ -131,34 +131,32 @@ def test_malformed_points_do_not_break_good_observations():
 
 
 def test_blocked_provider_is_reached_through_the_relay(monkeypatch):
-    monkeypatch.setenv("VERCEL", "1")
-    monkeypatch.setenv("OPEN_SKY_PROXY_SECRET", "s")
-    monkeypatch.setenv("OPEN_SKY_PROXY_BASE_URL", "https://example.test")
+    monkeypatch.setenv("SKYTRACE_TRACE_RELAY_SECRET", "s")
+    monkeypatch.setenv("SKYTRACE_TRACE_RELAY_URL", "https://relay.example.test")
     page = Mock(status_code=200, headers={"content-type": "text/html"})
     session = Mock()
     session.get.side_effect = [page, response(trace())]
     result = AircraftTracks(session).get("abc123", "TEST42")
     assert result["source"] == "theairtraffic.com"
-    assert session.get.call_args.args[0] == "https://example.test/api/trace-relay"
+    assert session.get.call_args.args[0] == "https://relay.example.test"
     assert session.get.call_args.kwargs["params"] == {"icao24": "abc123", "kind": "full"}
 
 
 def test_relay_is_not_used_without_its_secret(monkeypatch):
-    monkeypatch.setenv("VERCEL", "1")
-    monkeypatch.delenv("OPEN_SKY_PROXY_SECRET", raising=False)
+    monkeypatch.delenv("SKYTRACE_TRACE_RELAY_SECRET", raising=False)
+    monkeypatch.delenv("SKYTRACE_TRACE_RELAY_URL", raising=False)
     page = Mock(status_code=200, headers={"content-type": "text/html"})
     page.json.side_effect = ValueError("not json")
     session = Mock()
     session.get.return_value = page
     with pytest.raises(TraceUnavailable):
         AircraftTracks(session).get("abc123", "TEST42")
-    assert all("trace-relay" not in call.args[0] for call in session.get.call_args_list)
+    assert all("relay" not in call.args[0] for call in session.get.call_args_list)
 
 
 def test_a_failing_relay_is_named_in_the_outage_details(monkeypatch):
-    monkeypatch.setenv("VERCEL", "1")
-    monkeypatch.setenv("OPEN_SKY_PROXY_SECRET", "s")
-    monkeypatch.setenv("OPEN_SKY_PROXY_BASE_URL", "https://example.test")
+    monkeypatch.setenv("SKYTRACE_TRACE_RELAY_SECRET", "s")
+    monkeypatch.setenv("SKYTRACE_TRACE_RELAY_URL", "https://relay.example.test")
     page = Mock(status_code=200, headers={"content-type": "text/html"})
     refused = Mock(status_code=502, text='{"error":"The trace provider did not answer with a trace.","upstream_status":403}')
     session = Mock()

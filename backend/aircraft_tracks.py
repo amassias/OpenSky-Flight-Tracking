@@ -189,7 +189,7 @@ class AircraftTracks:
             return {}
 
     def _fetch(self, name, origin, code, kind):
-        """The trace file; through the Vercel relay when the provider answers this server with a web page or a refusal."""
+        """The trace file; through the Cloudflare relay (workers/trace-relay) when the provider answers this server with a web page or a refusal."""
         response = self.session.get(
             f"{origin}/data/traces/{code[-2:]}/trace_{kind}_{code}.json",
             headers={"Accept-Encoding": "gzip", "User-Agent": "SkyTrace/2.0 (+https://github.com/amassias/OpenSky-Flight-Tracking)"},
@@ -197,11 +197,11 @@ class AircraftTracks:
         )
         content_type = str(response.headers.get("content-type", "application/json")).lower()
         unusable = response.status_code in (401, 403, 420, 429) or (response.status_code == 200 and "json" not in content_type)
-        secret = os.getenv("OPEN_SKY_PROXY_SECRET")
-        base = os.getenv("OPEN_SKY_PROXY_BASE_URL", "").rstrip("/") or (f"https://{os.getenv('VERCEL_URL')}" if os.getenv("VERCEL_URL") else "")
-        if not (unusable and name == "theairtraffic.com" and secret and base and os.getenv("VERCEL")):
+        secret = os.getenv("SKYTRACE_TRACE_RELAY_SECRET")
+        relay_url = os.getenv("SKYTRACE_TRACE_RELAY_URL", "").rstrip("/")
+        if not (unusable and name == "theairtraffic.com" and secret and relay_url):
             return response
-        relayed = self.session.get(f"{base}/api/trace-relay", params={"icao24": code, "kind": kind},
+        relayed = self.session.get(relay_url, params={"icao24": code, "kind": kind},
                                    headers={"x-skytrace-proxy-secret": secret}, timeout=(2, 6))
         if relayed.status_code in (200, 404):
             return relayed
