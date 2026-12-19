@@ -662,6 +662,7 @@ export const en = {
   "cabin.unavailable": "No verified seat map for this airline and aircraft.",
   "cabin.variant": "{seats}-seat configuration",
   "watch.frame": "Frame watched aircraft in view",
+  "trace.partialHistory": "SkyTrace history · partial trace",
   "trace.export": "Export trace",
   "trace.exportAria": "Export recorded trace",
 } as const;

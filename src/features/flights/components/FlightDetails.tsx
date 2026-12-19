@@ -441,6 +441,7 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
         </> : <div className="track-refresh-notice" role="status"><p className="track-error" title={trackError}>{t("panel.noTrack")}</p><button className="text-button" type="button" onClick={onRetryTrack}>{t("panel.retryTrack")}</button></div>}
       </Section>}
 
+      {track?.track.source === "skytrace-history" && <p className="conditions-note trace-provenance">{t("trace.partialHistory")}</p>}
       <nav className="external-trackers" aria-label={t("panel.trackersAria")}>
         <span>{t("panel.alsoOn")}</span>
         {externalTrackers(flight).map((link) => (

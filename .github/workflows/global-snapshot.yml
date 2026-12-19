@@ -62,19 +62,24 @@ jobs:
       - name: Publish on the data branch (a single commit, rewritten each time)
         if: steps.fetch.outputs.ready == 'true'
         run: |
-          set -e
-          cd "$RUNNER_TEMP"
-          rm -rf publish && mkdir publish && mv snapshot.json publish/
-          cd publish
-          # This branch has nothing to deploy. An ignored build would still count against the
-          # daily deployment limit (about 96 pushes a day), so no deployment is created at all.
+          set -eo pipefail
+          branch=refs/heads/data/global-snapshot
+          git fetch --no-tags --depth=1 origin "$branch"
+          previous_commit=$(git rev-parse FETCH_HEAD)
+          previous=$(mktemp -d "$RUNNER_TEMP/previous.XXXXXX")
+          publish=$(mktemp -d "$RUNNER_TEMP/publish.XXXXXX")
+          git archive "$previous_commit" | tar -x -C "$previous"
+          python -m backend.position_history "$RUNNER_TEMP/snapshot.json" "$previous" "$publish"
+          mv "$RUNNER_TEMP/snapshot.json" "$publish/"
+          cd "$publish"
+          # The data branch has nothing to deploy.
           echo '{ "git": { "deploymentEnabled": false } }' > vercel.json
           git init -q -b data/global-snapshot
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -q -m "Global snapshot $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" data/global-snapshot
+          git push --force-with-lease="$branch:$previous_commit" "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" data/global-snapshot
 
   # Audit production on the self-dispatched cadence too. This job is independent
   # of the timer so an unavailable snapshot cannot stop the next publication.

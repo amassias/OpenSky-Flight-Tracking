@@ -971,7 +971,7 @@ def test_vercel_track_falls_back_to_opensky_when_public_traces_are_down(monkeypa
     monkeypatch.setenv("VERCEL", "1")
     client = OpenSkyClient()
     client._get_public_track = Mock(side_effect=OpenSkyAPIError("Recorded flight paths are temporarily unavailable.", status_code=503))
-    client._make_request = Mock(return_value={"icao24": "abc123", "path": [[1, 48.0, 2.0, 100, 90, False]]})
+    client._make_request = Mock(return_value={"icao24": "abc123", "path": [[int(time.time()), 48.0, 2.0, 100, 90, False]]})
 
     result = client.get_track("abc123", 0)
 
@@ -985,6 +985,7 @@ def test_vercel_track_reports_the_outage_when_every_source_fails(monkeypatch):
     client = OpenSkyClient()
     client._get_public_track = Mock(side_effect=OpenSkyAPIError("down", status_code=503))
     client._make_request = Mock(side_effect=OpenSkyAPIError("timed out", status_code=504))
+    client.session.get = Mock(side_effect=requests.HTTPError("history unavailable"))
     with pytest.raises(OpenSkyAPIError):
         client.get_track("abc123", 0)
 
@@ -994,6 +995,27 @@ def test_track_outage_names_what_each_source_answered(monkeypatch):
     client = OpenSkyClient()
     client._get_public_track = Mock(side_effect=OpenSkyAPIError("down", status_code=503, payload={"reasons": ["theairtraffic.com: HTTP 403"]}))
     client._make_request = Mock(side_effect=OpenSkyAPIError("timed out", status_code=504))
+    client.session.get = Mock(side_effect=requests.HTTPError("history unavailable"))
     with pytest.raises(OpenSkyAPIError) as error:
         client.get_track("abc123", 0)
     assert error.value.payload["reasons"] == ["theairtraffic.com: HTTP 403", "opensky: HTTP 504 (timed out)"]
+
+
+def test_vercel_current_track_bounds_direct_opensky_auth_and_does_not_retry(monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.delenv("OPEN_SKY_PROXY_SECRET", raising=False)
+    monkeypatch.setenv("OPEN_SKY_AUTH_TIMEOUT_SECONDS", "5")
+    client = OpenSkyClient()
+    client.credentials_available = Mock(return_value=True)
+    client._get_public_track = Mock(return_value={})
+    client.session.post = Mock(side_effect=requests.Timeout())
+    client.session.request = Mock(side_effect=requests.Timeout())
+    client.session.get = Mock(side_effect=requests.HTTPError("history unavailable"))
+
+    with pytest.raises(OpenSkyAPIError):
+        client.get_track("abc123", 0)
+
+    client.session.post.assert_called_once()
+    client.session.request.assert_called_once()
+    assert client.session.post.call_args.kwargs["timeout"] == 2
+    assert client.session.request.call_args.kwargs["timeout"] == 2

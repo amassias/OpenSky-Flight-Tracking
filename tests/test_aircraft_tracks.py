@@ -164,3 +164,19 @@ def test_a_failing_relay_is_named_in_the_outage_details(monkeypatch):
     with pytest.raises(TraceUnavailable) as error:
         AircraftTracks(session).get("abc123", "TEST42", providers=(("theairtraffic.com", "https://globe.theairtraffic.com"),))
     assert any("relay HTTP 502" in reason and "upstream_status" in reason for reason in error.value.reasons)
+
+
+def test_vercel_skips_the_blocked_secondary_and_pauses_after_one_html_answer(monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.delenv("SKYTRACE_TRACE_RELAY_SECRET", raising=False)
+    page = Mock(status_code=200, headers={"content-type": "text/html"})
+    page.json.side_effect = ValueError("not json")
+    session = Mock()
+    session.get.return_value = page
+    tracks = AircraftTracks(session)
+
+    for code in ("abc123", "abc124"):
+        with pytest.raises(TraceUnavailable):
+            tracks.get(code)
+    session.get.assert_called_once()
+    assert "theairtraffic.com" in session.get.call_args.args[0]

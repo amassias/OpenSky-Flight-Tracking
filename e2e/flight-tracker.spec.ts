@@ -67,6 +67,25 @@ test("searches an airport and opens a shareable flight detail", async ({ page })
   await expect(page.locator(".altitude-hover-readout")).toContainText("altitude");
 });
 
+for (const [language, label] of [
+  ["en", "SkyTrace history · partial trace"],
+  ["fr", "Historique SkyTrace · trace partielle"],
+] as const) {
+  test(`labels a SkyTrace history trace in ${language}`, async ({ page }) => {
+    await page.route("**/api/track?*", (route) => {
+      const now = Math.floor(Date.now() / 1000);
+      return route.fulfill({ json: { success: true, path_count: 2, track: {
+        icao24: "39abcd", callsign: "AFR123", source: "skytrace-history", trace_kind: "recent",
+        path: [[now - 310, 49.0, 2.55, 5000, 60, false], [now - 10, 49.1, 2.7, 8400, 70, false]],
+      } } });
+    });
+    await page.evaluate(lang => localStorage.setItem("skytrace-language", lang), language);
+    await page.goto("/?view=49.1,2.7,7&icao24=39abcd");
+    await expect(page.getByText(label, { exact: true })).toBeVisible();
+    await expect(page.locator(".altitude-hover-target")).toBeVisible();
+  });
+}
+
 test("collapses the traffic panel and brings it back", async ({ page }) => {
   const panel = page.getByRole("complementary", { name: "Traffic" });
   if (!(await panel.isVisible())) await page.getByRole("button", { name: "Open traffic panel" }).click();

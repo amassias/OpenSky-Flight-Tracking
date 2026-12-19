@@ -21,7 +21,7 @@ The browser merges both by aircraft in `src/features/map/useLiveTraffic.ts`: the
 
 | Data | Source | Called by |
 | --- | --- | --- |
-| Flight history and traces | OpenSky (optionally through `api/opensky-proxy.ts`), adsb.lol and adsb.fi traces | API |
+| Flight history and traces | OpenSky (optionally through `api/opensky-proxy.ts`), TheAirTraffic, ADSB.lol locally, and rolling SkyTrace position history ([ADR 0012](docs/adr/0012-rolling-position-history.md)) | API |
 | Route and registry | ADSBDB | API |
 | Schedules and gates (needs a key) | FlightAware AeroAPI | API |
 | Weather and US delays | NOAA Aviation Weather, FAA NAS Status | API |

@@ -11,8 +11,8 @@ from urllib.parse import quote
 
 import requests
 from backend import flightaware
-from backend.aircraft_tracks import AircraftTracks, TraceUnavailable
 from backend.public_adsb import PublicAdsbMixin
+from backend.track_lookup import TrackLookupMixin
 from backend.emergency_feed import EmergencyFeedMixin
 from backend.flightaware_client import FlightAwareMixin
 from backend.errors import OpenSkyAPIError  # noqa: F401  (also imported from here by other modules)
@@ -38,7 +38,7 @@ OPENSKY_DOWN_COOLDOWN_SECONDS = 120
 
 
 
-class OpenSkyClient(PublicAdsbMixin, EmergencyFeedMixin, FlightAwareMixin):
+class OpenSkyClient(PublicAdsbMixin, EmergencyFeedMixin, FlightAwareMixin, TrackLookupMixin):
     def __init__(self):
         self.client_id = os.getenv("OPEN_SKY_CLIENT_ID")
         self.client_secret = os.getenv("OPEN_SKY_CLIENT_SECRET")
@@ -83,7 +83,7 @@ class OpenSkyClient(PublicAdsbMixin, EmergencyFeedMixin, FlightAwareMixin):
         self._flightaware_schedule_cache: Dict[str, Dict[str, Any]] = {}
         self._aircraft_flights_cache: Dict[str, Dict[str, Any]] = {}
         self._aircraft_registry_cache: Dict[str, tuple[float, Optional[Dict[str, Any]]]] = {}
-        self._tracks = AircraftTracks(self.session)
+        self._init_tracks()
         self._emergency_cache: Dict[str, Any] = {}
         self._emergency_lock = Lock()
         self._emergency_retry_at = 0.0
@@ -94,7 +94,7 @@ class OpenSkyClient(PublicAdsbMixin, EmergencyFeedMixin, FlightAwareMixin):
     def credentials_available(self) -> bool:
         return bool(self.client_id and self.client_secret)
 
-    def _get_token(self) -> str:
+    def _get_token(self, timeout_sec: Optional[int] = None) -> str:
         """Retrieve or refresh the OAuth2 access token."""
         if not self.credentials_available():
             raise OpenSkyAPIError(
@@ -115,6 +115,8 @@ class OpenSkyClient(PublicAdsbMixin, EmergencyFeedMixin, FlightAwareMixin):
 
         try:
             auth_timeout = float(os.getenv("OPEN_SKY_AUTH_TIMEOUT_SECONDS", "5"))
+            if timeout_sec is not None:
+                auth_timeout = min(auth_timeout, timeout_sec)
             response = self.session.post(url, data=data, timeout=auth_timeout)
         except requests.RequestException as exc:
             raise OpenSkyAPIError(
@@ -139,13 +141,13 @@ class OpenSkyClient(PublicAdsbMixin, EmergencyFeedMixin, FlightAwareMixin):
         self.token_expiry = current_time + token_data.get("expires_in", 1800) - 60
         return self.token
 
-    def _authorization_headers(self) -> Dict[str, str]:
+    def _authorization_headers(self, timeout_sec: Optional[int] = None) -> Dict[str, str]:
         """Prefer OAuth, with a short anonymous fallback when auth is unreachable."""
         if not self.credentials_available() or time.time() < self.oauth_unavailable_until:
             return {}
 
         try:
-            token = self._get_token()
+            token = self._get_token(timeout_sec)
         except OpenSkyAPIError as exc:
             if not exc.payload.get("authentication_unreachable"):
                 raise
@@ -167,6 +169,7 @@ class OpenSkyClient(PublicAdsbMixin, EmergencyFeedMixin, FlightAwareMixin):
         data: Optional[Dict[str, Any]] = None,
         not_found_value: Any = None,
         timeout_sec: int = 30,
+        retry: bool = True,
     ) -> Any:
         """Make an API request with OAuth when available and useful error semantics."""
         proxy_secret = os.getenv("OPEN_SKY_PROXY_SECRET") if os.getenv("VERCEL") else None
@@ -188,7 +191,7 @@ class OpenSkyClient(PublicAdsbMixin, EmergencyFeedMixin, FlightAwareMixin):
         # A Vercel proxy failure is deterministic for this request (the OpenSky
         # host can block hyperscaler egress), so do not spend a second timeout
         # retrying it before the caller can use its fallback.
-        request_attempts = 1 if using_proxy else 2
+        request_attempts = 2 if retry and not using_proxy else 1
         # A cold Vercel proxy may need one round trip for OAuth and another for
         # the states request. Three seconds caused every first wide-viewport
         # request to fall back to a centre-radius provider before the proxy
@@ -201,7 +204,7 @@ class OpenSkyClient(PublicAdsbMixin, EmergencyFeedMixin, FlightAwareMixin):
             headers = (
                 {"X-SkyTrace-Proxy-Secret": str(proxy_secret)}
                 if using_proxy
-                else self._authorization_headers()
+                else self._authorization_headers(None if retry else timeout_sec)
             )
 
             try:
@@ -214,14 +217,15 @@ class OpenSkyClient(PublicAdsbMixin, EmergencyFeedMixin, FlightAwareMixin):
                     timeout=request_timeout,
                 )
             except requests.RequestException as exc:
-                if attempt == 0:
+                if attempt + 1 < request_attempts:
                     continue
                 raise OpenSkyAPIError(f"OpenSky request failed: {exc}") from exc
 
-            if response.status_code == 401 and attempt == 0 and headers and not using_proxy:
+            if response.status_code == 401 and headers and not using_proxy:
                 # Token might be stale; force refresh and retry once.
                 self.token = None
-                continue
+                if attempt + 1 < request_attempts:
+                    continue
 
             if response.status_code == 404:
                 if not_found_value is not None:
@@ -739,72 +743,6 @@ class OpenSkyClient(PublicAdsbMixin, EmergencyFeedMixin, FlightAwareMixin):
     def get_live_point_states(self, latitude: float, longitude: float, radius_nm: float):
         """Every aircraft within one public-provider circle (at most 250 NM)."""
         return self._get_public_live_states(point=(latitude, longitude, radius_nm))
-
-    def get_track(self, icao24: str, time_sec: int, callsign: str = ""):
-        if os.getenv("VERCEL"):
-            if int(time_sec) != 0:
-                return {}
-            # Public traces first; when they are down or empty, OpenSky's own track (through the proxy).
-            public_error = None
-            try:
-                public = self._get_public_track(icao24, callsign)
-                if public:
-                    return public
-            except OpenSkyAPIError as exc:
-                public_error = exc
-            try:
-                result = self._make_request("GET", "/tracks/all", params={"icao24": str(icao24).lower(), "time": 0}, not_found_value={})
-                if result and result.get("path"):
-                    return {**result, "source": "opensky"}
-            except OpenSkyAPIError as exc:
-                if public_error:
-                    reasons = list((public_error.payload or {}).get("reasons", [])) + [f"opensky: HTTP {exc.status_code} ({str(exc)[:100]})"]
-                    raise OpenSkyAPIError(str(public_error), status_code=503, payload={"reasons": reasons}) from exc
-                raise
-            if public_error:
-                reasons = list((public_error.payload or {}).get("reasons", [])) + ["opensky: no track"]
-                raise OpenSkyAPIError(str(public_error), status_code=503, payload={"reasons": reasons}) from public_error
-            return {}
-
-        params = {
-            "icao24": str(icao24).lower(),
-            "time": int(time_sec),
-        }
-
-        # Some docs mention /tracks, while examples use /tracks/all. Try /tracks/all first.
-        opensky_error = None
-        for endpoint in ("/tracks/all", "/tracks"):
-            try:
-                result = self._make_request("GET", endpoint, params=params, not_found_value={})
-                if result and result.get("path"):
-                    return {**result, "source": "opensky"}
-                break
-            except OpenSkyAPIError as exc:
-                opensky_error = exc
-                if endpoint == "/tracks/all" and exc.status_code in (400, 404, 429, 500, 502, 503):
-                    continue
-                break
-
-        # OpenSky's anonymous tracks endpoint is rate-limited and often empty.
-        # For the current flight (time=0) try independent public trace sources.
-        if int(time_sec) == 0:
-            try:
-                fallback = self._get_public_track(icao24, callsign)
-                if fallback:
-                    return fallback
-            except OpenSkyAPIError:
-                # A provider failure must remain retryable even when OpenSky
-                # answered an empty success rather than an explicit error.
-                raise
-        if opensky_error:
-            raise opensky_error
-        return {}
-
-    def _get_public_track(self, icao24: str, callsign: str = ""):
-        try:
-            return self._tracks.get(icao24, callsign)
-        except TraceUnavailable as exc:
-            raise OpenSkyAPIError(str(exc), status_code=503, payload={"reasons": exc.reasons}) from exc
 
     def get_flights_by_aircraft(self, icao24: str, begin_timestamp: int, end_timestamp: int):
         params = {

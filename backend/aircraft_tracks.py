@@ -125,7 +125,11 @@ class AircraftTracks:
         # This lock and cache are per function instance, not a global quota.
         self._lock = Lock()
 
-    def get(self, icao24, callsign="", *, providers=PROVIDERS):
+    def get(self, icao24, callsign="", *, providers=None):
+        vercel = bool(os.getenv("VERCEL"))
+        if providers is None:
+            providers = PROVIDERS[:1] if vercel else PROVIDERS
+        cooldown = 300 if vercel else 120
         code = str(icao24).lower()
         if not re.fullmatch(r"[0-9a-f]{6}", code):
             raise ValueError("icao24 must contain six hexadecimal characters")
@@ -159,13 +163,12 @@ class AircraftTracks:
                             failed = True
                             reasons.append(f"{name}: HTTP {response.status_code}")
                             self._down_reason[name] = f"HTTP {response.status_code}"
-                            self._down_until[name] = time.time() + 120
+                            self._down_until[name] = time.time() + cooldown
                             break
                         response.raise_for_status()
                         payload = response.json()
                         if not isinstance(payload, dict):
-                            failed = True
-                            continue
+                            raise ValueError("unexpected trace format")
                         files.append((kind, payload))
                         result = normalize_trace(code, name, files, time.time(), callsign)
                         # A fresh full file needs no extra lookup. Otherwise
@@ -176,12 +179,14 @@ class AircraftTracks:
                         failed = True
                         reasons.append(f"{name}: {type(exc).__name__}: {str(exc)[:200]}")
                         self._down_reason[name] = f"{type(exc).__name__}: {str(exc)[:200]}"
+                        if vercel:
+                            break
                 if result:
                     ttl = min(90, MAX_AGE - (time.time() - result["endTime"]))
                     self._remember(key, result, max(1, ttl))
                     return result
                 if failed:
-                    self._down_until[name] = time.time() + 120
+                    self._down_until[name] = time.time() + cooldown
                     had_error = True
             if had_error:
                 raise TraceUnavailable("Recorded flight paths are temporarily unavailable. Please try again shortly.", reasons)
@@ -193,7 +198,7 @@ class AircraftTracks:
         response = self.session.get(
             f"{origin}/data/traces/{code[-2:]}/trace_{kind}_{code}.json",
             headers={"Accept-Encoding": "gzip", "User-Agent": "SkyTrace/2.0 (+https://github.com/amassias/OpenSky-Flight-Tracking)"},
-            timeout=(2, 4),
+            timeout=(1, 2) if os.getenv("VERCEL") else (2, 4),
         )
         content_type = str(response.headers.get("content-type", "application/json")).lower()
         unusable = response.status_code in (401, 403, 420, 429) or (response.status_code == 200 and "json" not in content_type)

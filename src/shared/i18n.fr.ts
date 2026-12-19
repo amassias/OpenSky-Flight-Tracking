@@ -657,6 +657,7 @@ export const fr: Record<TranslationKey, string> = {
   "cabin.unavailable": "Aucun plan vérifié pour cette compagnie et cet appareil.",
   "cabin.variant": "Configuration de {seats} sièges",
   "watch.frame": "Cadrer les avions suivis en vue",
+  "trace.partialHistory": "Historique SkyTrace · trace partielle",
   "trace.export": "Exporter la trace",
   "trace.exportAria": "Exporter la trace enregistrée",
 };
