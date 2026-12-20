@@ -1,3 +1,5 @@
+import json
+
 from scripts import check_services as services
 
 
@@ -38,3 +40,46 @@ def test_every_service_of_the_architecture_is_listed():
     for expected in ("adsb.lol", "adsb.fi", "OpenSky", "adsbdb", "vrs-standing-data", "Planespotters", "Wikimedia",
                      "NOAA", "RainViewer", "EUMETSAT", "DWD", "FAA", "OpenStreetMap", "NASA", "Relief", "OpenFreeMap", "Overpass", "SkyTrace"):
         assert expected in names
+
+
+def test_empty_squawk_feed_opens_an_incident_after_three_comparable_runs():
+    report = {"up": [], "down": {}}
+    state = check_emergency_sample(report, 0)
+    assert state == {"adsb_lol": 0, "global_snapshot": 2, "streak": 1}
+    assert not report["down"]
+    state = check_emergency_sample(report, state["streak"])
+    assert state["streak"] == 2
+    assert not report["down"]
+    state = check_emergency_sample(report, state["streak"])
+    assert state["streak"] == 3
+    assert "adsb.lol (squawks)" in report["down"]
+    assert "0" in report["down"]["adsb.lol (squawks)"]
+    assert "2" in report["down"]["adsb.lol (squawks)"]
+
+
+def test_empty_skies_and_unavailable_sources_break_the_streak_without_claiming_recovery():
+    for snapshot in ({"time": 1000, "fields": ["squawk", "icao24"], "aircraft": []}, {}, {"time": -1000, "fields": ["squawk", "icao24"], "aircraft": [["7700", "abc123"]]}):
+        report = {"up": [], "down": {}}
+        state = check_emergency_sample(report, 2, snapshot=snapshot)
+        assert state["streak"] == 0
+        assert report == {"up": [], "down": {}}
+
+
+def test_nonempty_squawk_feed_marks_the_incident_as_recovered():
+    report = {"up": [], "down": {}}
+    state = check_emergency_sample(report, 3, squawks=[{"hex": "abc123", "squawk": "7700", "seen": 1}], snapshot={})
+    assert state == {"adsb_lol": 1, "global_snapshot": None, "streak": 0}
+    assert report == {"up": ["adsb.lol (squawks)"], "down": {}}
+
+
+def check_emergency_sample(report, streak, *, squawks=(), snapshot=None):
+    if snapshot is None:
+        snapshot = {"time": 1000, "fields": ["squawk", "icao24"], "aircraft": [
+            ["7600", "abc123"], [7700, "abc124"], ["1200", "abc125"],
+        ]}
+
+    def ask(service, _url):
+        payload = {"now": 1000, "ac": list(squawks)} if service.name == "adsb.lol (squawks)" else snapshot
+        return service.check(json.dumps(payload).encode())
+
+    return services.check_emergency_sources(report, streak, ask_once=ask, now=1000)

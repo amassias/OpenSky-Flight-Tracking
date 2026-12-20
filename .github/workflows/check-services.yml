@@ -2,6 +2,7 @@ name: Check outside services
 
 # Every hour, ask each outside service for real data (scripts/check_services.py). A service that
 # fails twice in a row gets an issue mentioning the repository owner, so GitHub sends an e-mail.
+# A three-run comparison also detects an empty squawk feed when the global snapshot has emergencies.
 # The issue closes by itself once the service answers again.
 on:
   schedule:
@@ -24,8 +25,24 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Identify the previous run
+        id: previous
+        run: echo "number=$((GITHUB_RUN_NUMBER - 1))" >> "$GITHUB_OUTPUT"
+      - name: Restore the previous emergency comparison
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/emergency-state.json
+          key: check-services-emergencies-${{ steps.previous.outputs.number }}
       - name: Ask every service
-        run: python3 scripts/check_services.py --report "$RUNNER_TEMP/report.json"
+        run: |
+          python3 scripts/check_services.py --report "$RUNNER_TEMP/report.json" \
+            --emergency-state "$RUNNER_TEMP/emergency-state.json"
+      - name: Save this run's emergency comparison
+        uses: actions/cache/save@v4
+        if: github.run_attempt == 1
+        with:
+          path: ${{ runner.temp }}/emergency-state.json
+          key: check-services-emergencies-${{ github.run_number }}
       - name: Open or close the issues
         env:
           GH_TOKEN: ${{ github.token }}
@@ -40,7 +57,7 @@ jobs:
             title="Service en panne : $name"
             if [ -z "$(open_issue "$title")" ]; then
               gh issue create --title "$title" \
-                --body "@$OWNER, $name ne répond pas correctement (deux essais à dix minutes d'écart) : $reason. Ce ticket se ferme seul quand le service revient."
+                --body "@$OWNER, $name ne répond pas correctement : $reason. Ce ticket se ferme seul quand le service revient."
             fi
           done
           jq -r '.up[]' "$REPORT" | while read -r name; do
