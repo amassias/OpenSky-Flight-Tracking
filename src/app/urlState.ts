@@ -53,6 +53,8 @@ export function buildUrlQuery({ request, airportView, selectedFlight, openingSha
     if (filters.minAltitudeFt != null) params.set("minFt", String(filters.minAltitudeFt));
     if (filters.maxAltitudeFt != null) params.set("maxFt", String(filters.maxAltitudeFt));
     if (filters.query) params.set("q", filters.query.slice(0, 120));
+    if (filters.airline) params.set("airline", filters.airline.slice(0, 120));
+    if (filters.aircraftType) params.set("type", filters.aircraftType.slice(0, 120));
     if (filters.group) {
       params.set("group", filters.group.kind);
       params.set("groupKey", filters.group.key);
@@ -79,7 +81,11 @@ export function readSharedFilters(params: URLSearchParams): MapFilters | null {
   const group: AircraftGroup | null = key && (kind === "airline" || kind === "type") ? {
     kind, key, name: (params.get("groupName") ?? "").trim().slice(0, 120) || key,
   } : null;
+  const airline = params.get("airline")?.slice(0, 120);
+  const aircraftType = params.get("type")?.slice(0, 120);
   return {
+    ...(airline ? { airline } : {}),
+    ...(aircraftType ? { aircraftType } : {}),
     ...(group ? { group } : {}),
     hideGround: params.get("ground") === "0",
     militaryOnly: params.get("military") === "1",

@@ -280,32 +280,37 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
         {onToggleExpanded && <button type="button" className="text-button" aria-expanded={expanded} aria-controls="selected-flight-content" onClick={event => { event.currentTarget.focus({ preventScroll: true }); onToggleExpanded(); }}>{expanded ? t("panel.showMap") : t("panel.expand")}</button>}
       </div>
       <header className="details-heading">
-        <div className="details-title">
-          <h2 className="mono">{flight.callsign || flight.icao24.toUpperCase()}</h2>
-          {(flight.airline_name || flight.aircraft_owner) && <p>{flight.airline_name || flight.aircraft_owner}</p>}
+        <div className="details-heading-row">
+          <div className="details-title">
+            <h2 className="mono">{flight.callsign || flight.icao24.toUpperCase()}</h2>
+            {flightNumber && <span className="details-flight-number mono" title={t("panel.flightNumber")}>{flightNumber}</span>}
+          </div>
+          <div className="details-actions">
+            {onToggleWatch && <button type="button" className={`icon-button ${watched ? "is-on" : ""}`} onClick={onToggleWatch} aria-pressed={watched} aria-label={watched ? t("panel.unwatch") : t("panel.watch")} title={watched ? t("panel.unwatchShort") : t("panel.watch")}><Bookmark size={16} /></button>}
+            <button type="button" className="icon-button" onClick={onShare} aria-label={t("panel.copyLink")} title={t("panel.copyLink")}><Share2 size={16} /></button>
+            <button type="button" className="icon-button" onClick={() => void shareImage()} aria-label={t("share.image")} title={t("share.image")}><Copy size={16} /></button>
+            <button type="button" className="icon-button" onClick={onClose} aria-label={t("panel.close")} title={t("panel.closeKey")}><X size={18} /></button>
+          </div>
         </div>
-        <div className="details-actions">
-          {onToggleWatch && <button type="button" className={`icon-button ${watched ? "is-on" : ""}`} onClick={onToggleWatch} aria-pressed={watched} aria-label={watched ? t("panel.unwatch") : t("panel.watch")} title={watched ? t("panel.unwatchShort") : t("panel.watch")}><Bookmark size={16} /></button>}
-          <button type="button" className="icon-button" onClick={onShare} aria-label={t("panel.copyLink")} title={t("panel.copyLink")}><Share2 size={16} /></button>
-          <button type="button" className="icon-button" onClick={() => void shareImage()} aria-label={t("share.image")} title={t("share.image")}><Copy size={16} /></button>
-          <button type="button" className="icon-button" onClick={onClose} aria-label={t("panel.close")} title={t("panel.closeKey")}><X size={18} /></button>
-        </div>
+        <p>
+          {flight.airline_name || flight.aircraft_owner}
+          {flight.aircraft_type && <>
+            {(flight.airline_name || flight.aircraft_owner) && " · "}
+            <span title={flight.aircraft_type}>{aircraftModel(flight.aircraft_type) ?? flight.aircraft_type}</span>
+          </>}
+          {flight.registration && flight.registration_source !== "schedule" && <>
+            {(flight.airline_name || flight.aircraft_owner || flight.aircraft_type) && " · "}
+            <span className="mono">{flight.registration}</span>
+          </>}
+        </p>
       </header>
 
-      <div className="details-chips">
-        <span className={`details-status status-${statusKey}`}><span className={`status-dot status-${statusKey}`} />{offline ? t("panel.noPosition") : statusLabel(flight.status, flight.on_ground)}</span>
+      <div className="details-state">
+        <span className={`details-status status-text-${statusKey}`}>{offline ? t("panel.noPosition") : statusLabel(flight.status, flight.on_ground)}</span>
         {emergency && <span className="details-emergency"><TriangleAlert size={12} aria-hidden="true" /> {/^[0-9]+$/.test(emergency.code) ? `Squawk ${emergency.code}` : t("panel.emergency")}: {emergency.label}</span>}
-        {flightNumber && <span className="details-chip mono" title={t("panel.flightNumber")}>{flightNumber}</span>}
-        {flight.aircraft_type && <span className="details-chip" title={flight.aircraft_type}>{aircraftModel(flight.aircraft_type) ?? flight.aircraft_type}</span>}
-        {flight.registration && flight.registration_source !== "schedule" && <span className="details-chip mono">{flight.registration}</span>}
       </div>
 
-      <AircraftPhotoFigure flight={flight} photo={photo} loading={photoLoading} error={photoError} />
-
-      <PositionObservation flight={flight} />
       {flight.data_source === "scheduled" && <p className="conditions-note" role="status">{t("panel.noPositionYet")}</p>}
-      <Suspense fallback={null}><FlightEvents flight={flight} track={track} airports={airports} /></Suspense>
-
 
       {offline ? (
         <section className="airframe-offline" aria-label={t("panel.liveStatus")}>
@@ -334,6 +339,7 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
             time={endTime && !usualRoute ? formatTime(endTime) : undefined}
             align="end"
           />
+          <span className="route-direction" aria-hidden="true">→</span>
         </div>
         {progress != null && <>
           <RouteProgressBar key={`${flight.icao24}:${flight.callsign}`} progress={progress} pending={false} />
@@ -379,7 +385,10 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
         </>
       )}
 
+      <PositionObservation flight={flight} />
       <AircraftCabin flight={flight} />
+      <AircraftPhotoFigure flight={flight} photo={photo} loading={photoLoading} error={photoError} />
+      <Suspense fallback={null}><FlightEvents flight={flight} track={track} airports={airports} /></Suspense>
 
       <Suspense fallback={null}><LiveSun flight={flight} /></Suspense>
       <Suspense fallback={null}><ArrivalWeather flight={flight} /></Suspense>

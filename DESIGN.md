@@ -151,11 +151,21 @@ components:
     textColor: "{colors.muted}"
     rounded: "{rounded.pill}"
     height: "36px"
+  text-tab:
+    backgroundColor: "transparent"
+    textColor: "{colors.muted}"
+    selectedTextColor: "{colors.text}"
+    selectedUnderline: "2px solid {colors.accent}"
+  map-menu:
+    backgroundColor: "{colors.panel-solid}"
+    rounded: "{rounded.lg}"
+    border: "1px solid {colors.line}"
+    width: "300px"
   flight-row:
     backgroundColor: "transparent"
     textColor: "{colors.text}"
-    rounded: "{rounded.md}"
-    height: "68px"
+    border: "1px solid {colors.line}"
+    selectedBackgroundColor: "14% of {colors.accent}"
   inset-card:
     backgroundColor: "{colors.fill}"
     textColor: "{colors.text}"
@@ -175,7 +185,7 @@ SkyTrace is an operate-mode instrument: a visitor explores live traffic, picks a
 ## Colors
 
 - **One accent.** `accent` (#2997ff on dark, #0066cc on light) marks every action: primary button, focus ring, links, the selected aircraft and the route end. There is no second brand colour.
-- **Status is semantic, not decorative.** `ok` means airborne or live. `warn` is reserved for a degraded feed (paused, offline, signal alert) and `danger` for errors. Aircraft on the ground are grey, never orange.
+- **Status is semantic, not decorative.** `ok` marks positive states such as an airborne aircraft or an on-time flight. `warn` marks degraded feeds and airport board warnings such as delays. `danger` marks errors and emergencies. Aircraft on the ground are grey, never orange.
 - **Aircraft ink.** Every marker uses `aircraft` ink (white on dark, near-black on light), including the dense WebGL silhouettes of the MapLibre aircraft layer, so zooming never changes an aircraft's colour.
 - Known ICAO types use model-specific overhead silhouettes from a shared SVG sprite. Their outlines and proportions distinguish aircraft while retaining the same ink, heading and state colours. Unmapped types use the existing category symbols; a family match is representative, not an exact airframe-variant claim.
 - **Altitude ramp.** A cool, ordered ramp (cyan to blue, indigo, purple, pink) colours the selected track and its legend only.
@@ -198,7 +208,7 @@ Panels use opaque graphite or paper surfaces and a hairline border. `--material`
 
 ## Shapes
 
-The CSS tokens (`--r-*`) and this scale are the same: `xs` 2 px (progress tracks, badges), `sm` 6 px, `md` 8 px, `lg` 10 px, `xl` 14 px (tour and shortcut cards) and `pill` 980 px. Small fields and tiles use `sm`, rows use `md`, panels use `lg`, and pill controls retain their existing shape.
+The CSS tokens (`--r-*`) and this scale are the same: `xs` 2 px (progress tracks, badges), `sm` 6 px, `md` 8 px, `lg` 10 px, `xl` 14 px (tour and shortcut cards) and `pill` 980 px. Small tiles use `sm` and panels use `lg`. Map filter fields use a single underline. In-view and airport rows sit flush with hairline separators.
 
 ## Motion
 
@@ -221,20 +231,24 @@ Motion is quiet, eased with `cubic-bezier(0.22, 1, 0.36, 1)`, and always respect
 The map fills the window under a 48 px bar. Everything else docks to its edges:
 
 - **Top bar:** brand, one search field for aircraft in view, registrations and airports (⌘K or `/`), feed status, UTC clock, theme.
-- **Left dock (392 px):** appears only when an aircraft is selected, and keeps the same instance when another aircraft is picked, so the content cross-fades instead of the panel re-entering. Order: identity, photo, route hero with progress, live readouts, then collapsible sections (Aircraft, Altitude profile, Operations, Signal).
+- **Left dock (392 px):** appears only when an aircraft is selected, and keeps the same instance when another aircraft is picked, so the content cross-fades instead of the panel re-entering. The callsign and ticket flight number lead the dock, followed by airline, type and registration. The route and live figures come next, with a source note that shows age when the fix is late. Cabin leads the reference sections, followed by the photo and additional flight details.
 - **Right panel (352 px):** tabs for **In view** (live board, follows the map) and **Airport** (departures and arrivals for a UTC date). Collapsible to a single "Traffic" button.
-- **Map toolbar (top-left of the free map):** Filters and Display popovers. **Map controls (bottom-right of the free map):** zoom, locate, pause, full map, follow and show route.
+- **Map toolbar (top-left of the free map):** Filters, Display and Layers open a 300 px panel below the toolbar, with an accent underline under the active control. **Map controls (bottom-right of the free map):** zoom, locate, pause, full map, follow and show route.
 - Every overlay anchors to the part of the map the docks do not cover through the `--inset-left` and `--inset-right` custom properties, and the camera uses the same insets so an aircraft is framed in the visible area rather than under a panel.
 
 ## Motion
 
 - Selecting an aircraft makes at most one camera move: none when it is comfortably on screen, a short pan near an edge or a panel, one eased flight when it is out of reach. The trace is then revealed from its start to the aircraft without moving the camera again. "Show route" (R) is the explicit way to frame the whole trace.
 - Aircraft glide between feed refreshes by dead reckoning along their reported track and ground speed; markers ease to each new position over the one-second tick, and a fresh fix absorbs the difference instead of snapping.
-- Panels spring in from their own edge, the selection pops, the tab and Departures/Arrivals thumbs slide. All motion respects reduced-motion settings.
+- Panels spring in from their own edge, the selection pops, and the traffic panel tab thumb slides. All motion respects reduced-motion settings.
+
+## Airport board
+
+Departures, Arrivals and History use underlined text controls. History retains its UTC date and movement filters. Scheduled and observed flights use hairline tables with plain status text in the semantic colours.
 
 ## Tracking clarity
 
-Panel typography uses rem units: 14 px body, 13 px secondary text, 16 px identity. Route and live measurements precede photographs and reference history. On phones, a selected flight replaces the traffic sheet and offers an explicit return. Routine panel transitions last 150–250 ms; reduced motion removes spatial travel while retaining state feedback.
+Panel typography uses rem units: 22 px dock identity, 16 px readout values, 14 px in-view callsigns, and 12 px secondary labels. Route and live measurements precede photographs and reference history. On phones, a selected flight replaces the traffic sheet and offers an explicit return. Routine panel transitions last 150–250 ms; reduced motion removes spatial travel while retaining state feedback.
 
 Observation time is visible beside selected-flight information. Altitude graphs use UTC time axes and a native point inspector; missing values remain gaps. Phone reading mode expands the existing sheet, retains the flight identity and return controls, and prevents interaction with the covered map.
 

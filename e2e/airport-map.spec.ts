@@ -26,6 +26,14 @@ test("catalog airport opens arrivals and departures from a blue map marker", asy
   await page.getByRole("button", { name: "History", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Arrivals at ORY" })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("airport-board.png") });
+  const boardViews = page.getByRole("group", { name: "Board view" });
+  await expect(boardViews.getByRole("button", { pressed: true })).toHaveText("History");
+  const historyMovement = page.getByRole("combobox", { name: "Movement type" });
+  await expect(historyMovement).toHaveValue("arrival");
+  await historyMovement.selectOption("departure");
+  await expect(page.getByRole("heading", { name: "Departures from ORY" })).toBeVisible();
+  await boardViews.getByRole("button", { name: "Arrivals" }).click();
+  await expect(page.getByRole("region", { name: "Live arrivals" })).toBeVisible();
 });
 
 const secondAirport = { icao: "LFBX", iata: "PGX", name: "Second test airport", latitude: 46.501, longitude: 2.201 };

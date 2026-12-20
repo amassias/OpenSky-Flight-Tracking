@@ -42,7 +42,7 @@ describe("FlightDetails", () => {
     for (const link of screen.getAllByRole("link", { name: /FlightAware/ })) expect(link).toHaveAttribute("href", "https://www.flightaware.com/live/flight/AFR1234");
   });
 
-  it("names the aircraft type in its chip", () => {
+  it("names the aircraft type in the identity line", () => {
     renderDetails({ aircraft_type: "BCS3" });
     expect(screen.getByTitle("BCS3")).toHaveTextContent("Airbus A220-300");
   });

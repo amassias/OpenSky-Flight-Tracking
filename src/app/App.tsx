@@ -16,7 +16,7 @@ import { useWatchAlerts } from "../features/alerts/useWatchAlerts";
 import { translate } from "../shared/i18n";
 import { WATCHLIST_LIMIT, isWatched, toggleWatch, watchEntryFor, type WatchEntry } from "../features/alerts/watchlist";
 import { FlightMap } from "../features/map/components/FlightMap";
-import { MapToolbar } from "../features/map/components/MapToolbar";
+import { MapToolbar, type MapMenu } from "../features/map/components/MapToolbar";
 import { OmniSearch } from "./components/OmniSearch";
 import { PanelBoundary } from "../shared/components/PanelBoundary";
 import { useFlightTrack } from "../features/flights/hooks/useFlightTrack";
@@ -26,7 +26,7 @@ import { Topbar } from "./components/Topbar";
 import { TrafficPanel, type TrafficTab } from "./components/TrafficPanel";
 import { usePersistentState } from "../shared/hooks/usePersistentState";
 import { getUnits, setUnits } from "../shared/units";
-import { NO_FILTERS, activeFilterCount, filterAircraft, type AircraftGroup, type MapFilters } from "../features/map/mapFilters";
+import { NO_FILTERS, activeFilterCount, filterAircraft } from "../features/map/mapFilters";
 import type { Airport, Flight, FlightMode, LiveAircraft, LiveFlightsResponse, MapTheme } from "../shared/types";
 import { emergencyInfo, liveAircraftToFlight, todayUtc } from "../shared/utils";
 
@@ -42,7 +42,8 @@ if (typeof window !== "undefined") {
   else setTimeout(prefetch, 2000);
 }
 import { embedMode } from "./embed";
-import { buildUrlQuery, readSharedFilters, readSharedReplay } from "./urlState";
+import { buildUrlQuery, readSharedReplay } from "./urlState";
+import { useMapFilterState } from "./useMapFilterState";
 import { deriveAirportBoard, liveSnapshotSummary } from "./liveBoard";
 import { useMapViewState } from "./useMapViewState";
 const Onboarding = lazy(() => import("./components/Onboarding").then(module => ({ default: module.Onboarding })));
@@ -92,23 +93,11 @@ export function App() {
   const [favoriteAirportsOnly, setFavoriteAirportsOnly] = usePersistentState("skytrace-favorite-airports-only", false);
   const [airportPinsEnabled, setAirportPinsEnabled] = usePersistentState("skytrace-airport-pins", true);
   const [trafficOpen, setTrafficOpen] = usePersistentState("skytrace-traffic-open", window.innerWidth > 900);
-  const [mapMenu, setMapMenu] = useState<"Filters" | "Display" | "Nearby" | null>(null);
+  const [mapMenu, setMapMenu] = useState<MapMenu>(null);
   const [tourOpen, setTourOpen] = useState(false);
   const closeTour = useCallback(() => setTourOpen(false), []);
-  // Altitude and ground filters are kept between visits; the free-text filter
-  // stays per session so the map never opens mysteriously narrowed (B12).
-  const [storedFilters, setStoredFilters] = usePersistentState<MapFilters>("skytrace-filters", NO_FILTERS);
-  const [filterQuery, setFilterQuery] = useState("");
-  const [filterGroup, setFilterGroup] = useState<AircraftGroup>();
-  const [sharedFilters, setSharedFilters] = useState(() => readSharedFilters(initialParams));
-  const filters = useMemo(() => sharedFilters ?? { ...NO_FILTERS, ...storedFilters, query: filterQuery, group: filterGroup }, [filterGroup, filterQuery, sharedFilters, storedFilters]);
+  const { filters, sharedFilters, setFilters } = useMapFilterState(initialParams);
   const deferredFilters = useDeferredValue(filters);
-  const setFilters = useCallback((next: MapFilters) => {
-    if (sharedFilters) { setSharedFilters(next); return; }
-    setStoredFilters({ ...next, group: undefined, query: "" });
-    setFilterGroup(next.group);
-    setFilterQuery(next.query);
-  }, [setStoredFilters, sharedFilters]);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const closeShortcuts = useCallback(() => setShortcutsOpen(false), []);
   const [tab, setTab] = useState<TrafficTab>(initialParams.get("airport") ? "airport" : "live");

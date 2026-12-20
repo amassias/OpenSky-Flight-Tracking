@@ -206,6 +206,20 @@ describe("App", () => {
     expect(window.location.search).toContain("view=history");
   });
 
+  it("keeps the movement direction in History and opens Arrivals as a live board", async () => {
+    window.history.replaceState(null, "", "/");
+    mockApi();
+    renderApp();
+    await openAirportFromSearch();
+    await userEvent.click(await screen.findByRole("button", { name: "Arrivals" }));
+    await openHistory();
+    const movement = screen.getByRole("combobox", { name: "Movement type" });
+    expect(movement).toHaveValue("arrival");
+    await userEvent.selectOptions(movement, "departure");
+    await userEvent.click(await screen.findByRole("button", { name: "Arrivals" }));
+    expect(await screen.findByRole("region", { name: "Live arrivals" })).toBeVisible();
+  });
+
   it("steps the history back one UTC day and not past today", async () => {
     window.history.replaceState(null, "", "/");
     mockApi();

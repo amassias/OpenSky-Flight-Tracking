@@ -13,7 +13,7 @@ import { aircraftModel } from "../../../shared/aircraftIdentity";
 /** The world view is refreshed every few minutes: a row says its age only beyond that. */
 const LATE_AFTER_SECONDS = 180;
 
-/** Cards rendered per step: a zoomed-out map can hold thousands of aircraft. */
+/** Rows rendered per step: a zoomed-out map can hold thousands of aircraft. */
 const PAGE_SIZE = 100;
 
 type StatusFilter = "all" | "airborne" | "on_ground" | "completed";
@@ -63,7 +63,8 @@ const FlightCard = memo(function FlightCard({ flight, selected, onSelect, onPrev
   const emergency = emergencyInfo(flight);
   const trend = flight.on_ground ? null : verticalTrend(flight.vertical_rate);
   const airframe = [flight.registration_source === "schedule" ? null : flight.registration, flight.data_source === "live-nearby" ? null : flight.aircraft_type].filter(Boolean).join(", ");
-  const operator = flight.airline_name || airframe;
+  const live = now != null;
+  const operator = flight.airline_name || (!live ? airframe : null);
   const flightNumber = flightNumberForCallsign(flight.callsign);
   const model = flight.data_source === "live-nearby" ? aircraftModel(flight.aircraft_type) : null;
   const statusKey = flight.status || (flight.on_ground === true ? "on_ground" : flight.on_ground === false ? "airborne" : "unknown");
@@ -85,10 +86,12 @@ const FlightCard = memo(function FlightCard({ flight, selected, onSelect, onPrev
             <span className="callsign mono">{flight.callsign || flight.icao24.toUpperCase()}</span>
             {flightNumber && <span className="flight-number mono" title={t("panel.flightNumber")}>{flightNumber}</span>}
           </span>
-          {operator && <span className="airline">{operator}{flight.airline_name && airframe ? <span className="row-airframe">, {airframe}</span> : null}</span>}
+          {operator && <span className="airline">{operator}{!live && flight.airline_name && airframe ? <span className="row-airframe">, {airframe}</span> : null}</span>}
         </span>
         <span className="route mono">
-          {flight.data_source === "live-nearby" ? flight.aircraft_type || "" : routeLabel(flight)}
+          {live && flight.data_source === "live-nearby"
+            ? [flight.registration_source === "schedule" ? null : flight.registration, flight.aircraft_type].filter(Boolean).join(" · ")
+            : flight.data_source === "live-nearby" ? flight.aircraft_type || "" : routeLabel(flight)}
           {/* The hover preview names the model; the list gives it to keyboard and screen-reader users. */}
           {model && <span className="sr-only"> {model}</span>}
         </span>
@@ -99,17 +102,16 @@ const FlightCard = memo(function FlightCard({ flight, selected, onSelect, onPrev
           {now != null && age != null && age > LATE_AFTER_SECONDS && <span className={`flight-position-age freshness-${freshness}`} title={t("list.ageTitle")}>{positionAgeLabel(age)}</span>}
           {where && <span className="flight-bearing mono" title={t(fromYou ? "list.fromYou" : "list.fromCentre")}>{where}</span>}
           {time != null && <span className="flight-time">{formatTime(time)} UTC</span>}
-          <span className="flight-measures">
-            <span className="flight-altitude">{formatAltitude(flight.baro_altitude ?? flight.geo_altitude)}</span>
-            <span className="flight-trend">
-              {trend === "climbing" && <TrendUp size={11} className="trend trend-up" aria-label={t("list.climbing")} />}
-              {trend === "descending" && <TrendDown size={11} className="trend trend-down" aria-label={t("list.descending")} />}
-            </span>
-            <span className="flight-speed">{formatSpeed(flight.velocity)}</span>
+        </span>
+        <span className="flight-measures">
+          <span className="flight-altitude">{formatAltitude(flight.baro_altitude ?? flight.geo_altitude)}</span>
+          <span className="flight-trend">
+            {trend === "climbing" && <TrendUp size={11} className="trend trend-up" aria-label={t("list.climbing")} />}
+            {trend === "descending" && <TrendDown size={11} className="trend trend-down" aria-label={t("list.descending")} />}
           </span>
+          <span className="flight-speed">{formatSpeed(flight.velocity)}</span>
         </span>
       </span>
-      <Plane className="flight-plane" size={17} aria-hidden="true" />
     </button>
   );
 });
@@ -240,7 +242,7 @@ export function FlightList({
   }
 
   return (
-    <section className="flight-list-section" aria-label={t("list.aria")}>
+    <section className={`flight-list-section ${live ? "in-view-list" : "airport-history-list"}`} aria-label={t("list.aria")}>
       <div className="list-toolbar">
         <label className="compact-search">
           <Search size={15} aria-hidden="true" />

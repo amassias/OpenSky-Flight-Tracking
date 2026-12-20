@@ -32,6 +32,13 @@ describe("map filters", () => {
     expect(matchesFilters(flights[1], { ...NO_FILTERS, query: "easy" })).toBe(true);
   });
 
+  it("combines airline and aircraft type without matching either against the callsign", () => {
+    const filters = { ...NO_FILTERS, airline: "air france", aircraftType: "a32" };
+    expect(filterAircraft(flights, filters).map(flight => flight.icao24)).toEqual(["a"]);
+    expect(filterAircraft(flights, { ...filters, airline: "AFR1" })).toEqual([]);
+    expect(filterAircraft(flights, { ...filters, aircraftType: "AFR1" })).toEqual([]);
+  });
+
   it("never hides an aircraft that has declared an emergency", () => {
     const sos = { icao24: "e", callsign: "SOS1", squawk: "7700", on_ground: true } as Flight;
     expect(matchesFilters(sos, { ...NO_FILTERS, hideGround: true, minAltitudeFt: 30_000, query: "nothing" })).toBe(true);

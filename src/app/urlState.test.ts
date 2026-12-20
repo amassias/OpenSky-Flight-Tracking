@@ -29,7 +29,7 @@ describe("buildUrlQuery", () => {
 
 describe("shared map filters", () => {
   it("round-trips the camera and filters, including reserved characters", () => {
-    const filters = { ...NO_FILTERS, hideGround: true, minAltitudeFt: 2500, query: "A380 + CDG & area" };
+    const filters = { ...NO_FILTERS, hideGround: true, minAltitudeFt: 2500, query: "A380 + CDG & area", airline: "Air France", aircraftType: "A38" };
     const params = new URLSearchParams(buildUrlQuery({ ...base, filters }));
     expect(params.get("at")).toBe("51.470,-0.454,10");
     expect(readSharedFilters(params)).toEqual(filters);

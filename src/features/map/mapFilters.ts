@@ -24,6 +24,8 @@ export interface MapFilters {
   maxAltitudeFt: number | null;
   /** Free text matched against callsign, airline, registration and type. */
   query: string;
+  airline?: string;
+  aircraftType?: string;
   group?: AircraftGroup;
 }
 
@@ -35,21 +37,31 @@ export function activeFilterCount(filters: MapFilters): number {
   return Number(filters.hideGround)
     + Number(Boolean(filters.militaryOnly))
     + Number(filters.minAltitudeFt != null || filters.maxAltitudeFt != null)
-    + Number(filters.query.trim() !== "") + Number(Boolean(filters.group));
+    + Number(filters.query.trim() !== "")
+    + Number(Boolean(filters.airline?.trim()))
+    + Number(Boolean(filters.aircraftType?.trim()))
+    + Number(Boolean(filters.group));
 }
 
 interface CompiledQuery {
   terms: string[];
   /** Callsign forms of each term when it is a ticket flight number. */
   flightNumbers: string[][];
+  airline: string;
+  aircraftType: string;
 }
 
-function compileQuery(query: string): CompiledQuery {
-  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  return { terms, flightNumbers: terms.map(callsignsForFlightNumber) };
+function compileQuery(filters: MapFilters): CompiledQuery {
+  const terms = filters.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return {
+    terms,
+    flightNumbers: terms.map(callsignsForFlightNumber),
+    airline: filters.airline?.trim().toLowerCase() ?? "",
+    aircraftType: filters.aircraftType?.trim().toLowerCase() ?? "",
+  };
 }
 
-export function matchesFilters(aircraft: Flight, filters: MapFilters, query: CompiledQuery = compileQuery(filters.query)): boolean {
+export function matchesFilters(aircraft: Flight, filters: MapFilters, query: CompiledQuery = compileQuery(filters)): boolean {
   // A declared emergency is never filtered out of sight.
   if (emergencyInfo(aircraft)) return true;
   if (filters.hideGround && aircraft.on_ground) return false;
@@ -68,7 +80,11 @@ export function matchesFilters(aircraft: Flight, filters: MapFilters, query: Com
     const matchesLegacyName = kind === "airline" && actualKey && aircraft.airline_name?.trim().toUpperCase() === key;
     if (actualKey !== key && !matchesLegacyName) return false;
   }
-  const { terms, flightNumbers } = query;
+  const { terms, flightNumbers, airline, aircraftType } = query;
+  if (airline && ![aircraft.airline_name, aircraft.airline_code, brandingOperator(aircraft)]
+    .some(value => value?.toLowerCase().includes(airline))) return false;
+  if (aircraftType && ![aircraft.aircraft_type, aircraft.aircraft_description]
+    .some(value => value?.toLowerCase().includes(aircraftType))) return false;
   if (terms.length) {
     const haystack = [aircraft.callsign, aircraft.airline_name, aircraft.airline_code, aircraft.registration, aircraft.aircraft_type, aircraft.aircraft_description, aircraft.icao24]
       .filter(Boolean).join(" ").toLowerCase();
@@ -81,6 +97,6 @@ export function matchesFilters(aircraft: Flight, filters: MapFilters, query: Com
 export function filterAircraft<T extends Flight>(aircraft: readonly T[], filters: MapFilters): readonly T[] {
   if (activeFilterCount(filters) === 0) return aircraft;
   // Parsed once per pass, not once per aircraft: a wide view holds thousands.
-  const query = compileQuery(filters.query);
+  const query = compileQuery(filters);
   return aircraft.filter((item) => matchesFilters(item, filters, query));
 }

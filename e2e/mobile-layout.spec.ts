@@ -86,28 +86,32 @@ test("map icons name themselves on keyboard focus", async ({ page }) => {
   }
 });
 
-for (const width of [390, 900, 1280]) {
-  test(`Filters and Display stay uncovered at ${width}px`, async ({ page }) => {
+for (const [width, theme] of [[390, "light"], [900, "dark"], [1280, "light"]] as const) {
+  test(`Map toolbar stays uncovered at ${width}px in the ${theme} theme`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme });
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/");
     const toolbar = page.getByRole("toolbar", { name: "Map options" });
     const filters = toolbar.getByRole("button", { name: /^Filters/ });
     const display = toolbar.getByRole("button", { name: /^Display/ });
+    const layers = toolbar.getByRole("button", { name: "Layers", exact: true });
 
-    for (const [trigger, name] of [[filters, "Filters"], [display, "Display"]] as const) {
+    const nearby = page.getByRole("button", { name: "Nearby airports", exact: true });
+
+    for (const [trigger, name] of [[filters, "Filters"], [display, "Display"], [layers, "Layers"]] as const) {
       await trigger.click();
       const panel = toolbar.getByRole("group", { name, exact: true });
       await expect(panel).toBeVisible();
-      // Both menus align to the toolbar, below the entire button row.
+      // Menus align to the toolbar, below the entire button row.
       await expect.poll(async () => {
-        const [filterBox, displayBox, panelBox] = await Promise.all([
-          filters.boundingBox(), display.boundingBox(), panel.boundingBox(),
+        const [filterBox, displayBox, layersBox, panelBox] = await Promise.all([
+          filters.boundingBox(), display.boundingBox(), layers.boundingBox(), panel.boundingBox(),
         ]);
-        if (!filterBox || !displayBox || !panelBox) return false;
-        return panelBox.y >= Math.max(filterBox.y + filterBox.height, displayBox.y + displayBox.height)
-          && Math.abs(panelBox.x - filterBox.x) < 1;
+        if (!filterBox || !displayBox || !layersBox || !panelBox) return false;
+        return panelBox.y >= Math.max(filterBox.y + filterBox.height, displayBox.y + displayBox.height, layersBox.y + layersBox.height)
+          && Math.abs(panelBox.x - filterBox.x) < 1 && panelBox.width === 300;
       }).toBe(true);
-      for (const button of [filters, display]) {
+      for (const button of [filters, display, layers, nearby]) {
         await expect(button).toBeInViewport({ ratio: 1 });
         await expect.poll(() => button.evaluate(element => {
           const { left, top, right, bottom } = element.getBoundingClientRect();
@@ -118,7 +122,7 @@ for (const width of [390, 900, 1280]) {
     }
 
     await filters.click();
-    await expect(display).toHaveAttribute("aria-expanded", "false");
+    await expect(layers).toHaveAttribute("aria-expanded", "false");
     await expect(filters).toHaveAttribute("aria-expanded", "true");
   });
 }
@@ -135,17 +139,16 @@ test("map menus fit a narrow phone and replace one another", async ({ page }) =>
   await expect(filters).toHaveAttribute("aria-expanded", "false");
   const panel = page.getByRole("group", { name: "Display", exact: true });
   await expect(panel).toBeVisible();
-  const layers = panel.locator("details").filter({ has: page.getByText("Map layers", { exact: true }) });
-  await expect(layers).toBeVisible();
-  expect(await layers.getAttribute("open")).toBeNull();
-  await layers.locator("summary").click();
-  await expect(layers.getByRole("group", { name: "Base map" })).toBeVisible();
-  await layers.locator("summary").click();
-  const bounds = (await panel.boundingBox())!;
+  const layers = page.getByRole("button", { name: "Layers", exact: true });
+  await layers.click();
+  const layerPanel = page.getByRole("group", { name: "Layers", exact: true });
+  await expect(layerPanel.getByRole("group", { name: "Base map" })).toBeVisible();
+  await expect(panel).toHaveCount(0);
+  const bounds = (await layerPanel.boundingBox())!;
   expect(bounds.x).toBeGreaterThanOrEqual(0);
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(320);
   await page.keyboard.press("Escape");
-  await expect(display).toBeFocused();
+  await expect(layers).toBeFocused();
   await expect(panel).toHaveCount(0);
   await nearby.click();
   await expect(nearby).toHaveAttribute("aria-expanded", "true");

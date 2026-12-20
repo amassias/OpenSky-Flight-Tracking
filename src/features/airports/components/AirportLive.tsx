@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, Moon, PlaneLanding, PlaneTakeoff, Radio, Sun, TriangleAlert } from "../../../shared/components/icons";
 import { RunwayIcon, WindArrow } from "../../../shared/components/customIcons";
@@ -185,25 +185,30 @@ interface RowViewProps {
   airline?: string | null;
   /** Share of the route flown, 0 to 1. */
   progress?: number | null;
-  chip: string;
+  status: string;
   tone: ScheduleTone;
-  live?: boolean;
   aside?: string | null;
   cancelled?: boolean;
+  selected: boolean;
+  resolving?: boolean;
+  onActivate: () => void;
+  onPreview: (active: boolean) => void;
 }
 
 /** The one row layout of the board: time, destination and flight, status and gate. */
-function RowView({ timeOld, timeLabel, time, timeTone, timeNote, code, place, ident, airline, progress, chip, tone, live, aside, cancelled }: RowViewProps) {
+function RowView({ timeOld, timeLabel, time, timeTone, timeNote, code, place, ident, airline, progress, status, tone, aside, cancelled, selected, resolving, onActivate, onPreview }: RowViewProps) {
   const t = useT();
   return (
-    <>
-      <span className="board-time" title={timeLabel}>
+    <tr className={`board-row ${selected ? "selected" : ""} ${resolving ? "is-resolving" : ""}`}
+      onClick={onActivate} onMouseEnter={() => onPreview(true)} onMouseLeave={() => onPreview(false)}>
+      <td><div className="board-time" title={timeLabel}>
         {timeOld && <small className="board-time-old mono">{timeOld}<span className="sr-only"> {t("airportBoard.schedule")}</span></small>}
         <strong className={`mono ${timeTone ? `tone-${timeTone}` : ""} ${cancelled ? "is-cancelled" : ""}`}>{time}</strong>
         {timeLabel && <small className="board-time-kind">{timeLabel}</small>}
         {timeNote && <small className="mono">{timeNote}</small>}
-      </span>
-      <span className="board-main">
+      </div></td>
+      <td><button type="button" className="board-main" aria-pressed={selected} aria-busy={resolving}
+        onFocus={() => onPreview(true)} onBlur={() => onPreview(false)}>
         <span className="board-dest">
           <span className="board-code mono">{code}</span>
           <span className={`board-place ${cancelled ? "is-cancelled" : ""}`}>{place}</span>
@@ -215,12 +220,12 @@ function RowView({ timeOld, timeLabel, time, timeTone, timeNote, code, place, id
             <span className="mono">{Math.round(progress * 100)}%</span>
           </span>
         )}
-      </span>
-      <span className="board-aside">
-        <span className={`board-chip tone-${tone}`}>{live && <span className="live-dot" aria-hidden="true" />}{chip}</span>
+      </button></td>
+      <td><div className="board-aside">
+        <span className={`board-status tone-${tone}`}>{status}</span>
         {aside ? <small className="mono">{aside}</small> : null}
-      </span>
-    </>
+      </div></td>
+    </tr>
   );
 }
 
@@ -249,28 +254,20 @@ const BoardRow = memo(function BoardRow({ row, mode, airport, now, selected, onS
   const minutes = eta ? minutesUntil(eta, now) : null;
   const motion = row.on_ground ? ((row.velocity ?? 0) >= 2 ? formatSpeed(row.velocity) : "") : formatAltitude(row.baro_altitude);
   return (
-    <button
-      type="button"
-      className={`board-row ${selected ? "selected" : ""}`}
-      aria-pressed={selected}
-      onClick={() => onSelect(flight)}
-      onMouseEnter={() => onPreview?.(flight)}
-      onMouseLeave={() => onPreview?.(null)}
-      onFocus={() => onPreview?.(flight)}
-      onBlur={() => onPreview?.(null)}
-    >
-      <RowView
-        time={eta ? localTime(eta * 1000, airport.timezone) : row.phase === "parked" ? "—" : t("airportBoard.now")}
-        timeNote={minutes == null ? null : minutes === 0 ? t("airportBoard.now") : t("airportBoard.inMinutes", { count: minutes })}
-        code={other?.iata || other?.icao || "—"}
-        place={other ? other.city || other.name || "" : row.route_known ? t("airportBoard.elsewhere") : t("airportBoard.unknownRoute")}
-        ident={row.callsign || row.icao24.toUpperCase()}
-        airline={airline}
-        chip={t(`airportBoard.phase.${row.phase}`)}
-        tone={PHASE_TONE[row.phase]}
-        aside={motion}
-      />
-    </button>
+    <RowView
+      time={eta ? localTime(eta * 1000, airport.timezone) : row.phase === "parked" ? "—" : t("airportBoard.now")}
+      timeNote={minutes == null ? null : minutes === 0 ? t("airportBoard.now") : t("airportBoard.inMinutes", { count: minutes })}
+      code={other?.iata || other?.icao || "—"}
+      place={other ? other.city || other.name || "" : row.route_known ? t("airportBoard.elsewhere") : t("airportBoard.unknownRoute")}
+      ident={row.callsign || row.icao24.toUpperCase()}
+      airline={airline}
+      status={t(`airportBoard.phase.${row.phase}`)}
+      tone={PHASE_TONE[row.phase]}
+      aside={motion}
+      selected={selected}
+      onActivate={() => onSelect(flight)}
+      onPreview={active => onPreview?.(active ? flight : null)}
+    />
   );
 });
 
@@ -302,9 +299,9 @@ const ScheduleRow = memo(function ScheduleRow({ entry, mode, airport, now, selec
   const shown = entry.expectedMs ?? entry.scheduledMs;
   const actualTime = mode === "departure" ? flight.actual_out : flight.actual_in;
   const estimatedTime = mode === "departure" ? flight.estimated_out ?? flight.estimated_off : flight.estimated_in ?? flight.estimated_on;
-  const chip = entry.status.startsWith("Delayed ") ? t("airportBoard.delayed", { count: entry.delayMinutes })
+  const status = entry.status.startsWith("Delayed ") ? t("airportBoard.delayed", { count: entry.delayMinutes })
     : t(`airportBoard.status.${entry.status}` as TranslationKey);
-  const content = (
+  return (
     <RowView
       timeLabel={actualTime ? t("airportBoard.actual") : estimatedTime ? t("airportBoard.estimate") : t("airportBoard.schedule")}
       timeOld={changed && entry.scheduledMs != null ? localTime(entry.scheduledMs, airport.timezone) : null}
@@ -316,27 +313,19 @@ const ScheduleRow = memo(function ScheduleRow({ entry, mode, airport, now, selec
       ident={flight.ident_iata || flight.ident || ""}
       airline={flight.airline_name}
       progress={airborneArrival ? entry.progress : null}
-      chip={chip}
+      status={status}
       tone={entry.tone}
-      live={Boolean(live)}
       aside={[gate ? t("airportBoard.gateAt", { gate }) : null, terminal ? `T${terminal}` : null].filter(Boolean).join(", ") || null}
       cancelled={Boolean(flight.cancelled)}
+      selected={selected}
+      resolving={resolving}
+      onActivate={() => {
+        if (resolving) return;
+        if (selectable) onSelect(selectable);
+        else onResolve(entry);
+      }}
+      onPreview={active => { if (selectable) onPreview?.(active ? selectable : null); }}
     />
-  );
-  return (
-    <button
-      type="button"
-      className={`board-row tone-${entry.tone} ${selected ? "selected" : ""} ${resolving ? "is-resolving" : ""}`}
-      aria-pressed={selected}
-      aria-busy={resolving}
-      onClick={() => selectable ? onSelect(selectable) : onResolve(entry)}
-      onMouseEnter={() => selectable && onPreview?.(selectable)}
-      onMouseLeave={() => selectable && onPreview?.(null)}
-      onFocus={() => selectable && onPreview?.(selectable)}
-      onBlur={() => selectable && onPreview?.(null)}
-    >
-      {content}
-    </button>
   );
 });
 
@@ -347,7 +336,6 @@ interface LiveBoardProps {
   /** Aircraft on the map, matched to scheduled flights by callsign. */
   liveAircraft?: readonly LiveAircraft[];
   /** Rendered at the right end of the status line (the Live/History switch). */
-  toolbar?: ReactNode;
   onSelect: (flight: Flight) => void;
   onPreview?: (flight: Flight | null) => void;
 }
@@ -359,7 +347,7 @@ const NO_AIRCRAFT: readonly LiveAircraft[] = [];
  * joined to the aircraft seen live, then any live traffic the schedule page
  * does not list, observed by ADS-B around the airport.
  */
-export function LiveBoard({ airport, mode, selectedIcao24, liveAircraft = NO_AIRCRAFT, toolbar, onSelect, onPreview }: LiveBoardProps) {
+export function LiveBoard({ airport, mode, selectedIcao24, liveAircraft = NO_AIRCRAFT, onSelect, onPreview }: LiveBoardProps) {
   const language = useLanguage();
   const t = useT();
   const units = useUnits();
@@ -423,7 +411,6 @@ export function LiveBoard({ airport, mode, selectedIcao24, liveAircraft = NO_AIR
         </span>
         {delayed && <span className="meta-flag" title={t("airportBoard.limitedHint")}>{t("airportBoard.limited")}</span>}
         {board.isFetching && !board.isPending && <span className="list-spinner" aria-hidden="true" />}
-        {toolbar}
       </div>
 
       <p className="board-clock-note">{t("airportBoard.clock", { airport: airport.iata || airport.icao, offset: utcOffsetLabel(now, airport.timezone) })}</p>
@@ -440,13 +427,12 @@ export function LiveBoard({ airport, mode, selectedIcao24, liveAircraft = NO_AIR
           </div>
         )}
         {merged && merged.entries.length > 0 && (
-          <>
-            <h3 className="board-section">{t(mode === "departure" ? "airportBoard.scheduledDeparture" : "airportBoard.scheduledArrival")}</h3>
-            {merged.entries.map((entry) => (
+          <table className="board-table">
+            <caption><h3 className="board-section">{t(mode === "departure" ? "airportBoard.scheduledDeparture" : "airportBoard.scheduledArrival")}</h3></caption>
+            <tbody>{merged.entries.map((entry) => (
               <ScheduleRow key={entry.flight.fa_flight_id ?? entry.flight.ident ?? ""} entry={entry} mode={mode} airport={airport} now={now} selected={entry.live?.icao24 === selectedIcao24} resolving={resolvingId === (entry.flight.fa_flight_id ?? entry.flight.ident ?? "")} onSelect={onSelect} onResolve={resolveScheduled} onPreview={onPreview} />
-            ))}
-            {rows.length > 0 && <h3 className="board-section">{t("airportBoard.alsoLive")}</h3>}
-          </>
+            ))}</tbody>
+          </table>
         )}
         {board.data && rows.length === 0 && !scheduledCount && (
           <div className="message-state compact">
@@ -457,9 +443,14 @@ export function LiveBoard({ airport, mode, selectedIcao24, liveAircraft = NO_AIR
               : t("airportBoard.emptyArrivalHelp", { distance: distanceText(board.data.radius_nm * 1.852, units) })}</p>
           </div>
         )}
-        {rows.map((row) => (
-          <BoardRow key={row.icao24} row={row} mode={mode} airport={airport} now={now} selected={row.icao24 === selectedIcao24} onSelect={onSelect} onPreview={onPreview} />
-        ))}
+        {rows.length > 0 && <table className="board-table">
+          <caption className={scheduledCount ? undefined : "sr-only"}>
+            <h3 className="board-section">{t(scheduledCount ? "airportBoard.alsoLive" : mode === "departure" ? "airportBoard.liveDeparture" : "airportBoard.liveArrival")}</h3>
+          </caption>
+          <tbody>{rows.map((row) => (
+            <BoardRow key={row.icao24} row={row} mode={mode} airport={airport} now={now} selected={row.icao24 === selectedIcao24} onSelect={onSelect} onPreview={onPreview} />
+          ))}</tbody>
+        </table>}
       </div>
 
     </section>

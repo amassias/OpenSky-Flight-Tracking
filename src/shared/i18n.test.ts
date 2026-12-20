@@ -16,7 +16,6 @@ describe("i18n", () => {
   });
 
   it("interpolates, switches language once its table has loaded, remembers it and sets the document language", async () => {
-    expect(translate("toolbar.deletePreset", { name: "A380" })).toBe("Delete preset A380");
     setLanguage("fr");
     await ensureLanguage("fr");
     expect(getLanguage()).toBe("fr");

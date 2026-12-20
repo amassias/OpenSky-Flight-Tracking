@@ -1,8 +1,7 @@
 import { AirportComparison } from "./AirportComparison";
 import { useT } from "../../../shared/i18n";
 import { useState, type ReactNode } from "react";
-import { motion } from "motion/react";
-import { CalendarDays, ChevronDown, Heart, PlaneLanding, PlaneTakeoff, Share2 } from "../../../shared/components/icons";
+import { CalendarDays, ChevronDown, Heart, Share2 } from "../../../shared/components/icons";
 import { AirportSearch } from "./AirportSearch";
 import { PanelBoundary } from "../../../shared/components/PanelBoundary";
 import { AirportConditions, LiveBoard } from "./AirportLive";
@@ -59,16 +58,6 @@ function shiftDate(date: string, days: number) {
   return next.toISOString().slice(0, 10);
 }
 
-function ViewToggle({ view, onChange }: { view: AirportView; onChange: (view: AirportView) => void }) {
-  const t = useT();
-  return (
-    <div className="segmented view-toggle" role="group" aria-label={t("airportBoard.view")}>
-      <button type="button" className={view === "live" ? "active" : ""} aria-pressed={view === "live"} onClick={() => onChange("live")}>{t("airportBoard.live")}</button>
-      <button type="button" className={view === "history" ? "active" : ""} aria-pressed={view === "history"} onClick={() => onChange("history")}>{t("airportBoard.history")}</button>
-    </div>
-  );
-}
-
 export function AirportTab({
   selected, popular, recent, favorites, date, mode, view, onDateChange, onModeChange, onViewChange, onSelect, onClear,
   onToggleFavorite, onShare, onClearRecent, selectedIcao24, liveAircraft, onSelectFlight, onPreviewFlight, heading, children,
@@ -116,20 +105,18 @@ export function AirportTab({
             <AirportConditions key={selected.icao} airport={selected} liveAircraft={liveAircraft} />
           </PanelBoundary>
 
-          <div className="board-controls">
-            <div className="mode-switch" role="group" aria-label={t("airportBoard.movement")}>
-              {(["departure", "arrival"] as const).map((option) => (
-                <button key={option} type="button" className={mode === option ? "active" : ""} aria-pressed={mode === option} onClick={() => onModeChange(option)}>
-                  {mode === option && <motion.span layoutId="mode-switch-thumb" className="mode-switch-thumb" transition={{ type: "spring", stiffness: 520, damping: 40 }} />}
-                  {option === "departure" ? <PlaneTakeoff size={14} aria-hidden="true" /> : <PlaneLanding size={14} aria-hidden="true" />}
-                  <span>{option === "departure" ? t("airportBoard.departure") : t("airportBoard.arrival")}</span>
-                </button>
-              ))}
-            </div>
+          <div className="board-controls" role="group" aria-label={t("airportBoard.view")}>
+            {(["departure", "arrival"] as const).map(option => (
+              <button key={option} type="button" aria-pressed={view === "live" && mode === option} onClick={() => {
+                onModeChange(option);
+                onViewChange("live");
+              }}>{t(option === "departure" ? "airportBoard.departure" : "airportBoard.arrival")}</button>
+            ))}
+            <button type="button" aria-pressed={view === "history"} onClick={() => onViewChange("history")}>{t("airportBoard.history")}</button>
           </div>
 
           {view === "live" ? (
-            <LiveBoard airport={selected} mode={mode} selectedIcao24={selectedIcao24} liveAircraft={liveAircraft} toolbar={<ViewToggle view={view} onChange={onViewChange} />} onSelect={onSelectFlight} onPreview={onPreviewFlight} />
+            <LiveBoard airport={selected} mode={mode} selectedIcao24={selectedIcao24} liveAircraft={liveAircraft} onSelect={onSelectFlight} onPreview={onPreviewFlight} />
           ) : (
             <>
               <div className="history-controls">
@@ -143,7 +130,10 @@ export function AirportTab({
                   </label>
                   <button type="button" className="icon-button date-step date-step-next" aria-label={t("airportBoard.next")} title={t("airportBoard.next")} disabled={date >= todayUtc()} onClick={() => onDateChange(shiftDate(date, 1))}><ChevronDown size={13} /></button>
                 </div>
-                <ViewToggle view={view} onChange={onViewChange} />
+                <select className="history-movement" aria-label={t("airportBoard.movement")} value={mode} onChange={event => onModeChange(event.target.value as FlightMode)}>
+                  <option value="departure">{t("airportBoard.departure")}</option>
+                  <option value="arrival">{t("airportBoard.arrival")}</option>
+                </select>
               </div>
               {heading && (
                 <header className="board-heading">
