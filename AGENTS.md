@@ -37,9 +37,11 @@ One test file: `npx vitest run src/shared/api.test.ts` or `python3 -m pytest tes
 ## Rules
 
 - Write the failing test first for behaviour changes; fix flaky tests, never retry them away.
-- Prefer deep modules: small interfaces, logic behind them. The largest files are `src/features/map/components/FlightMap.tsx` (camera, layers, live fetching and status), `src/app/App.tsx` and `backend/api_client.py`; when you change one, move what you touch into its own module rather than growing it.
+- Prefer deep modules: small interfaces, logic behind them. Large modules include `src/features/map/components/FlightMap.tsx` (camera, layers, live fetching and status), `src/app/App.tsx` and `backend/api_client.py`; when you change one, move what you touch into its own module rather than growing it.
 - Do not add a dependency without a measured reason in the commit message.
 - Keep labels honest: name the source of data, and never show an old or estimated value as current. Show an age only when the data is late (docs/adr/0011).
+- After a major change (new feature, new data source, changed setup, command, environment variable, default language or deployment), check that `README.md` is still accurate and update it in the same commit. Write it plainly: no bold labels, no filler, no closing slogans (use the humanizer skill).
+- When a user-visible change or a batch of fixes ships to `main`, cut a GitHub Release (`gh release create vX.Y.Z --generate-notes`). Bump the version in `package.json` and `package-lock.json` before shipping, then tag the shipped commit on `main` and publish the release with generated notes and a short summary.
 - Record a decision in `docs/adr/` when it is hard to reverse, surprising, or the result of a real trade-off.
 
 ## Agent skills

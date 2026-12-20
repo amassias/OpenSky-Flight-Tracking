@@ -1,40 +1,38 @@
 # SkyTrace
 
-A live flight tracker: see the aircraft above you, follow a flight on the map, or check the traffic around an airport. Each position shows where it came from and how old it is.
+A live flight tracker. See the aircraft above you, follow a flight on the map, or check the traffic around an airport. SkyTrace labels its data sources and flags delayed positions.
 
-[Open the demo](https://opensky-flight-tracking.vercel.app/) · [Run it locally](#run-locally) · [How it works](ARCHITECTURE.md)
+[Open the demo](https://opensky-flight-tracking.vercel.app/) · [Run it locally](#run-locally) · [How it works](ARCHITECTURE.md) · [Releases](https://github.com/amassias/OpenSky-Flight-Tracking/releases)
 
 ![SkyTrace live aircraft map and traffic list](docs/screenshots/skytrace-desktop-overview.png)
 
 ## Features
 
-- **Above me**: the aircraft nearest to your position, with distance and direction.
-- Live map with filters, aircraft trails and 7500/7600/7700 emergency squawks.
-- Flight details: route, altitude and speed, seat map, sun side, weather at the destination, photo, airframe history, trace replay, GPX and CSV export.
-- Search by callsign, ticket number (`AF1234` finds `AFR1234`), registration, type, airline or airport.
-- Airport pages: scheduled flights, live traffic around the field, weather, runways and US delays.
-- Watchlist with take-off, landing and emergency alerts while the page is open.
-- Optional map layers: weather radar, satellite, relief, clouds, airport layout, 3D terrain.
-- Shareable links, an embeddable map and a [read-only API](docs/API.md).
-- French or English, on desktop and phone. Some airport and flight values are still in English only.
+- "Above me" sorts the aircraft in view by distance from your location and shows their direction.
+- The live map has filters, aircraft trails and alerts for the 7500, 7600 and 7700 emergency squawks.
+- A flight panel shows the route, altitude, speed, a link to seat maps when available, sun side, weather at the destination, a photo, the airframe history and a trace replay. Eligible traces export to GPX and CSV.
+- Search takes a callsign, a flight number (`AF1234` finds `AFR1234`), a registration, a type, an airline or an airport. Type and airline search cover the aircraft in view.
+- Airport pages show FlightAware schedules when configured, live traffic around the field, weather, runways and US delays.
+- The watchlist alerts you to take-offs, landings and emergency squawks for watched aircraft in view, while the page is open.
+- Optional map layers: weather radar, satellite, relief, clouds, airport layout and 3D terrain.
+- Links are shareable, the map can be embedded, and a [read-only API](docs/API.md) is available.
+- The interface is in English by default, on desktop and phones. Display → Language switches to French and remembers the choice. Some airport and flight values stay in English.
 
-Coverage depends on the data providers. The interface labels unknown routes and delayed feeds. [How SkyTrace behaves](docs/BEHAVIOUR.md) has the details and limits.
+Coverage depends on the data providers. Unknown routes and delayed feeds are labelled as such. [docs/BEHAVIOUR.md](docs/BEHAVIOUR.md) has the details and the limits.
+
+## Where the data comes from
+
+Worldwide traffic comes from OpenSky through a GitHub Actions publisher that targets a snapshot refresh every two to three minutes (about 15 minutes in anonymous mode). At close zoom the map also reads adsb.fi, with adsb.lol as a fallback, and keeps the newest fix for each aircraft. For current-flight traces on Vercel, the API tries TheAirTraffic first. If configured, the Cloudflare relay retries refusals and non-JSON answers. The API then falls back to OpenSky and the published position history, which keeps 75 minutes of fixes. Local development tries OpenSky first. An hourly check opens a "Service en panne" issue after two failed probes, or after three consecutive runs with an empty squawk feed while the world snapshot shows emergencies. It closes the issue when the check reports recovery.
 
 ## Screenshots
 
-Taken on 5 October 2026 from a local frontend connected to the public SkyTrace API, with real map tiles and live aircraft.
-
-### Selected flight
+Captured on 5 October 2026 with real OpenStreetMap tiles and live aircraft.
 
 ![A selected aircraft, its live map position and flight detail panel](docs/screenshots/skytrace-desktop-selected-flight.png)
 
-### Search and airport board
-
 ![Unified aircraft and airport search](docs/screenshots/skytrace-desktop-search.png)
 
-![Paris CDG airport board with a clearly labelled live fallback](docs/screenshots/skytrace-desktop-airport-board.png)
-
-### Light theme and phone
+![Paris CDG airport board with a labelled live fallback](docs/screenshots/skytrace-desktop-airport-board.png)
 
 ![SkyTrace light map with live aircraft](docs/screenshots/skytrace-desktop-light.png)
 
@@ -42,7 +40,7 @@ Taken on 5 October 2026 from a local frontend connected to the public SkyTrace A
 
 ## Built with
 
-React, TypeScript, Vite, TanStack Query and MapLibre GL in the browser; Python behind the API; Vitest, pytest and Playwright for tests.
+React, TypeScript, Vite, TanStack Query and MapLibre GL in the browser. Python behind the API, deployed on Vercel. A Cloudflare Worker for the trace relay. Vitest, pytest and Playwright for tests.
 
 ## Keyboard shortcuts
 
@@ -51,99 +49,82 @@ React, TypeScript, Vite, TanStack Query and MapLibre GL in the browser; Python b
 | `⌘K`, `Ctrl K` or `/` | Focus search |
 | `↑`, `↓`, `Enter` | Navigate and select search or flight results |
 | `F` | Toggle following the selected aircraft |
-| `R` | Frame the selected route |
+| `R` | Frame the selected route when a trace is available |
 | `T` | Switch between the dark and light map |
 | `L` | Show or hide surrounding aircraft labels |
 | `P` | Show or hide aircraft trails |
 | `U` | Switch between aviation and metric units |
 | `?` | Show the keyboard shortcuts |
-| `Esc` | Close the active search, menu, full map or flight detail |
+| `Esc` | Clear the search text, then close search on a second press. Also dismisses menus, exits the full map or closes flight details |
 
 ## Run locally
 
-Requirements:
-
-- Node.js 22+
-- Python 3.10+
-- An [OpenSky Network](https://opensky-network.org/) API client
-
-Install dependencies:
+You need Node.js 22.13 or newer on the Node 22 line, Python 3.12, and an [OpenSky Network](https://opensky-network.org/) API client.
 
 ```bash
 npm install
 python3 -m pip install -r requirements-dev.txt
-```
-
-Create the local environment file:
-
-```bash
 cp .env.example .env
 ```
 
-Then set both values in `.env`:
+Set both values in `.env` for authenticated OpenSky history. Never commit this file; Git already ignores it.
 
 ```dotenv
 OPEN_SKY_CLIENT_ID=your_client_id
 OPEN_SKY_CLIENT_SECRET=your_client_secret
 ```
 
-Never commit `.env`. It is already ignored by Git.
+The sample file sets `SKYTRACE_API_ORIGIN`, which makes Vite proxy `/api` to production. Remove that line from `.env` to use the local Python API.
 
-## Development
+### Development
 
-Start the API server:
+Start the API server, then Vite in a second terminal:
 
 ```bash
 python3 -m backend.server
-```
-
-In another terminal, start Vite:
-
-```bash
 npm run dev
 ```
 
 Open `http://localhost:5173`. Vite proxies `/api` to the Python server at `http://localhost:8000`.
 
-### Live mode with the deployed APIs
+To work on the frontend without OpenSky credentials, set `SKYTRACE_API_ORIGIN=https://opensky-flight-tracking.vercel.app` in `.env.local` (or run `npm run dev:live`). The frontend stays on `localhost:5173` and `/api` goes to the deployed backend. Do not put secrets in this setting.
 
-If local OpenSky credentials are unavailable, set `SKYTRACE_API_ORIGIN=https://opensky-flight-tracking.vercel.app` in `.env.local`. The frontend remains on `localhost:5173` for Impeccable Live, while `/api` is proxied to the authenticated production backend. Do not put API secrets in this setting.
-
-## Production build
+### Production build
 
 ```bash
 npm run build
 python3 -m backend.server
 ```
 
-The server automatically serves `dist/index.html` and its hashed assets. Open `http://localhost:8000`.
+The server serves `dist/index.html` and its hashed assets at `http://localhost:8000`.
 
-## Validation
+### Tests
 
 ```bash
-npm run lint
-npm run test
-python3 -m pytest -q
-npm run build
-npm run test:e2e
+npm run verify                           # lint, vitest, build, bundle size, pytest
+npx playwright test --project=chromium   # when the UI changed
 ```
 
-Unit and E2E tests use deterministic API responses and do not consume OpenSky credits. To perform a live smoke test, configure `.env`, run both servers, and verify health, airport search, arrivals, departures, viewport traffic, and a flight track.
+On first use, run `npx playwright install chromium`.
+
+Unit and end-to-end tests use fixed API responses and spend no OpenSky credits. For a live smoke test, configure `.env`, run both servers, and check health, airport search, arrivals, departures, viewport traffic and a flight track.
 
 ## Documentation
 
 | Read | For |
 | --- | --- |
-| [ARCHITECTURE.md](ARCHITECTURE.md) and the [diagram](docs/architecture.drawio) | how the parts fit |
+| [ARCHITECTURE.md](ARCHITECTURE.md) and the [C4 diagram](docs/architecture.drawio) | how the parts fit |
 | [docs/BEHAVIOUR.md](docs/BEHAVIOUR.md) | features, data sources and limits |
 | [docs/API.md](docs/API.md) | the read-only endpoints |
 | [docs/REPOSITORY.md](docs/REPOSITORY.md) | what each folder holds |
+| [docs/adr](docs/adr) | decisions already made |
 | [CONTEXT.md](CONTEXT.md) | the words the project uses |
+| [AGENTS.md](AGENTS.md) | notes for coding agents |
 | [Issues](https://github.com/amassias/OpenSky-Flight-Tracking/issues) | open work |
 
 ## License
 
-MIT
+MIT.
 
 Interface icons are from [Font Awesome Free](https://fontawesome.com) (solid set) by Fonticons, Inc., licensed under [CC BY 4.0](https://fontawesome.com/license/free). Regenerate them with `node scripts/build-icons.mjs <fontawesome-free-web-folder>`.
 
