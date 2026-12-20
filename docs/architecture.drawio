@@ -1,1 +1,382 @@
-<mxfile host="app.diagrams.net"><diagram id="context" name="1. Contexte"><mxGraphModel adaptiveColors="auto" grid="1" gridSize="10"><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="title" value='&lt;b&gt;SkyTrace · C4 niveau 1 · Contexte&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:12px"&gt;Qui utilise le système et de quoi il dépend&lt;/font&gt;' style="text;html=1;fontSize=18;align=left;verticalAlign=top;" vertex="1" parent="1"><mxGeometry x="20" y="10" width="760" height="46" as="geometry"/></mxCell><mxCell id="user" value='&lt;b&gt;Visiteur&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;[Personne]&lt;/font&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;Passionné ou voyageur&lt;/font&gt;' style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;rounded=1;arcSize=45;fillColor=#08427B;strokeColor=#073B6F;" vertex="1" parent="1"><mxGeometry x="420" y="90" width="230" height="100" as="geometry"/></mxCell><mxCell id="sky" value='&lt;b&gt;SkyTrace&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;[Système logiciel]&lt;/font&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;Suit les avions sur une carte, avec la source et l’âge de chaque donnée&lt;/font&gt;' style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;rounded=1;arcSize=8;fillColor=#1168BD;strokeColor=#0B4884;" vertex="1" parent="1"><mxGeometry x="420" y="290" width="230" height="120" as="geometry"/></mxCell><mxCell id="traffic" value='&lt;b&gt;Réseaux ADS-B&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;[Système externe]&lt;/font&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;OpenSky, adsb.fi, adsb.lol&lt;/font&gt;' style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;rounded=1;arcSize=8;fillColor=#8A8A8A;strokeColor=#6B6B6B;" vertex="1" parent="1"><mxGeometry x="40" y="290" width="230" height="100" as="geometry"/></mxCell><mxCell id="flightdata" value='&lt;b&gt;Données de vol et météo&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;[Système externe]&lt;/font&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;ADSBDB, FlightAware, NOAA, FAA&lt;/font&gt;' style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;rounded=1;arcSize=8;fillColor=#8A8A8A;strokeColor=#6B6B6B;" vertex="1" parent="1"><mxGeometry x="800" y="290" width="230" height="100" as="geometry"/></mxCell><mxCell id="maps" value='&lt;b&gt;Fonds de carte et photos&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;[Système externe]&lt;/font&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;OpenStreetMap, NASA, DWD, Planespotters…&lt;/font&gt;' style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;rounded=1;arcSize=8;fillColor=#8A8A8A;strokeColor=#6B6B6B;" vertex="1" parent="1"><mxGeometry x="420" y="500" width="230" height="100" as="geometry"/></mxCell><mxCell id="r6" value="Consulte le trafic [HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#707070;fontColor=#404040;fontSize=11;endArrow=block;endFill=1;labelBackgroundColor=default;" edge="1" parent="1" source="user" target="sky"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="r7" value="Lit les positions [HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#707070;fontColor=#404040;fontSize=11;endArrow=block;endFill=1;labelBackgroundColor=default;" edge="1" parent="1" source="sky" target="traffic"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="r8" value="Lit vols et météo [HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#707070;fontColor=#404040;fontSize=11;endArrow=block;endFill=1;labelBackgroundColor=default;" edge="1" parent="1" source="sky" target="flightdata"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="r9" value="Charge cartes et photos [HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#707070;fontColor=#404040;fontSize=11;endArrow=block;endFill=1;labelBackgroundColor=default;" edge="1" parent="1" source="sky" target="maps"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="legend_title" value="&lt;b&gt;Légende&lt;/b&gt;" style="text;html=1;fontSize=12;align=left;" vertex="1" parent="1"><mxGeometry x="40" y="480" width="160" height="20" as="geometry"/></mxCell><mxCell id="legend_person" value="Personne" style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;rounded=1;arcSize=45;fillColor=#08427B;strokeColor=#073B6F;fontSize=11;" vertex="1" parent="1"><mxGeometry x="40" y="506" width="160" height="28" as="geometry"/></mxCell><mxCell id="legend_system" value="Système étudié" style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;rounded=1;arcSize=8;fillColor=#1168BD;strokeColor=#0B4884;fontSize=11;" vertex="1" parent="1"><mxGeometry x="40" y="542" width="160" height="28" as="geometry"/></mxCell><mxCell id="legend_external" value="Système externe" style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;rounded=1;arcSize=8;fillColor=#8A8A8A;strokeColor=#6B6B6B;fontSize=11;" vertex="1" parent="1"><mxGeometry x="40" y="578" width="160" height="28" as="geometry"/></mxCell></root></mxGraphModel></diagram><diagram id="containers" name="2. Conteneurs"><mxGraphModel adaptiveColors="auto" grid="1" gridSize="10"><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="title" value='&lt;b&gt;SkyTrace · C4 niveau 2 · Conteneurs&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:12px"&gt;Les briques déployées, leur technologie et leurs échanges&lt;/font&gt;' style="text;html=1;fontSize=18;align=left;verticalAlign=top;" vertex="1" parent="1"><mxGeometry x="20" y="10" width="760" height="46" as="geometry"/></mxCell><mxCell id="boundary" value="SkyTrace [Système logiciel]" style="html=1;whiteSpace=wrap;fillColor=none;strokeColor=#444444;dashed=1;dashPattern=8 6;verticalAlign=bottom;align=left;spacingLeft=10;spacingBottom=6;fontSize=13;fontStyle=1;pointerEvents=0;" vertex="1" parent="1"><mxGeometry x="280" y="200" width="580" height="820" as="geometry"/></mxCell><mxCell id="user" value='&lt;b&gt;Visiteur&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;[Personne]&lt;/font&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;Passionné ou voyageur&lt;/font&gt;' style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;rounded=1;arcSize=45;fillColor=#08427B;strokeColor=#073B6F;" vertex="1" parent="1"><mxGeometry x="600" y="70" width="230" height="100" as="geometry"/></mxCell><mxCell id="web" value='&lt;b&gt;Application web&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;[Conteneur : React, TypeScript, MapLibre GL]&lt;/font&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;Carte, fiches de vol, aéroports, alertes&lt;/font&gt;' style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;rounded=1;arcSize=8;fillColor=#438DD5;strokeColor=#2E6295;" vertex="1" parent="1"><mxGeometry x="600" y="240" width="230" height="100" as="geometry"/></mxCell><mxCell id="api" value='&lt;b&gt;API&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;[Conteneur : Python, FastAPI, fonction Vercel]&lt;/font&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;Interroge et normalise les fournisseurs&lt;/font&gt;' style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;rounded=1;arcSize=8;fillColor=#438DD5;strokeColor=#2E6295;" vertex="1" parent="1"><mxGeometry x="600" y="400" width="230" height="260" as="geometry"/></mxCell><mxCell id="catalog" value='&lt;b&gt;Catalogues&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;[Stockage : fichiers data/]&lt;/font&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;Aéroports, compagnies, types&lt;/font&gt;' style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#438DD5;strokeColor=#2E6295;" vertex="1" parent="1"><mxGeometry x="310" y="480" width="230" height="100" as="geometry"/></mxCell><mxCell id="snapshot" value='&lt;b&gt;Instantané mondial&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;[Stockage : branche Git]&lt;/font&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;Un fichier JSON réécrit&lt;/font&gt;' style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#438DD5;strokeColor=#2E6295;" vertex="1" parent="1"><mxGeometry x="600" y="730" width="230" height="100" as="geometry"/></mxCell><mxCell id="publisher" value='&lt;b&gt;Publicateur&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;[Conteneur : Python, GitHub Actions]&lt;/font&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;Récupère le monde toutes les 15 min environ&lt;/font&gt;' style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;rounded=1;arcSize=8;fillColor=#438DD5;strokeColor=#2E6295;" vertex="1" parent="1"><mxGeometry x="600" y="890" width="230" height="100" as="geometry"/></mxCell><mxCell id="monitor" value='&lt;b&gt;Surveillance&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;[Conteneur : Python, GitHub Actions]&lt;/font&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;Alerte si l’instantané est périmé&lt;/font&gt;' style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;rounded=1;arcSize=8;fillColor=#438DD5;strokeColor=#2E6295;" vertex="1" parent="1"><mxGeometry x="310" y="730" width="230" height="100" as="geometry"/></mxCell><mxCell id="maps" value='&lt;b&gt;Fonds de carte&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;[Système externe]&lt;/font&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;OpenStreetMap, NASA, DWD, RainViewer…&lt;/font&gt;' style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;rounded=1;arcSize=8;fillColor=#8A8A8A;strokeColor=#6B6B6B;" vertex="1" parent="1"><mxGeometry x="20" y="240" width="210" height="100" as="geometry"/></mxCell><mxCell id="photos" value='&lt;b&gt;Planespotters&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;[Système externe]&lt;/font&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;Photos d’avions&lt;/font&gt;' style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;rounded=1;arcSize=8;fillColor=#8A8A8A;strokeColor=#6B6B6B;" vertex="1" parent="1"><mxGeometry x="1100" y="240" width="210" height="100" as="geometry"/></mxCell><mxCell id="adsb" value='&lt;b&gt;adsb.fi · adsb.lol&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;[Système externe]&lt;/font&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;Avions proches, urgences&lt;/font&gt;' style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;rounded=1;arcSize=8;fillColor=#8A8A8A;strokeColor=#6B6B6B;" vertex="1" parent="1"><mxGeometry x="1100" y="400" width="210" height="80" as="geometry"/></mxCell><mxCell id="flights" value='&lt;b&gt;ADSBDB · FlightAware&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;[Système externe]&lt;/font&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;Registre, routes, horaires&lt;/font&gt;' style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;rounded=1;arcSize=8;fillColor=#8A8A8A;strokeColor=#6B6B6B;" vertex="1" parent="1"><mxGeometry x="1100" y="500" width="210" height="80" as="geometry"/></mxCell><mxCell id="weather" value='&lt;b&gt;NOAA · FAA&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;[Système externe]&lt;/font&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;Météo, retards&lt;/font&gt;' style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;rounded=1;arcSize=8;fillColor=#8A8A8A;strokeColor=#6B6B6B;" vertex="1" parent="1"><mxGeometry x="1100" y="600" width="210" height="80" as="geometry"/></mxCell><mxCell id="opensky" value='&lt;b&gt;OpenSky Network&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;[Système externe]&lt;/font&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;Positions mondiales, historique&lt;/font&gt;' style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;rounded=1;arcSize=8;fillColor=#8A8A8A;strokeColor=#6B6B6B;" vertex="1" parent="1"><mxGeometry x="1100" y="890" width="210" height="100" as="geometry"/></mxCell><mxCell id="r15" value="Consulte le trafic [HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#707070;fontColor=#404040;fontSize=11;endArrow=block;endFill=1;labelBackgroundColor=default;" edge="1" parent="1" source="user" target="web"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="r16" value="Demande trafic et vols [JSON/HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#707070;fontColor=#404040;fontSize=11;endArrow=block;endFill=1;labelBackgroundColor=default;" edge="1" parent="1" source="web" target="api"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="r17" value="Charge les tuiles [HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#707070;fontColor=#404040;fontSize=11;endArrow=block;endFill=1;labelBackgroundColor=default;" edge="1" parent="1" source="web" target="maps"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="r18" value="Charge les photos [HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#707070;fontColor=#404040;fontSize=11;endArrow=block;endFill=1;labelBackgroundColor=default;" edge="1" parent="1" source="web" target="photos"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="r19" value="Lit les avions proches [HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#707070;fontColor=#404040;fontSize=11;endArrow=block;endFill=1;labelBackgroundColor=default;exitX=1;exitY=0.154;entryX=0;entryY=0.5;" edge="1" parent="1" source="api" target="adsb"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="r20" value="Lit les vols [HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#707070;fontColor=#404040;fontSize=11;endArrow=block;endFill=1;labelBackgroundColor=default;exitX=1;exitY=0.538;entryX=0;entryY=0.5;" edge="1" parent="1" source="api" target="flights"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="r21" value="Lit la météo [HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#707070;fontColor=#404040;fontSize=11;endArrow=block;endFill=1;labelBackgroundColor=default;exitX=1;exitY=0.923;entryX=0;entryY=0.5;" edge="1" parent="1" source="api" target="weather"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="r22" value="Lit l’historique [HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#707070;fontColor=#404040;fontSize=11;endArrow=block;endFill=1;labelBackgroundColor=default;exitX=1;exitY=0.98;entryX=0;entryY=0.2;" edge="1" parent="1" source="api" target="opensky"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="870" y="655"/><mxPoint x="870" y="910"/></Array></mxGeometry></mxCell><mxCell id="r23" value="Lit [fichiers]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#707070;fontColor=#404040;fontSize=11;endArrow=block;endFill=1;labelBackgroundColor=default;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="api" target="catalog"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="r24" value="Lit [HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#707070;fontColor=#404040;fontSize=11;endArrow=block;endFill=1;labelBackgroundColor=default;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="api" target="snapshot"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="r25" value="Réécrit [git push]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#707070;fontColor=#404040;fontSize=11;endArrow=block;endFill=1;labelBackgroundColor=default;" edge="1" parent="1" source="publisher" target="snapshot"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="r26" value="Lit le monde [HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#707070;fontColor=#404040;fontSize=11;endArrow=block;endFill=1;labelBackgroundColor=default;" edge="1" parent="1" source="publisher" target="opensky"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="r27" value="Vérifie l’âge [HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#707070;fontColor=#404040;fontSize=11;endArrow=block;endFill=1;labelBackgroundColor=default;exitX=0.5;exitY=0;entryX=0.1;entryY=1;" edge="1" parent="1" source="monitor" target="api"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="425" y="695"/><mxPoint x="623" y="695"/></Array></mxGeometry></mxCell><mxCell id="legend_title" value="&lt;b&gt;Légende&lt;/b&gt;" style="text;html=1;fontSize=12;align=left;" vertex="1" parent="1"><mxGeometry x="20" y="760" width="160" height="20" as="geometry"/></mxCell><mxCell id="legend_person" value="Personne" style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;rounded=1;arcSize=45;fillColor=#08427B;strokeColor=#073B6F;fontSize=11;" vertex="1" parent="1"><mxGeometry x="20" y="786" width="160" height="28" as="geometry"/></mxCell><mxCell id="legend_container" value="Conteneur" style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;rounded=1;arcSize=8;fillColor=#438DD5;strokeColor=#2E6295;fontSize=11;" vertex="1" parent="1"><mxGeometry x="20" y="822" width="160" height="28" as="geometry"/></mxCell><mxCell id="legend_store" value="Stockage de données" style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#438DD5;strokeColor=#2E6295;fontSize=11;" vertex="1" parent="1"><mxGeometry x="20" y="858" width="160" height="28" as="geometry"/></mxCell><mxCell id="legend_external" value="Système externe" style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;rounded=1;arcSize=8;fillColor=#8A8A8A;strokeColor=#6B6B6B;fontSize=11;" vertex="1" parent="1"><mxGeometry x="20" y="894" width="160" height="28" as="geometry"/></mxCell></root></mxGraphModel></diagram><diagram id="live" name="3. Trafic en direct"><mxGraphModel adaptiveColors="auto" grid="1" gridSize="10"><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="title" value='&lt;b&gt;SkyTrace · C4 dynamique · Le trafic en direct&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:12px"&gt;Dans l’ordre : comment une position arrive à l’écran&lt;/font&gt;' style="text;html=1;fontSize=18;align=left;verticalAlign=top;" vertex="1" parent="1"><mxGeometry x="20" y="10" width="760" height="46" as="geometry"/></mxCell><mxCell id="publisher" value='&lt;b&gt;Publicateur&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;[GitHub Actions]&lt;/font&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;Toutes les 15 min&lt;/font&gt;' style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;rounded=1;arcSize=8;fillColor=#438DD5;strokeColor=#2E6295;" vertex="1" parent="1"><mxGeometry x="40" y="100" width="230" height="100" as="geometry"/></mxCell><mxCell id="opensky" value='&lt;b&gt;OpenSky Network&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;[Système externe]&lt;/font&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;Le monde entier&lt;/font&gt;' style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;rounded=1;arcSize=8;fillColor=#8A8A8A;strokeColor=#6B6B6B;" vertex="1" parent="1"><mxGeometry x="420" y="100" width="230" height="100" as="geometry"/></mxCell><mxCell id="snapshot" value='&lt;b&gt;Instantané mondial&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;[Branche Git]&lt;/font&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;Fichier JSON&lt;/font&gt;' style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#438DD5;strokeColor=#2E6295;" vertex="1" parent="1"><mxGeometry x="40" y="320" width="230" height="100" as="geometry"/></mxCell><mxCell id="api" value='&lt;b&gt;API&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;[Python, Vercel]&lt;/font&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;/api/global-snapshot, /api/live-flights&lt;/font&gt;' style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;rounded=1;arcSize=8;fillColor=#438DD5;strokeColor=#2E6295;" vertex="1" parent="1"><mxGeometry x="420" y="320" width="230" height="100" as="geometry"/></mxCell><mxCell id="adsb" value='&lt;b&gt;adsb.fi · adsb.lol&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;[Système externe]&lt;/font&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;Avions proches&lt;/font&gt;' style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;rounded=1;arcSize=8;fillColor=#8A8A8A;strokeColor=#6B6B6B;" vertex="1" parent="1"><mxGeometry x="800" y="320" width="230" height="100" as="geometry"/></mxCell><mxCell id="web" value='&lt;b&gt;Application web&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;[React, MapLibre GL]&lt;/font&gt;&lt;br&gt;&lt;font style="font-size:11px"&gt;Fusionne : la position la plus récente gagne, puis projette 150 s au plus&lt;/font&gt;' style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;rounded=1;arcSize=8;fillColor=#438DD5;strokeColor=#2E6295;" vertex="1" parent="1"><mxGeometry x="420" y="540" width="230" height="120" as="geometry"/></mxCell><mxCell id="r7" value="1. Télécharge le monde [HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#707070;fontColor=#404040;fontSize=11;endArrow=block;endFill=1;labelBackgroundColor=default;" edge="1" parent="1" source="publisher" target="opensky"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="r8" value="2. Réécrit le fichier [git push]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#707070;fontColor=#404040;fontSize=11;endArrow=block;endFill=1;labelBackgroundColor=default;" edge="1" parent="1" source="publisher" target="snapshot"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="r9" value="3. Demande la vue mondiale [HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#707070;fontColor=#404040;fontSize=11;endArrow=block;endFill=1;labelBackgroundColor=default;exitX=0.25;exitY=0;entryX=0.25;entryY=1;" edge="1" parent="1" source="web" target="api"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="r10" value="4. Lit l’instantané [HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#707070;fontColor=#404040;fontSize=11;endArrow=block;endFill=1;labelBackgroundColor=default;" edge="1" parent="1" source="api" target="snapshot"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="r11" value="5. Zoom proche : demande le flux local [HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#707070;fontColor=#404040;fontSize=11;endArrow=block;endFill=1;labelBackgroundColor=default;exitX=0.75;exitY=0;entryX=0.75;entryY=1;" edge="1" parent="1" source="web" target="api"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="r12" value="6. Lit les avions proches [HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#707070;fontColor=#404040;fontSize=11;endArrow=block;endFill=1;labelBackgroundColor=default;" edge="1" parent="1" source="api" target="adsb"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="legend_title" value="&lt;b&gt;Légende&lt;/b&gt;" style="text;html=1;fontSize=12;align=left;" vertex="1" parent="1"><mxGeometry x="800" y="520" width="160" height="20" as="geometry"/></mxCell><mxCell id="legend_container" value="Conteneur" style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;rounded=1;arcSize=8;fillColor=#438DD5;strokeColor=#2E6295;fontSize=11;" vertex="1" parent="1"><mxGeometry x="800" y="546" width="160" height="28" as="geometry"/></mxCell><mxCell id="legend_store" value="Stockage de données" style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#438DD5;strokeColor=#2E6295;fontSize=11;" vertex="1" parent="1"><mxGeometry x="800" y="582" width="160" height="28" as="geometry"/></mxCell><mxCell id="legend_external" value="Système externe" style="html=1;whiteSpace=wrap;fontSize=13;fontColor=#ffffff;rounded=1;arcSize=8;fillColor=#8A8A8A;strokeColor=#6B6B6B;fontSize=11;" vertex="1" parent="1"><mxGeometry x="800" y="618" width="160" height="28" as="geometry"/></mxCell></root></mxGraphModel></diagram></mxfile>
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" type="device" compressed="false">
+  <diagram id="context" name="1. Contexte">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1400" pageHeight="670">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="&lt;b&gt;SkyTrace · C4 · Contexte&lt;/b&gt;" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#263b51;fontSize=25;spacing=3;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="36" y="20" width="1328" height="42" />
+        </mxCell>
+        <mxCell id="subtitle" value="La carte de suivi aérien et les systèmes dont elle dépend" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#263b51;fontSize=14;spacing=3;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="36" y="68" width="1328" height="30" />
+        </mxCell>
+        <mxCell id="user" value="&lt;b&gt;Visiteur&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Personne]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;Explore le trafic et consulte les fiches de vol&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#ffffff;fontSize=15;fillColor=#19477a;strokeColor=#14365c;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="565" y="112" width="270" height="94" />
+        </mxCell>
+        <mxCell id="sky" value="&lt;b&gt;SkyTrace&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Système logiciel]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;Carte du trafic, fiches, altitude, aéroports et alertes&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#ffffff;fontSize=15;fillColor=#154777;strokeColor=#14365c;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="535" y="277" width="330" height="108" />
+        </mxCell>
+        <mxCell id="traffic" value="&lt;b&gt;Réseaux ADS-B&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Systèmes externes]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;OpenSky, adsb.fi, adsb.lol&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="38" y="530" width="255" height="96" />
+        </mxCell>
+        <mxCell id="public-traces" value="&lt;b&gt;TheAirTraffic&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Système externe]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;Traces publiques de vol&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="394" y="530" width="255" height="96" />
+        </mxCell>
+        <mxCell id="flights" value="&lt;b&gt;Données de vol et météo&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Systèmes externes]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;ADSBDB, FlightAware, NOAA et FAA&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="750" y="530" width="255" height="96" />
+        </mxCell>
+        <mxCell id="map-media" value="&lt;b&gt;Fonds de carte et photos&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Systèmes externes]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;OpenStreetMap, NASA, Planespotters…&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1106" y="530" width="255" height="96" />
+        </mxCell>
+        <mxCell id="browse" value="Consulte [HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="user" target="sky">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="context-0" value="Positions et alertes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0.14;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="sky" target="traffic">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="581.2" y="440" />
+              <mxPoint x="165" y="440" />
+            </Array>
+            <mxPoint as="offset" x="0" y="-10" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="context-1" value="Traces" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0.38;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="sky" target="public-traces">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="660.4" y="480" />
+              <mxPoint x="521" y="480" />
+            </Array>
+            <mxPoint as="offset" x="0" y="-10" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="context-2" value="Routes et météo" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0.62;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="sky" target="flights">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="739.6" y="480" />
+              <mxPoint x="877" y="480" />
+            </Array>
+            <mxPoint as="offset" x="0" y="-10" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="context-3" value="Tuiles et images" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0.86;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="sky" target="map-media">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="818.8" y="440" />
+              <mxPoint x="1233" y="440" />
+            </Array>
+            <mxPoint as="offset" x="0" y="-10" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="containers" name="2. Conteneurs">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1540" pageHeight="1080">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="&lt;b&gt;SkyTrace · C4 · Conteneurs&lt;/b&gt;" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#263b51;fontSize=25;spacing=3;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="36" y="20" width="1468" height="42" />
+        </mxCell>
+        <mxCell id="subtitle" value="Le navigateur, Vercel, GitHub Actions et le relais Cloudflare" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#263b51;fontSize=14;spacing=3;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="36" y="68" width="1468" height="30" />
+        </mxCell>
+        <mxCell id="skytrace" value="&lt;b&gt;SkyTrace · Système logiciel&lt;/b&gt;" style="rounded=1;arcSize=5;fillColor=#f7faff;strokeColor=#7993af;dashed=1;dashPattern=6 4;align=left;verticalAlign=top;spacing=14;html=1;whiteSpace=wrap;fontColor=#3c5874;fontSize=14;pointerEvents=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="295" y="182" width="910" height="840" />
+        </mxCell>
+        <mxCell id="user" value="&lt;b&gt;Visiteur&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Personne]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;Utilise la carte&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#ffffff;fontSize=15;fillColor=#19477a;strokeColor=#14365c;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="633" y="104" width="220" height="65" />
+        </mxCell>
+        <mxCell id="web" value="&lt;b&gt;Application web&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[React, TypeScript, MapLibre GL]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;Tourne dans le navigateur. Les fichiers sont servis par Vercel.&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#153453;fontSize=15;fillColor=#e3effb;strokeColor=#4778a9;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="573" y="234" width="340" height="108" />
+        </mxCell>
+        <mxCell id="api" value="&lt;b&gt;API&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[FastAPI · Python · Vercel]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;Trafic, fiches, traces, météo et alertes&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#153453;fontSize=15;fillColor=#e3effb;strokeColor=#4778a9;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="573" y="457" width="340" height="102" />
+        </mxCell>
+        <mxCell id="relay" value="&lt;b&gt;Relais de traces&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Cloudflare Worker]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;Tente TheAirTraffic après un refus ou une page HTML&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#653b15;fontSize=15;fillColor=#fff0dd;strokeColor=#b96c20;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="950" y="240" width="218" height="112" />
+        </mxCell>
+        <mxCell id="catalog" value="&lt;b&gt;Catalogues embarqués&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Fichiers du déploiement]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;Aéroports, types, compagnies et registre&lt;/span&gt;" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;spacingTop=28;spacingBottom=6;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#124039;fontSize=15;fillColor=#ddf0ec;strokeColor=#418879;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="313" y="716" width="225" height="96" />
+        </mxCell>
+        <mxCell id="proxy" value="&lt;b&gt;Proxy OpenSky&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Node.js · Vercel]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;Appels OpenSky transmis côté serveur, si configuré&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#153453;fontSize=15;fillColor=#e3effb;strokeColor=#4778a9;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="573" y="716" width="240" height="105" />
+        </mxCell>
+        <mxCell id="publisher" value="&lt;b&gt;Publication et contrôle&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Python · GitHub Actions]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;Actualise les données et vérifie leur fraîcheur en production&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#153453;fontSize=15;fillColor=#e3effb;strokeColor=#4778a9;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="933" y="870" width="240" height="105" />
+        </mxCell>
+        <mxCell id="data" value="&lt;b&gt;Branche de données&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[GitHub · data/global-snapshot]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;snapshot.json et 16 fichiers history-*.json&lt;/span&gt;" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;spacingTop=28;spacingBottom=6;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#124039;fontSize=15;fillColor=#ddf0ec;strokeColor=#418879;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="929" y="645" width="244" height="115" />
+        </mxCell>
+        <mxCell id="media" value="&lt;b&gt;Fonds et photos&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Systèmes externes]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;OpenStreetMap, NASA, Planespotters…&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="34" y="239" width="222" height="97" />
+        </mxCell>
+        <mxCell id="adsb" value="&lt;b&gt;Flux ADS-B&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Systèmes externes]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;adsb.fi et adsb.lol&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="34" y="462" width="222" height="94" />
+        </mxCell>
+        <mxCell id="enrich" value="&lt;b&gt;Vols et météo&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Systèmes externes]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;ADSBDB, FlightAware, NOAA et FAA&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="34" y="713" width="222" height="95" />
+        </mxCell>
+        <mxCell id="provider" value="&lt;b&gt;TheAirTraffic&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Système externe]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;Fichiers de traces publiques&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1283" y="244" width="222" height="94" />
+        </mxCell>
+        <mxCell id="opensky" value="&lt;b&gt;OpenSky Network&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Système externe]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;Positions mondiales, historiques et traces&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1283" y="875" width="222" height="95" />
+        </mxCell>
+        <mxCell id="user-web" value="Consulte" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="user" target="web">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="web-api" value="API JSON sur HTTPS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="web" target="api">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="web-media" value="Charge les médias" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="web" target="media">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="api-adsb" value="Lit le trafic proche" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="api" target="adsb">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="api-enrich" value="Complète la fiche" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0.09;exitY=1;entryX=1;entryY=0.5;" edge="1" parent="1" source="api" target="enrich">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="604" y="616" />
+              <mxPoint x="273" y="616" />
+              <mxPoint x="273" y="760" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="api-catalog" value="Lit les fichiers" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0.29;exitY=1;entryX=0.74;entryY=0;" edge="1" parent="1" source="api" target="catalog">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="672" y="654" />
+              <mxPoint x="480" y="654" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="api-proxy" value="Transmet si configuré" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;dashed=1;dashPattern=6 4;exitX=0.6;exitY=1;entryX=0.85;entryY=0;" edge="1" parent="1" source="api" target="proxy">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="offset" x="20" y="0" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="proxy-opensky" value="Appelle OpenSky" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0;entryY=0.75;" edge="1" parent="1" source="proxy" target="opensky">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="693" y="999" />
+              <mxPoint x="1242" y="999" />
+              <mxPoint x="1242" y="946" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="api-relay" value="Repli conditionnel" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;dashed=1;dashPattern=6 4;exitX=0.8;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="api" target="relay">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="845" y="404" />
+              <mxPoint x="1059" y="404" />
+            </Array>
+            <mxPoint as="offset" x="0" y="-10" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="api-provider" value="Demande la trace" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=1;exitY=0.27;entryX=0.5;entryY=1;" edge="1" parent="1" source="api" target="provider">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="1394" y="485" />
+            </Array>
+            <mxPoint as="offset" x="0" y="-10" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="relay-provider" value="Retente" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;dashed=1;dashPattern=6 4;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="relay" target="provider">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="api-data" value="Lit l’instantané et l’historique" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=1;exitY=0.8;entryX=0.74;entryY=0;" edge="1" parent="1" source="api" target="data">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="1110" y="539" />
+            </Array>
+            <mxPoint as="offset" x="90" y="5" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="publisher-data" value="Remplace le commit" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="publisher" target="data">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="publisher-opensky" value="Lit le monde" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="publisher" target="opensky">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="publisher-api" value="Vérifie la fraîcheur" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;dashed=1;dashPattern=6 4;exitX=0;exitY=0.5;entryX=0.89;entryY=1;" edge="1" parent="1" source="publisher" target="api">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="874" y="923" />
+              <mxPoint x="874" y="618" />
+            </Array>
+            <mxPoint as="offset" x="-12" y="0" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="live" name="3. Trafic en direct">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1350" pageHeight="810">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="&lt;b&gt;SkyTrace · C4 dynamique · Positions&lt;/b&gt;" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#263b51;fontSize=25;spacing=3;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="36" y="20" width="1278" height="42" />
+        </mxCell>
+        <mxCell id="subtitle" value="Du réseau de réception au marqueur sur la carte" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#263b51;fontSize=14;spacing=3;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="36" y="68" width="1278" height="30" />
+        </mxCell>
+        <mxCell id="publisher" value="&lt;b&gt;Publication&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[GitHub Actions]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;Toutes les 2 à 3 min avec OAuth. Environ 15 min en mode anonyme.&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#153453;fontSize=15;fillColor=#e3effb;strokeColor=#4778a9;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="76" y="134" width="310" height="110" />
+        </mxCell>
+        <mxCell id="opensky" value="&lt;b&gt;OpenSky Network&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Système externe]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;Positions mondiales&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="567" y="134" width="260" height="100" />
+        </mxCell>
+        <mxCell id="data" value="&lt;b&gt;Données publiées&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Branche GitHub]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;Instantané mondial et historique de positions&lt;/span&gt;" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;spacingTop=28;spacingBottom=6;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#124039;fontSize=15;fillColor=#ddf0ec;strokeColor=#418879;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="76" y="384" width="310" height="105" />
+        </mxCell>
+        <mxCell id="api" value="&lt;b&gt;API de trafic&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[FastAPI · Vercel]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;/api/global-snapshot et /api/live-flights&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#153453;fontSize=15;fillColor=#e3effb;strokeColor=#4778a9;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="567" y="384" width="260" height="105" />
+        </mxCell>
+        <mxCell id="adsb" value="&lt;b&gt;Flux local ADS-B&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Systèmes externes]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;adsb.fi puis adsb.lol en repli&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1012" y="384" width="260" height="105" />
+        </mxCell>
+        <mxCell id="web" value="&lt;b&gt;Carte du trafic&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[React, MapLibre GL]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;Garde la position la plus récente. Montre les observations retardées avec leur état réel.&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#153453;fontSize=15;fillColor=#e3effb;strokeColor=#4778a9;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="512" y="650" width="370" height="106" />
+        </mxCell>
+        <mxCell id="live-1" value="1. Télécharge le monde" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=1;exitY=0.45;entryX=0;entryY=0.5;" edge="1" parent="1" source="publisher" target="opensky">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="live-2" value="2. Publie les fichiers [Git]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="publisher" target="data">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="live-4" value="4. Lit l’instantané [HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="api" target="data">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="live-6" value="6. Lit le trafic proche [HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="api" target="adsb">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="live-3" value="3. Demande le monde au zoom large" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0.22;exitY=0;entryX=0.2;entryY=1;" edge="1" parent="1" source="web" target="api">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="offset" x="-75" y="0" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="live-5" value="5. Demande le flux local au zoom proche" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0.78;exitY=0;entryX=0.8;entryY=1;" edge="1" parent="1" source="web" target="api">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="offset" x="97" y="0" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="continuity" value="Au zoom proche, la carte peut encore montrer une position déjà reçue du monde pendant cinq minutes après le dernier chargement de cet instantané. Le repère conserve son heure d’observation." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#263b51;fontSize=14;spacing=3;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="54" y="600" width="375" height="138" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="traces" name="4. Trace du vol">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1490" pageHeight="1010">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="&lt;b&gt;SkyTrace · C4 dynamique · Trace du vol&lt;/b&gt;" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#263b51;fontSize=25;spacing=3;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="36" y="20" width="1418" height="42" />
+        </mxCell>
+        <mxCell id="subtitle" value="Au clic : une réponse principale et, si elle tarde, un aperçu depuis l’historique maison" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#263b51;fontSize=14;spacing=3;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="36" y="68" width="1418" height="30" />
+        </mxCell>
+        <mxCell id="web" value="&lt;b&gt;Fiche du vol et carte&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Navigateur · React]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;Choisit un avion. Lance la demande principale.&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#153453;fontSize=15;fillColor=#e3effb;strokeColor=#4778a9;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="565" y="116" width="340" height="94" />
+        </mxCell>
+        <mxCell id="track" value="&lt;b&gt;Demande principale&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[API FastAPI · Vercel]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;/api/track?time=0&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#153453;fontSize=15;fillColor=#e3effb;strokeColor=#4778a9;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="312" y="303" width="293" height="100" />
+        </mxCell>
+        <mxCell id="preview" value="&lt;b&gt;Demande d’aperçu&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[API FastAPI · Vercel]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;/api/track?time=0&amp;amp;source=history&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#153453;fontSize=15;fillColor=#e3effb;strokeColor=#4778a9;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="940" y="303" width="322" height="100" />
+        </mxCell>
+        <mxCell id="provider" value="&lt;b&gt;TheAirTraffic&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Système externe]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;Fichiers de traces publiques&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="36" y="486" width="250" height="96" />
+        </mxCell>
+        <mxCell id="relay" value="&lt;b&gt;Relais de traces&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Cloudflare Worker]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;Utilisé en cas de refus ou de page HTML&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#653b15;fontSize=15;fillColor=#fff0dd;strokeColor=#b96c20;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="345" y="486" width="245" height="100" />
+        </mxCell>
+        <mxCell id="opensky" value="&lt;b&gt;OpenSky Network&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Système externe]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;Traces en repli, via le proxy Vercel si configuré&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="653" y="486" width="245" height="106" />
+        </mxCell>
+        <mxCell id="data" value="&lt;b&gt;Historique maison&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Branche GitHub · history-*.json]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;75 min conservées. Jusqu’à 1 h de points pour le vol en cours.&lt;/span&gt;" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;spacingTop=28;spacingBottom=6;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#124039;fontSize=15;fillColor=#ddf0ec;strokeColor=#418879;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="935" y="638" width="333" height="115" />
+        </mxCell>
+        <mxCell id="result" value="&lt;b&gt;Graphique et ligne sur la carte&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Navigateur · React, MapLibre GL]&lt;/span&gt;&lt;br&gt;&lt;span style='font-size:12px'&gt;Affiche l’aperçu étiqueté « trace partielle », puis la réponse principale si elle correspond au vol.&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#153453;fontSize=15;fillColor=#e3effb;strokeColor=#4778a9;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="485" y="844" width="510" height="108" />
+        </mxCell>
+        <mxCell id="trace-1" value="1. Dès la sélection [HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0.22;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="web" target="track">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="640" y="248" />
+              <mxPoint x="458" y="248" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="trace-2" value="2. Après 250 ms d’attente [HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;dashed=1;dashPattern=6 4;exitX=0.79;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="web" target="preview">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="834" y="249" />
+              <mxPoint x="1101" y="249" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="trace-1a" value="1a. Lit la trace" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0;exitY=0.55;entryX=0.5;entryY=0;" edge="1" parent="1" source="track" target="provider">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="161" y="358" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="trace-1b" value="1b. Appelle le relais" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;dashed=1;dashPattern=6 4;exitX=0.55;exitY=1;entryX=0.51;entryY=0;" edge="1" parent="1" source="track" target="relay">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="offset" x="20" y="0" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="relay-trace" value="Retente" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;dashed=1;dashPattern=6 4;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="relay" target="provider">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="trace-1c" value="1c. Tente OpenSky" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;dashed=1;dashPattern=6 4;exitX=1;exitY=0.55;entryX=0.5;entryY=0;" edge="1" parent="1" source="track" target="opensky">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="776" y="358" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="trace-1d" value="1d. Lit l’historique en dernier repli" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;dashed=1;dashPattern=6 4;exitX=0.97;exitY=0.86;entryX=0;entryY=0.55;" edge="1" parent="1" source="track" target="data">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="625" y="388" />
+              <mxPoint x="625" y="701" />
+            </Array>
+            <mxPoint as="offset" x="120" y="14" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="trace-2a" value="Lit uniquement l’historique [HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="preview" target="data">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="trace-main-result" value="3. Réponse principale" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0;exitY=0.82;entryX=0.27;entryY=0;" edge="1" parent="1" source="track" target="result">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="24" y="385" />
+              <mxPoint x="24" y="793" />
+              <mxPoint x="622" y="793" />
+            </Array>
+            <mxPoint as="offset" x="105" y="0" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="trace-preview-result" value="Retour de l’aperçu" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;dashed=1;dashPattern=6 4;exitX=1;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="preview" target="result">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="1381" y="353" />
+              <mxPoint x="1381" y="898" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="trail" value="Si aucune source serveur ne fournit de trace, le navigateur peut relier ses propres observations." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#263b51;fontSize=14;spacing=3;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="72" y="850" width="330" height="88" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

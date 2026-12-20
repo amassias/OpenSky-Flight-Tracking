@@ -1,32 +1,42 @@
 # How SkyTrace works
 
-A React map in the browser, a small Python API, and public data providers. Diagram: [docs/architecture.drawio](docs/architecture.drawio). Words used here are defined in [CONTEXT.md](CONTEXT.md); folder responsibilities are in [docs/REPOSITORY.md](docs/REPOSITORY.md).
+The editable [C4 diagram](docs/architecture.drawio) shows the system context, containers, live traffic and flight traces in four views. [CONTEXT.md](CONTEXT.md) defines the terms used here. [docs/REPOSITORY.md](docs/REPOSITORY.md) maps them to the code.
 
-## The three parts
+## Where it runs
 
-1. **Browser** (`src/`): `src/app/main.tsx` mounts `src/app/App.tsx`, which assembles the map (`src/features/map/`), flight details (`src/features/flights/`), airport boards (`src/features/airports/`) and alerts (`src/features/alerts/`). Calls to our API go through `src/shared/api.ts`.
-2. **API** (`backend/`): the same handler runs in two places. On Vercel, `vercel.json` rewrites `/api/*` to `api/index.py` (FastAPI). Locally, `python3 -m backend.server` serves it. `backend/api_handlers.py` and `backend/flight_detail.py` hold the endpoints; `backend/api_client.py` talks to providers, with `backend/public_adsb.py`, `backend/emergency_feed.py` and `backend/flightaware_client.py` as its mixins.
-3. **Publisher** (`.github/workflows/global-snapshot.yml`): Vercel cannot reach OpenSky, so a GitHub runner fetches the whole world about every 15 minutes (`scripts/publish_global_snapshot.py`) and force-pushes it to the `data/global-snapshot` branch, which the API reads.
-
-## Where live traffic comes from
-
-| Layer | Path | Freshness |
+| Component | Runtime | Responsibility |
 | --- | --- | --- |
-| Global snapshot | OpenSky → publisher → `data/global-snapshot` → `/api/global-snapshot` | about 15 minutes on the deployed site |
-| Local feed | adsb.fi / adsb.lol → `/api/live-flights` | a few seconds, at close zoom |
+| Web app (`src/`) | React and MapLibre GL in the browser, served by Vercel | Map, flight details, airports and alerts. Requests to our API go through `src/shared/api.ts`. |
+| API (`backend/`, `api/index.py`) | Python and FastAPI on Vercel | Normalises provider data and serves the bundled catalogues. The same handlers also run locally via `python3 -m backend.server`. |
+| OpenSky proxy (`api/opensky-proxy.ts`) | Node.js on Vercel | Forwards OpenSky requests when the private proxy is configured. |
+| Trace relay (`workers/trace-relay/`) | Cloudflare Worker | Retries TheAirTraffic on behalf of the Python API after an access refusal or a web page response. |
+| Publisher and freshness check (`.github/workflows/global-snapshot.yml`) | GitHub Actions | Fetches OpenSky and replaces the commit on `data/global-snapshot`. Publishes every two to three minutes with OAuth or about 15 minutes in anonymous mode. Checks the production snapshot separately. |
 
-The browser merges both by aircraft in `src/features/map/useLiveTraffic.ts`: the newest fix wins ([ADR 0008](docs/adr/0008-global-snapshot-plus-local-feed.md)). Between fixes a position is projected for at most 150 s and drawn as an estimate ([ADR 0007](docs/adr/0007-projection-cap-150-seconds.md)).
+Provider credentials are held by the server, worker or workflow.
+
+## Live traffic
+
+| Layer | Path |
+| --- | --- |
+| Global snapshot | OpenSky → GitHub Actions → `snapshot.json` on `data/global-snapshot` → `/api/global-snapshot` |
+| Local feed | adsb.fi, with adsb.lol as fallback → `/api/live-flights` at close zoom |
+
+The browser merges fixes by aircraft and prefers the newest observation. At close zoom a recent download of the global snapshot can fill gaps in local coverage. Older fixes keep their original timestamps and the map marks them as delayed when appropriate. Projection is capped at 150 seconds. [ADR 0007](docs/adr/0007-projection-cap-150-seconds.md) · [ADR 0008](docs/adr/0008-global-snapshot-plus-local-feed.md) · [ADR 0014](docs/adr/0014-retain-world-fixes-at-close-zoom.md)
+
+## Current-flight traces
+
+The main `/api/track?time=0` request tries TheAirTraffic, with the Cloudflare relay on refusal or HTML, then OpenSky and the published history. The publisher builds that history from the same world snapshots. The 16 `history-*.json` files retain a rolling 75-minute window and the API reads only the shard for the selected aircraft.
+
+After 250 ms without a usable trace, the browser also asks `/api/track?time=0&source=history` for a partial trace. A matching main response takes priority when it arrives. The trail built in the browser from observed fixes remains the last resort. [ADR 0012](docs/adr/0012-rolling-position-history.md) · [ADR 0013](docs/adr/0013-progressive-current-flight-trace.md)
 
 ## Other data
 
 | Data | Source | Called by |
 | --- | --- | --- |
-| Flight history and traces | OpenSky (optionally through `api/opensky-proxy.ts`), TheAirTraffic, ADSB.lol locally, and rolling SkyTrace position history ([ADR 0012](docs/adr/0012-rolling-position-history.md)) | API |
+| Recorded flights | OpenSky, optionally through the Vercel proxy | API |
 | Route and registry | ADSBDB | API |
-| Schedules and gates (needs a key) | FlightAware AeroAPI | API |
+| Schedules and gates | FlightAware AeroAPI | API |
 | Weather and US delays | NOAA Aviation Weather, FAA NAS Status | API |
-| Airports, airlines, aircraft types | bundled files in `data/` | API |
-| Map tiles and layers | OpenStreetMap, NASA GIBS, DWD, EUMETSAT, AWS terrain, RainViewer, OpenFreeMap tiles (airport layout, Overpass as fallback), bundled OurAirports runways | Browser |
-| Aircraft photos | Planespotters | Browser |
-
-Credentials live only on the server. The browser never sees them.
+| Airports, airlines and types | Bundled files in `data/` | API |
+| Map tiles and layers | OpenStreetMap, NASA GIBS, DWD, EUMETSAT, AWS terrain, RainViewer, OpenFreeMap and Overpass | Browser |
+| Aircraft photos | Planespotters, Wikimedia Commons | Browser |

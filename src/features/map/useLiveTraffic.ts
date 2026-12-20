@@ -130,13 +130,31 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
     for (const aircraft of aircraftCacheRef.current.values()) {
       if (isAircraftInBounds(aircraft, bounds)) retained.set(aircraft.icao24, aircraft);
     }
-    // The last Global snapshot is never erased: it outlives the short aircraft
-    // cache so a long outage still leaves every known aircraft on the map.
-    if (wideView) {
-      for (const aircraft of keptSnapshotRef.current?.states ?? []) {
-        if (!retained.has(aircraft.icao24) && isAircraftInBounds(aircraft, bounds)) retained.set(aircraft.icao24, aircraft);
+    const kept = keptSnapshotRef.current;
+    const worldFallback = new Map<string, LiveAircraft>();
+    // A local receiver may not see an aircraft that was in the Global snapshot.
+    // Keep an already-loaded world fix in view without restarting its clock.
+    if (wideView || (kept && kept.observation.receivedAt >= staleBefore)) {
+      for (const aircraft of kept?.states ?? []) {
+        if (!isAircraftInBounds(aircraft, bounds)) continue;
+        if (wideView) {
+          if (!retained.has(aircraft.icao24)) retained.set(aircraft.icao24, aircraft);
+        } else {
+          worldFallback.set(aircraft.icao24, aircraft);
+        }
       }
     }
+    const displayedStates = () => {
+      if (!worldFallback.size) return Array.from(retained.values());
+      const displayed = new Map(retained);
+      for (const [icao24, worldFix] of worldFallback) {
+        const lastFix = aircraftCacheRef.current.get(icao24) ?? worldFix;
+        const latest = newestFix(worldFix, lastFix);
+        if (isAircraftInBounds(latest, bounds)) displayed.set(icao24, latest);
+        else displayed.delete(icao24);
+      }
+      return Array.from(displayed.values());
+    };
     // A refresh timer or retry always goes to the network; a pan inside an
     // area that was loaded moments ago just shows what is already known.
     const visible = visibleBoundsRef.current;
@@ -144,12 +162,13 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
     if (!wideView && !forcedRefresh && !degradationRef.current.cause && visible && coverage && Date.now() < coverage.until
       && visible.lamin >= coverage.bounds.lamin && visible.lamax <= coverage.bounds.lamax
       && visible.lomin >= coverage.bounds.lomin && visible.lomax <= coverage.bounds.lomax) {
+      const states = displayedStates();
       const covered: LiveFlightsResponse = {
         success: true,
         time: cachedViewport?.time ?? null,
         time_iso: null,
-        count: retained.size,
-        states: Array.from(retained.values()),
+        count: states.length,
+        states,
         provider: cachedViewport?.provider,
         coverage_tiles: 1,
         coverage_complete: true,
@@ -178,19 +197,22 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
     let globalRefreshAt: number | undefined;
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
 
-    const snapshot = (): LiveFlightsResponse => ({
-      success: true,
-      time: latestTime,
-      time_iso: latestTime ? new Date(latestTime * 1000).toISOString() : null,
-      count: retained.size,
-      states: Array.from(retained.values()),
-      provider,
-      refresh_after_seconds: refreshAfterSeconds,
-      coverage_tiles: loadedTiles,
-      coverage_complete: loadedTiles >= totalViewportTiles && !cause,
-      degraded: Boolean(cause),
-      notice: failedTiles > 0 ? "Some live sectors are delayed. Loaded sectors remain visible." : undefined,
-    });
+    const snapshot = (): LiveFlightsResponse => {
+      const states = displayedStates();
+      return {
+        success: true,
+        time: latestTime,
+        time_iso: latestTime ? new Date(latestTime * 1000).toISOString() : null,
+        count: states.length,
+        states,
+        provider,
+        refresh_after_seconds: refreshAfterSeconds,
+        coverage_tiles: loadedTiles,
+        coverage_complete: loadedTiles >= totalViewportTiles && !cause,
+        degraded: Boolean(cause),
+        notice: failedTiles > 0 ? "Some live sectors are delayed. Loaded sectors remain visible." : undefined,
+      };
+    };
 
     const mergeAircraft = (states: readonly LiveAircraft[], viewport?: Bounds) => {
       const seenAt = Date.now();
@@ -223,7 +245,7 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
     };
 
     setLiveState({
-      data: retained.size ? snapshot() : null,
+      data: retained.size || worldFallback.size ? snapshot() : null,
       fetching: true,
       loadedTiles: 0,
       totalTiles: totalViewportTiles,
@@ -334,7 +356,7 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
         failedTiles += 1;
         cause = wideView ? cause ?? causeFromError(error) : causeFromError(error);
         setLiveState({
-          data: retained.size ? snapshot() : null,
+          data: retained.size || worldFallback.size ? snapshot() : null,
           fetching: true,
           loadedTiles,
           totalTiles: totalViewportTiles,
@@ -348,18 +370,18 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
 
     void Promise.all(tiles.map(loadTile)).then(() => {
       if (controller.signal.aborted) return;
-      // Prune aircraft inside any tile we actually refreshed this round, even
-      // when the viewport is too wide to cover in full: those cells are known
-      // current, so anything not re-reported there has genuinely left. Aircraft
-      // outside every fetched tile are left untouched rather than guessed at.
+      // Retire missing rows from covered tiles. The separate world fallback
+      // can still show their last observation until it expires.
       for (const [icao24, aircraft] of retained) {
         if (freshAircraft.has(icao24)) continue;
         if (aircraft.latitude == null || aircraft.longitude == null) continue;
         const insideCoveredTile = coveredTiles.some((tile) => isAircraftInBounds(aircraft, tile));
         if (insideCoveredTile) {
           retained.delete(icao24);
-          aircraftCacheRef.current.delete(icao24);
-          aircraftCacheSeenAtRef.current.delete(icao24);
+          if (!worldFallback.has(icao24)) {
+            aircraftCacheRef.current.delete(icao24);
+            aircraftCacheSeenAtRef.current.delete(icao24);
+          }
         }
       }
       saveViewportCache();
@@ -368,7 +390,7 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
       if (!wideView && failedTiles === 0 && loadedTiles > 0 && !cause) {
         coverageRef.current = { bounds, until: Date.now() + Math.max(minRefreshSeconds, refreshAfterSeconds) * 1_000 };
       }
-      const data = retained.size || loadedTiles ? snapshot() : null;
+      const data = retained.size || worldFallback.size || loadedTiles ? snapshot() : null;
       setLiveState({
         data,
         fetching: false,

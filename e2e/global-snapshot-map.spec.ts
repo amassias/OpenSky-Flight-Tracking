@@ -47,6 +47,33 @@ test('a different wide viewport reuses the same decoded world snapshot', async (
   expect(calls.filter(path => path === '/api/global-snapshot')).toHaveLength(1);
 });
 
+test('a closer zoom keeps a delayed world aircraft missing from the local feed', async ({ page }) => {
+  const calls: string[] = [];
+  const now = Math.floor(Date.now() / 1000);
+  await mockApi(page, calls);
+  await page.route('**/api/global-snapshot', route => route.fulfill({ json: {
+    ...snapshot(), count: 1, time: now,
+    aircraft: [['abc123', 'WORLD1', 48, 2, 3000, 3000, 0, 90, 0, 0, null, 3, 'adsb', 90]],
+  } }));
+  await page.route('**/api/live-flights**', route => route.fulfill({ json: {
+    count: 1, time: now, provider: 'adsb.fi',
+    states: [{ icao24: 'abc456', callsign: 'LOCAL1', latitude: 48.01, longitude: 2, on_ground: true, time_position: now }],
+  } }));
+  await page.goto('/?at=48,2,5');
+  const world = page.locator('.aircraft-marker-wrap').filter({ has: page.locator('[data-icao24="abc123"]') });
+  await expect(world).toHaveAttribute('data-freshness', 'delayed');
+
+  await page.evaluate(() => (window as unknown as { __skytraceMap: {
+    jumpTo(options: { zoom: number }): void;
+  } }).__skytraceMap.jumpTo({ zoom: 10 }));
+
+  await expect(page.locator('[data-icao24="abc456"]')).toBeVisible();
+  await expect(page.locator('.map-status')).toContainText('2 aircraft');
+  await expect(world).toHaveAttribute('data-freshness', 'delayed');
+  await world.dispatchEvent('click');
+  await expect(page.getByRole('heading', { name: 'WORLD1' })).toBeVisible();
+});
+
 test('the snapshot is not fetched at close zoom', async ({ page }) => {
   const calls: string[] = [];
   await mockApi(page, calls);
