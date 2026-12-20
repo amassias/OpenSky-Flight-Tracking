@@ -378,9 +378,9 @@ input { caret-color: var(--accent); }
 .map-altitude-legend { position: absolute; z-index: 510; left: var(--inset-left); bottom: 48px; max-width: min(600px, calc(100% - var(--inset-left) - var(--inset-right) - var(--controls-room))); padding: 6px 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); pointer-events: none; transition: left .3s var(--ease-out); }
 
 /* Map toolbar and its popovers */
-.map-toolbar { position: absolute; z-index: 800; top: var(--edge); left: var(--inset-left); display: flex; gap: 6px; transition: left .3s var(--ease-out); }
-.toolbar-popover { position: relative; }
-.toolbar-button { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px; color: var(--text); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); box-shadow: var(--shadow-float); font-size: .875rem; font-weight: 500; cursor: pointer; transition: background .15s var(--ease-out), border-color .15s var(--ease-out); }
+.map-toolbar { position: absolute; z-index: 800; top: var(--edge); left: var(--inset-left); display: flex; align-items: flex-start; gap: 6px; pointer-events: none; transition: left .3s var(--ease-out); }
+.toolbar-popover { pointer-events: auto; }
+.toolbar-button { position: relative; z-index: 1; display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px; color: var(--text); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); box-shadow: var(--shadow-float); font-size: .875rem; font-weight: 500; cursor: pointer; transition: background .15s var(--ease-out), border-color .15s var(--ease-out); }
 .toolbar-button:hover { background: var(--panel-raised); }
 .toolbar-button.open { border-color: var(--accent); }
 .toolbar-button svg:first-child { color: var(--muted); }
@@ -608,8 +608,7 @@ input { caret-color: var(--accent); }
   .dock-panel, .traffic-slot { left: 0; right: 0; top: auto; bottom: 0; width: auto; height: 50%; }
   .dock-panel { border-radius: var(--r-lg) var(--r-lg) 0 0; }
   .traffic-panel { border-radius: var(--r-lg) var(--r-lg) 0 0; }
-  .map-toolbar { inset: 8px var(--edge) auto; pointer-events: none; }
-  .toolbar-popover { position: static; pointer-events: auto; }
+  .map-toolbar { inset: 8px var(--edge) auto; }
   .popover-panel, .nearby-airports-panel {
     max-height: calc(100dvh - 124px);
     overflow-y: auto;

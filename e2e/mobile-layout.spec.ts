@@ -98,6 +98,15 @@ for (const width of [390, 900, 1280]) {
       await trigger.click();
       const panel = toolbar.getByRole("group", { name, exact: true });
       await expect(panel).toBeVisible();
+      // Both menus align to the toolbar, below the entire button row.
+      await expect.poll(async () => {
+        const [filterBox, displayBox, panelBox] = await Promise.all([
+          filters.boundingBox(), display.boundingBox(), panel.boundingBox(),
+        ]);
+        if (!filterBox || !displayBox || !panelBox) return false;
+        return panelBox.y >= Math.max(filterBox.y + filterBox.height, displayBox.y + displayBox.height)
+          && Math.abs(panelBox.x - filterBox.x) < 1;
+      }).toBe(true);
       for (const button of [filters, display]) {
         await expect(button).toBeInViewport({ ratio: 1 });
         await expect.poll(() => button.evaluate(element => {
