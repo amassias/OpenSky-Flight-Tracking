@@ -121,24 +121,14 @@ test("shows the live flight and its partial trace while the recorded trace is pe
     await expect.poll(() => recordedRequested).toBe(true);
     await expect(page.getByText("SkyTrace history · partial trace")).toBeVisible();
     await expect(page.locator(".altitude-hover-target")).toBeVisible();
-    await expect(page.locator(".route-endpoint-start")).toBeVisible();
-    await page.evaluate(() => {
-      const observer = new MutationObserver(() => {
-        if (!document.querySelector(".route-endpoint-start")) {
-          document.body.dataset.traceGap = "true";
-          observer.disconnect();
-        }
-      });
-      observer.observe(document.body, { childList: true, subtree: true });
-    });
+    // A partial history trace begins wherever recording started, so it gets no origin flag.
+    await expect(page.locator(".route-endpoint-start")).toHaveCount(0);
   } finally {
     releaseRecorded();
   }
 
   await expect(page.getByRole("link", { name: "TheAirTraffic", exact: true })).toBeVisible();
   await expect(page.getByText("SkyTrace history · partial trace")).toHaveCount(0);
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  await expect(page.locator("body")).not.toHaveAttribute("data-trace-gap", "true");
   await expect(page.locator(".route-endpoint-start")).toBeVisible();
 });
 

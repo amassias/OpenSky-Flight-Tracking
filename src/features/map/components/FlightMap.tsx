@@ -870,7 +870,12 @@ function SelectedTrack({ flight, track, live, theme, replaying, following, onRel
   }, [fraction, head, lastBase, live?.baro_altitude, replaying]);
   const firstPoint = basePoints[0];
   const startLook = useMemo(() => routeEndpointIcon("start", theme), [theme]);
-  const showStart = Boolean(firstPoint && basePoints.length > 1 && fade > 0.5);
+  // A partial trace (recent history, or what this browser saw) begins wherever
+  // recording started, often mid-climb. Only mark an origin the trace reaches:
+  // a full trace, or one that starts on the ground.
+  const partialTrace = track?.track.trace_kind === "recent" || track?.track.source === "skytrace-history" || track?.track.source === "this-browser";
+  const startsOnGround = firstPoint?.[5] === true;
+  const showStart = Boolean(firstPoint && basePoints.length > 1 && fade > 0.5 && (!partialTrace || startsOnGround));
 
   const halo = mapColors(theme).halo;
   const traceData = useMemo<GeoJSON.FeatureCollection>(() => {
