@@ -17,14 +17,7 @@ describe("cabin section", () => {
   it("links the airline's own page when the aircraft type has no checked map", () => {
     render(<AircraftCabin flight={flight({ aircraft_type: "B738" })} />);
     expect(screen.getByRole("link", { name: /Airline seat maps/ })).toHaveAttribute("href", "https://www.aerolopa.com/af");
-    expect(screen.getByText(/Pick your version/)).toBeInTheDocument();
-  });
-
-  it("names the aircraft rather than its code, and keeps an unknown code", () => {
-    render(<AircraftCabin flight={flight({ aircraft_type: "B738" })} />);
-    expect(screen.getByText(/Boeing 737-800/)).toBeInTheDocument();
-    render(<AircraftCabin flight={flight({ aircraft_type: "ZZZ9" })} />);
-    expect(screen.getByText(/ZZZ9/)).toBeInTheDocument();
+    expect(screen.queryByText(/No verified plan/)).not.toBeInTheDocument();
   });
 
   it("can show an explicit no-match message without an external link", () => {

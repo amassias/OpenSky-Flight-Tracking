@@ -665,7 +665,6 @@ export const en = {
   "cabin.seatMap": "See the seat map",
   "cabin.chooseVersion": "Published {type} configurations. The layout for this flight is unconfirmed.",
   "cabin.airlinePage": "Airline seat maps",
-  "cabin.airlineNote": "No verified plan for {type}. Pick your version on the airline’s page.",
   "cabin.unavailable": "No verified seat map for this airline and aircraft.",
   "cabin.variant": "{seats}-seat configuration",
   "watch.frame": "Frame watched aircraft in view",

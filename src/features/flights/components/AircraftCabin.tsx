@@ -12,10 +12,7 @@ export function AircraftCabin({ flight, showUnavailable = false }: { flight: Par
   return <section className="cabin-section" aria-label={t("cabin.title")}>
     <h3>{t("cabin.title")}</h3>
     {links.length > 1 && <p className="conditions-note">{t("cabin.chooseVersion", { type: aircraft })}</p>}
-    {fallback && <>
-      <a className="cabin-map-link" href={fallback.url} target="_blank" rel="noreferrer">{t("cabin.airlinePage")} <span aria-hidden="true">↗</span></a>
-      <p className="conditions-note">{t("cabin.airlineNote", { type: aircraft })}</p>
-    </>}
+    {fallback && <a className="cabin-map-link" href={fallback.url} target="_blank" rel="noreferrer">{t("cabin.airlinePage")} <span aria-hidden="true">↗</span></a>}
     {!links.length && !fallback && <p className="conditions-note">{t("cabin.unavailable")}</p>}
     {links.length > 0 && <ul className="cabin-map-options">
       {links.map(link => <li key={link.url}>
