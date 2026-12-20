@@ -17,7 +17,7 @@ const DEFAULT_MODEL_SIZE = 25;
 /** The generic category symbol of an unmapped type. */
 const CATEGORY_SIZE = 20;
 
-/** A fix older than this, or of unknown age, is drawn faded. */
+/** A fix older than this, or of unknown age, is drawn faded: same glyph, lower opacity. */
 const OLD_FIX_SECONDS = 60;
 
 export interface AircraftFrameOptions {
@@ -114,14 +114,13 @@ export class AircraftFrames {
       const position = pull ? catchUpPosition(pull.from, projected, now - pull.startedAt) : projected;
       if (pull && now - pull.startedAt >= CATCH_UP_SECONDS) this.pulls.delete(item.icao24);
       this.shown.set(item.icao24, position);
-      const estimated = projected[0] !== item.latitude || projected[1] !== item.longitude;
       const age = positionAge(item, now);
       const old = age == null || age > OLD_FIX_SECONDS;
       const { shape, glyph, size } = this.glyphs.get(item.icao24)!;
       drawn.push({
         id: item.icao24, aircraft: item, lat: position[0], lng: position[1], rotation: (item.true_track ?? 0) - 90,
         color: item.icao24 === previewId ? colors.accent : emergencyInfo(item) ? colors.danger : item.on_ground ? colors.ground : colors.aircraft,
-        hollow: old || estimated, opacity: old ? 0.55 : 1, size, shape, glyph,
+        hollow: false, opacity: old ? 0.55 : 1, size, shape, glyph,
       });
     }
     return drawn;

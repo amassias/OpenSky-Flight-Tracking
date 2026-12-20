@@ -38,16 +38,16 @@ describe("AircraftFrames", () => {
     expect(drawn.rotation).toBe(0); // nose-east glyph, track 90
   });
 
-  it("outlines a projected position and moves it along its track", () => {
+  it("draws a projected position solid and moves it along its track", () => {
     const [drawn] = draw([plane({ time_position: NOW - 30 })]);
     expect(drawn.lng).toBeGreaterThan(2);
-    expect(drawn.hollow).toBe(true);
+    expect(drawn.hollow).toBe(false);
   });
 
-  it("outlines and fades a fix of unknown age without moving it", () => {
+  it("fades a fix of unknown age without moving it", () => {
     const [drawn] = draw([plane({ time_position: null })]);
     expect([drawn.lat, drawn.lng]).toEqual([49, 2]);
-    expect(drawn.hollow).toBe(true);
+    expect(drawn.hollow).toBe(false);
     expect(drawn.opacity).toBeLessThan(1);
   });
 
