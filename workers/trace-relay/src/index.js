@@ -16,10 +16,17 @@ export default {
     const kind = params.get("kind") ?? "";
     if (!/^[0-9a-f]{6}$/.test(code) || !["full", "recent"].includes(kind)) return json(400, { success: false, error: "Invalid request" });
     try {
-      const upstream = await fetch(`${TRACE_HOST}/data/traces/${code.slice(-2)}/trace_${kind}_${code}.json`, { headers: { "User-Agent": "SkyTrace/2.0 (+https://github.com/amassias/OpenSky-Flight-Tracking)" } });
+      const upstream = await fetch(`${TRACE_HOST}/data/traces/${code.slice(-2)}/trace_${kind}_${code}.json?r=${Date.now()}`, {
+        headers: { "User-Agent": "SkyTrace/2.0 (+https://github.com/amassias/OpenSky-Flight-Tracking)", "Cache-Control": "no-cache" },
+        // Never serve a cached answer: a refusal must not stick.
+        cf: { cacheTtl: 0 },
+      });
       const contentType = upstream.headers.get("content-type") ?? "";
       if (upstream.status === 404) return json(404, { success: false, error: "No trace" });
-      if (upstream.status !== 200 || !contentType.includes("json")) return json(502, { success: false, error: "The trace provider did not answer with a trace.", upstream_status: upstream.status, content_type: contentType });
+      if (upstream.status !== 200 || !contentType.includes("json")) {
+        // Where this Worker runs (colo) and what the provider answered, so a refusal can be diagnosed.
+        return json(502, { colo: request.cf?.colo ?? null, status: upstream.status, server: upstream.headers.get("server"), ray: upstream.headers.get("cf-ray"), type: contentType, success: false, error: "The trace provider did not answer with a trace." });
+      }
       return new Response(await upstream.text(), { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
     } catch {
       return json(502, { success: false, error: "The trace provider could not be reached." });

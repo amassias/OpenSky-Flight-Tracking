@@ -1,5 +1,7 @@
 {
   "name": "skytrace-trace-relay",
   "main": "src/index.js",
-  "compatibility_date": "2026-01-01"
+  "compatibility_date": "2026-01-01",
+  // Runs near the US east coast. Moving it out of Frankfurt did not change what the trace provider answers.
+  "placement": { "region": "aws:us-east-1" }
 }
