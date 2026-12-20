@@ -1,4 +1,5 @@
 import { decodeGlobalSnapshot } from "./globalSnapshot";
+import { translate } from "./i18n";
 import type {
   EmergencyFeedResponse,
   FlightRouteResponse,
@@ -322,9 +323,11 @@ export async function aircraftPhoto(icao24: string, registration?: string | null
 }
 
 export function readableApiError(error: unknown): string {
-  if (!(error instanceof ApiError)) return "The service could not be reached. Check that the Python server is running.";
-  if (error.status === 401) return "OpenSky credentials are missing or invalid. Add them to your local .env file.";
-  if (error.status === 429) return "OpenSky's rate limit has been reached. Live data will resume when the quota resets.";
-  if (error.status >= 500) return "OpenSky is temporarily unavailable. Your search is preserved so you can retry.";
-  return error.message;
+  if (!(error instanceof ApiError)) return translate("api.unreachable");
+  if (error.status === 401) return translate("api.credentials");
+  if (error.status === 403) return translate("api.forbidden");
+  if (error.status === 404) return translate("api.notFound");
+  if (error.status === 429) return translate("api.rateLimit");
+  if (error.status >= 500) return translate("api.unavailable");
+  return translate("api.failed", { status: error.status });
 }

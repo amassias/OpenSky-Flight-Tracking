@@ -54,7 +54,7 @@ test('lists worldwide emergency signals on demand and handles unavailable data',
   await page.reload();
   if (await open.isVisible()) await open.click();
   await page.getByRole('tab',{name:'Alerts',exact:true}).click();
-  await expect(page.getByText('Global emergency feed is temporarily unavailable.')).toBeVisible();
+  await expect(page.getByText('Could not refresh, retrying automatically.')).toBeVisible();
   await expect(page.getByText(/No emergency code right now/)).not.toBeVisible();
 });
 

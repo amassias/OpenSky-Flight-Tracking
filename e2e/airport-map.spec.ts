@@ -133,7 +133,7 @@ test("switches the airport board, empty state and recorded history to French in 
   await page.goto("/?airport=LFPO");
   await expect(page.getByRole("region", { name: "Live departures" })).toContainText("Taxiing");
   await page.getByRole("button", { name: "Display", exact: true }).click();
-  await page.getByRole("button", { name: "Français", exact: true }).click();
+  await page.getByRole("button", { name: "French", exact: true }).click();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("region", { name: "Départs en direct" })).toContainText("Au roulage");
   await expect(page.getByRole("button", { name: "Ajouter l’aéroport aux favoris" })).toBeVisible();

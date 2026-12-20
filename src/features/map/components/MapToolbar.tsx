@@ -159,7 +159,7 @@ export function MapToolbar({ menu, onMenuChange, filters, onFiltersChange, onSha
           <span>{t("toolbar.language")}</span>
           <div className="segmented" role="group" aria-label={t("toolbar.language")}>
             {(["en", "fr"] as Language[]).map((option) => (
-              <button key={option} type="button" className={getLanguage() === option ? "active" : ""} aria-pressed={getLanguage() === option} onClick={() => setLanguage(option)}>{option === "en" ? "English" : "Français"}</button>
+              <button key={option} type="button" className={getLanguage() === option ? "active" : ""} aria-pressed={getLanguage() === option} onClick={() => setLanguage(option)}>{t(option === "en" ? "toolbar.languageEnglish" : "toolbar.languageFrench")}</button>
             ))}
           </div>
         </div>

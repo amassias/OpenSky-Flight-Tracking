@@ -540,6 +540,8 @@ function revealPoint(map: GlMap, point: [number, number], animate: boolean) {
   flyCamera(map, placementCenter(point, zoom, insets), zoom, { animate, duration: 0.8 });
 }
 
+type LocationError = "mapui.locationUnsupported" | "mapui.locationDenied" | "mapui.locationUnavailable";
+
 interface MapControllerProps {
   airportFocusRequest: number;
   airport: Airport | null;
@@ -550,7 +552,7 @@ interface MapControllerProps {
   /** Closest zoom the camera takes on the visitor: wide enough to hold aircraft when listing them. */
   locateZoom: number;
   onLocationFound: (location: UserLocation) => void;
-  onLocationError: (message: string) => void;
+  onLocationError: (message: LocationError) => void;
   /** The camera announces where it is headed before it gets there, so the traffic for the destination loads while it is flying. */
   onPrefetch: (visible: Bounds) => void;
 }
@@ -619,7 +621,7 @@ function MapController({ airport, airportFocusRequest, flight, track, fitRequest
 
   useEffect(() => {
     if (!locateRequest) return;
-    if (!navigator.geolocation) { onLocationError("Geolocation not supported."); return; }
+    if (!navigator.geolocation) { onLocationError("mapui.locationUnsupported"); return; }
     navigator.geolocation.getCurrentPosition((position) => {
       const { latitude, longitude, accuracy } = position.coords;
       onLocationFound({ latitude, longitude, accuracy: Number.isFinite(accuracy) ? accuracy : 0 });
@@ -630,7 +632,7 @@ function MapController({ airport, airportFocusRequest, flight, track, fitRequest
       map.stop();
       flyCamera(map, [latitude, longitude], Math.min(zoom, locateZoom), { animate: !prefersReducedMotion(), duration: 0.9 });
     }, (error) => {
-      onLocationError(`Geolocation error: ${error.message || "location is unavailable"}.`);
+      onLocationError(error.code === 1 ? "mapui.locationDenied" : "mapui.locationUnavailable");
     }, { enableHighAccuracy: true, timeout: 10_000, maximumAge: 0 });
   }, [locateRequest, locateZoom, map, onLocationError, onLocationFound]);
   return null;
@@ -1201,7 +1203,7 @@ export function FlightMap({
       document.removeEventListener("keydown", escape, true);
     };
   }, [nearbyOpen, onNearbyOpenChange]);
-  const [locationError, setLocationError] = useState<string | null>(null);
+  const [locationError, setLocationError] = useState<LocationError | null>(null);
   const airportIcaoRef = useRef<string | null>(airport?.icao ?? null);
   useEffect(() => {
     airportIcaoRef.current = airport?.icao ?? null;
@@ -1292,7 +1294,7 @@ export function FlightMap({
     setLocationError(null);
     onUserLocation?.([location.latitude, location.longitude]);
   }, [onUserLocation]);
-  const handleLocationError = useCallback((message: string) => {
+  const handleLocationError = useCallback((message: LocationError) => {
     setLocationError(message);
   }, []);
   const requestLocation = useCallback(() => {
@@ -1380,7 +1382,7 @@ export function FlightMap({
         }}><LocateFixed size={14} aria-hidden="true" /><span>{t("toolbar.nearby")}</span></button>
         {nearbyOpen && <section id="nearby-airports-panel" className="nearby-airports-panel" aria-label={t("toolbar.nearby")}>
           <header className="map-menu-header"><strong>Airports near you</strong><button type="button" className="icon-button" aria-label={t("toolbar.close", { name: t("toolbar.nearby") })} onClick={() => { onNearbyOpenChange?.(false); nearbyControl.current?.querySelector("button")?.focus(); }}>×</button></header>
-          {!userLocation ? <p role="status">{locationError || "Waiting for your location…"}</p>
+          {!userLocation ? <p role="status">{locationError ? t(locationError) : t("above.locating")}</p>
             : airportCatalogLoading ? <p role="status">Loading airports…</p>
             : airportCatalogError ? <p role="status">Airport catalogue unavailable. <button type="button" onClick={onRetryAirportCatalog}>{translate("mapui.retry")}</button></p>
             : closestAirports.length === 0 ? <p>No geolocated airports available.</p>
@@ -1435,7 +1437,7 @@ export function FlightMap({
           </div>
         )}
       </div>
-      {locationError && <div className="location-status" role="status">{locationError}</div>}
+      {locationError && <div className="location-status" role="status">{t(locationError)}</div>}
     </section>
   );
 }

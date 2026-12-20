@@ -49,7 +49,7 @@ export function GlobalAlerts({ onSelect }: { onSelect: (flight: Flight) => void 
       {alerts.isPending && <div className="alerts-loading" role="status">{t("alerts.checking")}<div className="loading-placeholder" /><div className="loading-placeholder" /></div>}
       {(delayed || expired) && <div className="data-notice-inline" role="status">
         <strong>{snapshot ? t("alerts.delayed") : t("alerts.unavailable")}</strong>
-        <p>{snapshot ? t("alerts.keptNote") : alerts.error instanceof ApiError ? alerts.error.message : t("alerts.feedFailed")}</p>
+        <p>{snapshot ? t("alerts.keptNote") : t("alerts.feedFailed")}</p>
         <button className="text-button" type="button" disabled={alerts.isFetching} onClick={() => alerts.refetch()}>{t("alerts.retry")}</button>
       </div>}
       {snapshot && <>

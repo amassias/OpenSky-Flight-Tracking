@@ -35,8 +35,8 @@ it("hides an expired observation even if returned by a cache", async () => {
   expect(screen.queryByRole("button", { name: /TEST1/ })).not.toBeInTheDocument();
 });
 it("does not present an outage as no emergencies and recovers on retry", async () => {
-  const { fetch } = setup({ error: "Receiver feed timed out." } as unknown as typeof snapshot, 503);
-  expect(await screen.findByText("Receiver feed timed out.")).toBeVisible();
+  const { fetch } = setup({ error: "Le flux des signaux ne répond pas." } as unknown as typeof snapshot, 503);
+  expect(await screen.findByText("Could not refresh, retrying automatically.")).toBeVisible();
   expect(screen.queryByText(/No emergency squawks/)).not.toBeInTheDocument();
   fetch.mockImplementation(async () => new Response(JSON.stringify(snapshot), { headers: { "Content-Type": "application/json" } }));
   await userEvent.click(screen.getByRole("button", { name: "Retry" }));

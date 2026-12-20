@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { api } from "./api";
+import { api, ApiError, readableApiError } from "./api";
+import { ensureLanguage, setLanguage } from "./i18n";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -28,4 +29,17 @@ describe("api list answers", () => {
     expect(await api.searchAirports("CDG")).toEqual([]);
     expect((await api.liveFlights({ lamin: 48, lomin: 2, lamax: 49, lomax: 3 }, undefined, true)).states).toEqual([]);
   });
+});
+
+it("renders an API error in the selected language independently of the response text", async () => {
+  const error = new ApiError("Aéronef introuvable.", 404);
+  expect(readableApiError(error)).toBe("The requested data could not be found.");
+  await ensureLanguage("fr");
+  setLanguage("fr");
+  try {
+    expect(readableApiError(error)).toBe("Les données demandées sont introuvables.");
+  } finally {
+    setLanguage("en");
+    window.localStorage.removeItem("skytrace-language");
+  }
 });

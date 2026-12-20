@@ -60,7 +60,9 @@ export function deriveAirportBoard({ request, history, historyFetching, snapshot
     ? translate("history.fallback", { date: displayDate, airport: request?.airport.icao ?? "" }, language)
     : history?.source === "live-nearby"
     ? translate("history.unavailableFallback", undefined, language)
-    : history?.notice;
+    : history?.source === "unavailable"
+    ? translate("history.unavailableDate", { date: displayDate }, language)
+    : undefined;
   const code = request ? request.airport.iata || request.airport.icao : null;
   const heading = request ? {
     title: showingLiveFallback
