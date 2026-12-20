@@ -243,7 +243,7 @@ const AircraftMarker = memo(function AircraftMarker({ aircraft, active, selected
     aircraft.velocity != null && !aircraft.on_ground ? speedText(aircraft.velocity, units).replace(" ", "") : null,
   ].filter(Boolean).join(", ");
   const look = useMemo(
-    () => planeIcon({ heading, active, onGround: aircraft.on_ground === true, icao24: aircraft.icao24, kind: iconKind, aircraftType: aircraft.aircraft_type, emergency, airborne: aircraft.on_ground === false, label: selected || labelLevel ? { primary: labelPrimary, secondary: labelSecondary, level: selected ? 3 : labelLevel, logo: selected || labelLevel >= 2 ? logo : null, badge: selected || labelLevel >= 2 ? badge : null } : undefined }),
+    () => planeIcon({ heading, active, onGround: aircraft.on_ground === true, icao24: aircraft.icao24, kind: iconKind, aircraftType: aircraft.aircraft_type, emergency, airborne: aircraft.on_ground === false, label: selected || labelLevel ? { primary: labelPrimary, secondary: labelSecondary, level: selected ? 3 : labelLevel, logo: selected || labelLevel >= 1 ? logo : null, badge: selected || labelLevel >= 1 ? badge : null } : undefined }),
     [aircraft.icao24, aircraft.aircraft_type, aircraft.on_ground, active, selected, labelLevel, iconKind, heading, emergency, labelPrimary, labelSecondary, logo, badge],
   );
   // A fresh fix is already some seconds old when it arrives, so start from
@@ -362,7 +362,7 @@ function TrafficAircraft({ aircraft, selectedId, followedId, previewId, labelsEn
       const point = map.project([item.longitude, item.latitude]);
       const detail = id === selectedId || level >= 3;
       return [{ id, priority: priority[reason], x: point.x + 18, y: point.y - (detail ? 21 : 14),
-        width: detail ? 172 : Math.max(85, (item.callsign || item.registration || item.icao24).length * 8 + (level >= 2 ? 38 : 16)), height: detail ? 44 : 30 }];
+        width: detail ? 172 : Math.max(85, (item.callsign || item.registration || item.icao24).length * 8 + (level >= 1 ? 38 : 16)), height: detail ? 44 : 30 }];
     }), selectedId);
     return new Map([...kept].map(id => [id, id === selectedId ? 3 : Math.max(1, level) as LabelLevel]));
   }, [aircraft, followedId, labelsEnabled, level, map, selectedId, view]);
