@@ -18,13 +18,14 @@ interface SnapshotBody {
 const finiteNumber = (value: unknown) => typeof value === "number" && Number.isFinite(value) ? value : null;
 const text = (value: unknown) => typeof value === "string" ? value : null;
 
-export function decodeGlobalSnapshot(body: SnapshotBody | null): LiveFlightsResponse | null {
+export async function decodeGlobalSnapshot(body: SnapshotBody | null): Promise<LiveFlightsResponse | null> {
   if (!body || body.success === false || !Array.isArray(body.fields) || !Array.isArray(body.aircraft)) return null;
   const columns = new Map(body.fields.map((name, index) => [name, index]));
   if (!["icao24", "latitude", "longitude"].every(field => columns.has(field))) return null;
   const timestamp = finiteNumber(body.time);
   const time = timestamp != null && timestamp > 0 && timestamp <= 8.64e12 ? timestamp : null;
   const states: LiveAircraft[] = [];
+  const unnamedOperators = new Map<LiveAircraft, string>();
   for (const row of body.aircraft) {
     if (!Array.isArray(row)) continue;
     const at = (field: string): unknown => row[columns.get(field) ?? -1];
@@ -33,21 +34,30 @@ export function decodeGlobalSnapshot(body: SnapshotBody | null): LiveFlightsResp
     const longitude = finiteNumber(at("longitude"));
     if (!icao24 || !/^[\da-f]{6}$/i.test(icao24) || latitude == null || Math.abs(latitude) > 90 || longitude == null || Math.abs(longitude) > 180) continue;
     const callsign = text(at("callsign")) ?? "";
-    const airlineName = body.airline_names?.[operatorCode({ callsign })];
+    const operator = operatorCode({ callsign });
+    const reportedName = text(body.airline_names?.[operator])?.trim();
+    const airlineName = reportedName && reportedName.toLowerCase() !== "unidentified operator" ? reportedName : undefined;
     const fixAge = finiteNumber(at("fix_age"));
     const ground = at("on_ground");
-    states.push({
+    const aircraft: LiveAircraft = {
       icao24: icao24.toLowerCase(), callsign, latitude, longitude,
-      airline_name: text(airlineName) ?? undefined,
+      airline_name: airlineName,
       baro_altitude: finiteNumber(at("baro_altitude")), geo_altitude: finiteNumber(at("geo_altitude")),
       velocity: finiteNumber(at("velocity")), true_track: finiteNumber(at("true_track")), vertical_rate: finiteNumber(at("vertical_rate")),
       on_ground: ground === 1 || ground === true ? true : ground === 0 || ground === false ? false : null,
       squawk: text(at("squawk")), category: finiteNumber(at("category")),
       time_position: time != null && fixAge != null && fixAge >= 0 && fixAge <= time ? time - fixAge : null,
       data_source: "opensky",
-    });
+    };
+    states.push(aircraft);
+    if (operator && !airlineName) unnamedOperators.set(aircraft, operator);
   }
   if (body.aircraft.length && !states.length) return null;
+  if (unnamedOperators.size) {
+    // Older snapshots can omit the name table. Keep the full catalogue out of the entry bundle.
+    const catalogue = await import("./airlineNames").then(module => module.default, () => null);
+    for (const [aircraft, operator] of unnamedOperators) aircraft.airline_name = catalogue?.[operator];
+  }
   return {
     success: true, time, time_iso: time == null ? null : new Date(time * 1000).toISOString(), count: states.length, states,
     provider: body.provider, degraded: body.degraded, notice: body.notice, refresh_after_seconds: body.refresh_after_seconds,

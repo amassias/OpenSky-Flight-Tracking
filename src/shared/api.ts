@@ -160,7 +160,7 @@ export const api = {
   /** Every aircraft in the world from the shared Global snapshot (ADR 0008). */
   globalSnapshot: async (signal?: AbortSignal): Promise<LiveFlightsResponse> => {
     const body = await request<Parameters<typeof decodeGlobalSnapshot>[0]>("/api/global-snapshot", undefined, signal);
-    const snapshot = decodeGlobalSnapshot(body);
+    const snapshot = await decodeGlobalSnapshot(body);
     if (!snapshot) throw new ApiError("Global snapshot unavailable", 503);
     return snapshot;
   },

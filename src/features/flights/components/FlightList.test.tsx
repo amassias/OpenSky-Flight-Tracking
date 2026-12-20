@@ -43,18 +43,23 @@ describe("FlightList live board", () => {
     return render(<FlightList flights={live} selectedFlight={null} loading={false} hasSearched onSelect={vi.fn()} onRetry={vi.fn()} referencePoint={[49.0097, 2.5479]} />);
   }
 
-  it("shows snapshot operator names and omits the line when no identity is known", () => {
-    const snapshot = decodeGlobalSnapshot({
+  it("names known world snapshot operators without an airline field", async () => {
+    const snapshot = await decodeGlobalSnapshot({
       fields: ["icao24", "callsign", "latitude", "longitude"],
-      airline_names: { AFR: "Air France" },
       aircraft: [
-        ["abc123", "AFR1", 48.8, 2.4],
-        ["abc124", "QZX1", 48.8, 2.4],
+        ["abc123", " afr1 ", 48.8, 2.4],
+        ["abc124", "EZY2AB", 48.8, 2.4],
+        ["abc125", "RYR3", 48.8, 2.4],
+        ["abc126", "TAY4", 48.8, 2.4],
+        ["abc127", "QZX1", 48.8, 2.4],
       ],
     });
     render(<FlightList variant="live" flights={snapshot!.states} selectedFlight={null} loading={false} hasSearched onSelect={vi.fn()} onRetry={vi.fn()} />);
 
-    expect(screen.getByRole("button", { name: /AFR1/ })).toHaveTextContent("Air France");
+    expect(screen.getByRole("button", { name: /afr1/i })).toHaveTextContent("Air France");
+    expect(screen.getByRole("button", { name: /EZY2AB/ })).toHaveTextContent("easyJet");
+    expect(screen.getByRole("button", { name: /RYR3/ })).toHaveTextContent("Ryanair");
+    expect(screen.getByRole("button", { name: /TAY4/ })).toHaveTextContent("ASL Airlines Belgium");
     expect(screen.getByRole("button", { name: /QZX1/ }).querySelector(".airline")).toBeNull();
   });
 
