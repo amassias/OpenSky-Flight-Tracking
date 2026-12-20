@@ -17,8 +17,10 @@ class TrackLookupMixin:
         self._track_probe_lock = Lock()
         self._track_retry_at = 0.0
 
-    def get_track(self, icao24: str, time_sec: int, callsign: str = ""):
+    def get_track(self, icao24: str, time_sec: int, callsign: str = "", *, history_only: bool = False):
         current = int(time_sec) == 0
+        if history_only:
+            return self._get_history_track(icao24, callsign) if current else {}
         if os.getenv("VERCEL"):
             return self._get_vercel_track(icao24, callsign) if current else {}
         try:

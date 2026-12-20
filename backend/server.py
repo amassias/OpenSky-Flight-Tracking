@@ -298,7 +298,9 @@ API_ROUTES = {
     "/api/live-flights": _route_live_flights,
     "/api/flight-route": lambda h, q: h.handle_flight_route(q.get("callsign")),
     "/api/flight-info": lambda h, q: h.handle_flight_info(q.get("icao24"), q.get("callsign")),
-    "/api/track": lambda h, q: h.handle_track(q.get("icao24"), q.get("time", "0"), q.get("callsign")),
+    "/api/track": lambda h, q: h.handle_track(
+        q.get("icao24"), q.get("time", "0"), q.get("callsign"), history_only=q.get("source") == "history",
+    ),
 }
 
 

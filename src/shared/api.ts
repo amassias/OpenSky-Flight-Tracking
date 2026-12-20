@@ -169,8 +169,8 @@ export const api = {
   flightInfo: (icao24: string, callsign?: string, signal?: AbortSignal) => request<FlightInfoResponse>("/api/flight-info", { icao24, callsign }, signal),
   // Every reader dereferences `track.track`; a body without it (a proxy or
   // edge error answered with 200) would otherwise blank the whole page.
-  track: async (icao24: string, time = 0, signal?: AbortSignal, callsign?: string) => {
-    const response = await request<TrackResponse>("/api/track", { icao24, time, callsign }, signal);
+  track: async (icao24: string, time = 0, signal?: AbortSignal, callsign?: string, source?: "history") => {
+    const response = await request<TrackResponse>("/api/track", { icao24, time, callsign, source }, signal);
     return { ...response, track: response.track ?? {} };
   },
 };

@@ -41,6 +41,7 @@ import { DENSE_AIRCRAFT_THRESHOLD } from "../aircraftLayer";
 import { LAYERS, useGeoJsonLayers, useOverlayToken } from "../mapLayers";
 import { sharedTooltip } from "../mapTooltip";
 import { useDomMarker } from "../useDomMarker";
+import { prefersReducedMotion, useTraceReveal } from "../traceReveal";
 import { AltitudeLegend } from "./AltitudeLegend";
 import { AircraftHoverPreview } from "./AircraftHoverPreview";
 
@@ -415,10 +416,6 @@ interface TrackSegment {
   color: string;
 }
 
-function prefersReducedMotion() {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
 /**
  * Part of the map that no docked panel covers. It is derived from the layout
  * classes and CSS variables rather than from element rectangles, so it is
@@ -756,29 +753,6 @@ function AirportPin({ airport, active, onSelect }: { airport: Airport; active: b
  * animation starts (so a freshly loaded trace never flashes in full), waits a
  * beat for the camera to settle, then eases in and out.
  */
-function useReveal(key: string, ready: boolean, duration: number): number {
-  const [state, setState] = useState({ key: "", value: 0 });
-  useEffect(() => {
-    if (!ready) return;
-    if (prefersReducedMotion()) {
-      setState({ key, value: 1 });
-      return;
-    }
-    const delay = 220;
-    const start = performance.now() + delay;
-    let frame = 0;
-    const step = (now: number) => {
-      const progress = Math.min(1, Math.max(0, (now - start) / duration));
-      const eased = progress < 0.5 ? 4 * progress ** 3 : 1 - (-2 * progress + 2) ** 3 / 2;
-      setState({ key, value: eased });
-      if (progress < 1) frame = requestAnimationFrame(step);
-    };
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [duration, key, ready]);
-  return state.key === key ? state.value : 0;
-}
-
 /** Eases 0 to 1 over `duration` ms once `active`; stays at 0 until then. */
 function useRamp(active: boolean, duration: number): number {
   const [value, setValue] = useState(0);
@@ -876,7 +850,8 @@ function SelectedTrack({ flight, track, live, theme, replaying, following, onRel
 
   // Long traces take a little longer to draw, within a calm range.
   const revealDuration = Math.min(2200, 1200 + basePoints.length * 2);
-  const fraction = useReveal(`${selectedId}:${track?.track.icao24 ?? ""}`, basePoints.length > 1, revealDuration);
+  const flightKey = `${selectedId}:${flight.primary_time ?? flight.first_seen ?? 0}`;
+  const fraction = useTraceReveal(flightKey, basePoints.length > 1, revealDuration, track?.track.source === "skytrace-history");
   const drawnBase = useMemo(() => revealPath(basePoints, fraction), [basePoints, fraction]);
   // The line also fades in over the first part of the reveal.
   const fade = Math.min(1, fraction * 4);

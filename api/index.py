@@ -226,5 +226,5 @@ def flight_info(icao24: str = "", callsign: str = ""):
 
 @app.get("/track")
 @app.get("/api/track")
-def track(icao24: str = "", time: int = 0, callsign: str = ""):
-    return execute(lambda: service.handle_track(icao24, time, callsign))
+def track(icao24: str = "", time: int = 0, callsign: str = "", source: str = ""):
+    return execute(lambda: service.handle_track(icao24, time, callsign, history_only=source == "history"))

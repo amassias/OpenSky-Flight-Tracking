@@ -19,7 +19,7 @@ import { FlightMap } from "../features/map/components/FlightMap";
 import { MapToolbar } from "../features/map/components/MapToolbar";
 import { OmniSearch } from "./components/OmniSearch";
 import { PanelBoundary } from "../shared/components/PanelBoundary";
-import { useLocalTrace } from "../features/flights/localTrace";
+import { useFlightTrack } from "../features/flights/hooks/useFlightTrack";
 import { newerFix, useSelectedFix } from "../features/flights/hooks/useSelectedFix";
 import { preloadable } from "../shared/preloadable";
 import { Topbar } from "./components/Topbar";
@@ -28,7 +28,7 @@ import { usePersistentState } from "../shared/hooks/usePersistentState";
 import { getUnits, setUnits } from "../shared/units";
 import { NO_FILTERS, activeFilterCount, filterAircraft, type AircraftGroup, type MapFilters } from "../features/map/mapFilters";
 import type { Airport, Flight, FlightMode, LiveAircraft, LiveFlightsResponse, MapTheme } from "../shared/types";
-import { matchingFlightTrack, emergencyInfo, liveAircraftToFlight, todayUtc } from "../shared/utils";
+import { emergencyInfo, liveAircraftToFlight, todayUtc } from "../shared/utils";
 
 // Panels that only appear after an interaction load on demand, keeping them out of the entry chunk.
 const AirportTab = lazy(() => import("../features/airports/components/AirportTab").then(module => ({ default: module.AirportTab })));
@@ -283,23 +283,7 @@ export function App() {
     [flightInfo.data, liveSelected, selectedFlight, route.data],
   );
 
-  const track = useQuery({
-    queryKey: ["track", detailsFlight?.icao24, detailsFlight?.primary_time ?? detailsFlight?.first_seen ?? 0, detailsFlight?.callsign, detailsFlight?.data_source],
-    queryFn: ({ signal }) => api.track(detailsFlight!.icao24, detailsFlight!.primary_time ?? detailsFlight!.first_seen ?? 0, signal, detailsFlight!.callsign),
-    enabled: Boolean(detailsFlight) && detailsFlight?.data_source !== "scheduled",
-    staleTime: 30_000,
-    refetchInterval: detailsFlight?.data_source === "live-nearby" ? 90_000 : false,
-    // Provider rate limits are transient: retry twice, and keep the drawn trace
-    // while the same aircraft's key changes (callsign or route arriving late).
-    retry: 2,
-    retryDelay: (attempt) => 1_000 * (attempt + 1),
-    placeholderData: (previous) => (previous?.track?.icao24 && previous.track.icao24.toLowerCase() === detailsFlight?.icao24.toLowerCase() ? previous : undefined),
-  });
-
-  const recordedTrack = useMemo(() => matchingFlightTrack(track.data, detailsFlight), [detailsFlight, track.data]);
-  // Last resort when no source has a trace: what this browser has seen since the click.
-  const seenTrack = useLocalTrace(detailsFlight?.icao24, detailsFlight?.callsign, selectedFix);
-  const currentTrack = recordedTrack?.track.path?.length || !seenTrack || detailsFlight?.data_source !== "live-nearby" ? recordedTrack : seenTrack;
+  const { track, currentTrack } = useFlightTrack(detailsFlight, selectedFix);
 
   // Only the selected aircraft is looked up, never every marker, to keep the
   // photo provider's traffic reasonable. The registration usually arrives a

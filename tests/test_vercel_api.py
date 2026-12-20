@@ -1,10 +1,11 @@
 import time
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from fastapi.testclient import TestClient
 
 from api.index import app
 from backend import server
+from backend.api_client import OpenSkyClient
 
 
 client = TestClient(app)
@@ -129,3 +130,29 @@ def test_delayed_emergency_snapshot_is_not_cached_by_the_cdn():
     assert response.json()["status"] == "delayed"
     assert response.json()["observed_at"] == now - 90
     assert response.headers["cache-control"] == "no-store"
+
+
+def test_current_trace_preview_reads_only_published_history(monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    now = int(time.time())
+    upstream = OpenSkyClient()
+    upstream._get_public_track = Mock(return_value={})
+    upstream._make_request = Mock(return_value={})
+    upstream.session.get = Mock()
+    upstream.session.get.return_value.json.return_value = {"abc123": [
+        [now - 280, 48, 2, 3000, 90, False, "TEST42"],
+        [now - 40, 48, 2.4, 4000, 90, False, "TEST42"],
+    ]}
+
+    with patch.object(server, "api_client", upstream):
+        result = client.get("/api/track?icao24=abc123&time=0&callsign=TEST42&source=history")
+        wrong_flight = client.get("/api/track?icao24=abc123&time=0&callsign=OTHER42&source=history")
+
+    assert result.status_code == 200
+    assert result.json()["track"]["source"] == "skytrace-history"
+    assert result.json()["path_count"] == 2
+    assert wrong_flight.json()["path_count"] == 0
+    upstream.session.get.assert_called_once()
+    assert upstream.session.get.call_args.args[0].endswith("/history-3.json")
+    upstream._get_public_track.assert_not_called()
+    upstream._make_request.assert_not_called()

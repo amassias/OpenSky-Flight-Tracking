@@ -262,11 +262,14 @@ class FlightDetailMixin:
 
         return payload
 
-    def _track_for_candidate_times(self, icao24, candidate_times, callsign=""):
+    def _track_for_candidate_times(self, icao24, candidate_times, callsign="", *, history_only=False):
         seen = set()
         attempted = []
         best_empty = {}
         last_error = None
+        options = {"callsign": callsign} if callsign else {}
+        if history_only:
+            options["history_only"] = True
 
         for raw_time in candidate_times:
             t = _safe_int(raw_time, default=None)
@@ -278,7 +281,7 @@ class FlightDetailMixin:
             attempted.append(t)
 
             try:
-                track = (self._client().get_track(icao24, t, callsign=callsign) if callsign else self._client().get_track(icao24, t)) or {}
+                track = self._client().get_track(icao24, t, **options) or {}
             except OpenSkyAPIError as exc:
                 # Try remaining timestamps, but preserve a provider outage as
                 # an error so the browser can retry rather than hide the chart.
@@ -301,7 +304,7 @@ class FlightDetailMixin:
             raise last_error
         return best_empty, attempted, None
 
-    def handle_track(self, icao24, time_param, callsign=""):
+    def handle_track(self, icao24, time_param, callsign="", *, history_only=False):
         code = _validate_icao24(icao24)
         track_time = _safe_int(time_param, default=0)
         if track_time is None:
@@ -315,7 +318,9 @@ class FlightDetailMixin:
                     "attempted_times": []}
 
         # Do not borrow another flight's timestamp when this trace is missing.
-        track_data, attempted_times, resolved_time = self._track_for_candidate_times(code, [track_time], callsign)
+        track_data, attempted_times, resolved_time = self._track_for_candidate_times(
+            code, [track_time], callsign, history_only=history_only,
+        )
         path = (track_data or {}).get("path") or []
         expected_callsign = "".join(str(callsign or "").upper().split())
         actual_callsign = "".join(str((track_data or {}).get("callsign") or "").upper().split())

@@ -86,6 +86,62 @@ for (const [language, label] of [
   });
 }
 
+test("shows the live flight and its partial trace while the recorded trace is pending", async ({ page }) => {
+  let releaseRecorded = () => {};
+  const recordedReady = new Promise<void>(resolve => { releaseRecorded = resolve; });
+  let recordedRequested = false;
+  await page.route("**/api/flight-info?*", async (route) => {
+    await recordedReady;
+    await route.fallback();
+  });
+  await page.route("**/api/track?*", async (route) => {
+    const historyOnly = new URL(route.request().url()).searchParams.get("source") === "history";
+    if (!historyOnly) {
+      recordedRequested = true;
+      await recordedReady;
+    }
+    const now = Math.floor(Date.now() / 1000);
+    const path = [
+      [now - 310, 49.0, 2.55, 5000, 60, false],
+      [now - 10, 49.1, 2.7, 8400, 70, false],
+    ];
+    if (!historyOnly) path.unshift([now - 610, 48.9, 2.4, 3000, 55, false]);
+    await route.fulfill({ json: { success: true, path_count: path.length, track: {
+      icao24: "39abcd", callsign: "AFR123",
+      source: historyOnly ? "skytrace-history" : "theairtraffic.com",
+      trace_kind: historyOnly ? "recent" : "full",
+      path,
+    } } });
+  });
+
+  try {
+    await page.locator(".aircraft-marker-wrap").first().dispatchEvent("click");
+    await expect(page.getByRole("heading", { name: "AFR123" })).toBeVisible();
+    await expect(page.locator(".live-readouts strong").first()).toBeVisible();
+    await expect.poll(() => recordedRequested).toBe(true);
+    await expect(page.getByText("SkyTrace history · partial trace")).toBeVisible();
+    await expect(page.locator(".altitude-hover-target")).toBeVisible();
+    await expect(page.locator(".route-endpoint-start")).toBeVisible();
+    await page.evaluate(() => {
+      const observer = new MutationObserver(() => {
+        if (!document.querySelector(".route-endpoint-start")) {
+          document.body.dataset.traceGap = "true";
+          observer.disconnect();
+        }
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+    });
+  } finally {
+    releaseRecorded();
+  }
+
+  await expect(page.getByRole("link", { name: "TheAirTraffic", exact: true })).toBeVisible();
+  await expect(page.getByText("SkyTrace history · partial trace")).toHaveCount(0);
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await expect(page.locator("body")).not.toHaveAttribute("data-trace-gap", "true");
+  await expect(page.locator(".route-endpoint-start")).toBeVisible();
+});
+
 test("collapses the traffic panel and brings it back", async ({ page }) => {
   const panel = page.getByRole("complementary", { name: "Traffic" });
   if (!(await panel.isVisible())) await page.getByRole("button", { name: "Open traffic panel" }).click();
