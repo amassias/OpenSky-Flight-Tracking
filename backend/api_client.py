@@ -32,6 +32,7 @@ PUBLISHED_SNAPSHOT_URL = (
 )
 # A published snapshot older than this is refused rather than shown as current.
 PUBLISHED_SNAPSHOT_MAX_AGE_SECONDS = 45 * 60
+GLOBAL_SNAPSHOT_DELAY_SECONDS = 180
 # After an OpenSky outage, viewport requests go straight to the public providers for this long.
 OPENSKY_DOWN_COOLDOWN_SECONDS = 120
 
@@ -700,16 +701,26 @@ class OpenSkyClient(PublicAdsbMixin, EmergencyFeedMixin, FlightAwareMixin, Track
                 raise OpenSkyAPIError("Published global snapshot has an unexpected shape.", status_code=502)
             return result
 
-        def recent(result):
-            taken_at = result.get("time")
-            return type(taken_at) in (int, float) and -60 <= time.time() - taken_at <= PUBLISHED_SNAPSHOT_MAX_AGE_SECONDS
-
         result = read()
-        if not recent(result) and url == PUBLISHED_SNAPSHOT_URL:
-            # A mutable branch URL can still serve the previous publication.
-            # Share the retry URL across instances for one minute.
-            result = read(params={"refresh": int(time.time()) // 60})
-        if not recent(result):
+        now = time.time()
+
+        def age(snapshot):
+            taken_at = snapshot.get("time")
+            if type(taken_at) in (int, float) and -60 <= now - taken_at:
+                return now - taken_at
+            return float("inf")
+
+        if age(result) > GLOBAL_SNAPSHOT_DELAY_SECONDS and url == PUBLISHED_SNAPSHOT_URL:
+            # The branch URL can lag a publication. Share the recheck URL for one minute.
+            try:
+                refreshed = read(params={"refresh": int(now) // 60})
+            except OpenSkyAPIError:
+                if age(result) > PUBLISHED_SNAPSHOT_MAX_AGE_SECONDS:
+                    raise
+            else:
+                if age(refreshed) < age(result):
+                    result = refreshed
+        if age(result) > PUBLISHED_SNAPSHOT_MAX_AGE_SECONDS:
             raise OpenSkyAPIError("The published global snapshot is too old to show as current.", status_code=503)
         return {**result, "provider": "opensky-published", "credit_cost": 0}
 

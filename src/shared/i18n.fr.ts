@@ -81,6 +81,7 @@ export const fr: Record<TranslationKey, string> = {
   "live.statusCount": "{count} avions",
   "live.statusDown": "Trafic en direct indisponible: {cause}",
   "live.zoomIn": "zoomez pour le direct",
+  "live.someSectorsDelayed": "certains secteurs en retard",
   "live.stalled": "actualisation interrompue",
   "list.aria": "Résultats de vols",
   "list.statusLabel": "Statut des vols",
@@ -664,6 +665,8 @@ export const fr: Record<TranslationKey, string> = {
   "cabin.variant": "Configuration de {seats} sièges",
   "watch.frame": "Cadrer les avions suivis en vue",
   "trace.partialHistory": "Historique SkyTrace · trace partielle",
+  "trace.partialBrowser": "Ce navigateur · trace partielle",
+  "trace.partial": "Trace partielle · commence à la première observation disponible",
   "trace.export": "Exporter la trace",
   "trace.exportAria": "Exporter la trace enregistrée",
 };

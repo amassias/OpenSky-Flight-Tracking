@@ -429,6 +429,23 @@ def test_track_drops_previous_legs_and_their_emergency_events():
     assert [event["code"] for event in payload["track"]["emergency_events"]] == ["7600"]
 
 
+def test_current_trace_keeps_observed_departure_ground_fix():
+    now = 1_800_000_000
+    arrival = [now - 900, 49, 2, 0, 90, True]
+    taxi = [now - 600, 49.001, 2, 0, 90, True]
+    takeoff = [now - 570, 49.01, 2, 150, 90, False]
+    climb = [now - 10, 50.1, 3.1, 4500, 90, False]
+    fake_client = Mock()
+    fake_client.get_track.return_value = {
+        "icao24": "39abcd", "callsign": "AFR123", "trace_kind": "full",
+        "path": [[now - 1000, 49, 2, 1000, 90, False], arrival, taxi, takeoff, climb],
+    }
+    with patch.object(server, "api_client", fake_client), patch.object(server.time, "time", return_value=now):
+        payload = handler().handle_track("39abcd", 0, "AFR123")
+    assert payload["track"]["path"] == [taxi, takeoff, climb]
+    assert payload["summary"]["start_time"] == taxi[0]
+
+
 def test_matching_operational_route_outranks_the_usual_callsign_route():
     now = server.time.time()
     fake = Mock()

@@ -33,7 +33,7 @@ import { isAircraftInBounds } from "../../flights/liveCache";
 import { useLiveTraffic } from "../useLiveTraffic";
 import { aircraftIconKind, altitudeColor, emergencyInfo, boundsEqual, expandBounds, formatAltitude, liveAircraftToFlight, quantizeBounds, type AircraftIconKind } from "../../../shared/utils";
 import { filterAircraft, type MapFilters } from "../mapFilters";
-import { catchUpPosition, isPositionEstimated, projectPosition, subscribeToFrame, subscribeToTick, useNowSeconds } from "../aircraftMotion";
+import { CATCH_UP_SECONDS, catchUpPosition, isPositionEstimated, projectPosition, subscribeToFrame, subscribeToTick, useNowSeconds } from "../aircraftMotion";
 import { describeLiveStatus, type LiveCause } from "../liveStatus";
 import { distanceText, flightLevelText, speedText, useUnits } from "../../../shared/units";
 import { boundsAround, circlePolygon, fromGlZoom, mercatorPixel, placementCenter, toGlZoom, visibleBoundsFromEdges, type Insets } from "../mapCamera";
@@ -300,10 +300,12 @@ const AircraftMarker = memo(function AircraftMarker({ aircraft, active, selected
   useEffect(() => subscribeToFrame((now) => {
     const current = aircraftRef.current;
     const marker = markerRef.current;
-    if (!marker || current.on_ground) return;
-    const projected = projectPosition(current, now);
     const pull = catchUp.current;
+    // Taxiing aircraft ease to each new observation without projecting between fixes.
+    if (!marker || (current.on_ground && !pull)) return;
+    const projected = projectPosition(current, now);
     const next = projected && pull ? catchUpPosition(pull.from, projected, now - pull.startedAt) : projected;
+    if (pull && now - pull.startedAt >= CATCH_UP_SECONDS) catchUp.current = null;
     const shown = marker.getLngLat();
     if (next && (next[0] !== shown.lat || next[1] !== shown.lng)) marker.setLngLat([next[1], next[0]]);
   }), [markerRef]);
@@ -1282,7 +1284,7 @@ export function FlightMap({
   const filteredCount = filteredStates.length;
   const hiddenByFilters = displayedLiveStates.length - filteredCount;
   const liveStatus = liveState.cause && !(liveState.fetching && liveState.loadedTiles === 0 && !hasLiveSnapshot)
-    ? describeLiveStatus({ count: filteredCount, cause: liveState.cause, reducedCoverage: Boolean(liveState.reducedCoverage) })
+    ? describeLiveStatus({ count: filteredCount, cause: liveState.cause, reducedCoverage: liveState.reducedCoverage ?? null })
     : liveState.error || liveState.failedTiles > 0
     ? hasLiveSnapshot ? translate("mapui.delayed", { count: filteredCount }) : translate("mapui.tempDown")
     : liveState.fetching && !hasLiveSnapshot

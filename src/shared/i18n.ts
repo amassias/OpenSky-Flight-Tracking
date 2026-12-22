@@ -86,6 +86,7 @@ export const en = {
   "live.statusCount": "{count} aircraft",
   "live.statusDown": "Live traffic unavailable: {cause}",
   "live.zoomIn": "zoom in for live traffic",
+  "live.someSectorsDelayed": "some sectors delayed",
   "live.stalled": "updates paused",
   "list.aria": "Flight results",
   "list.statusLabel": "Flight status",
@@ -669,6 +670,8 @@ export const en = {
   "cabin.variant": "{seats}-seat configuration",
   "watch.frame": "Frame watched aircraft in view",
   "trace.partialHistory": "SkyTrace history · partial trace",
+  "trace.partialBrowser": "This browser · partial trace",
+  "trace.partial": "Partial trace · starts at the first available observation",
   "trace.export": "Export trace",
   "trace.exportAria": "Export recorded trace",
 } as const;

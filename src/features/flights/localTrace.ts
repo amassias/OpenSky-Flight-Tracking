@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { LiveAircraft, TrackPoint, TrackResponse } from "../../shared/types";
 
 const MAX_POINTS = 720;
@@ -23,14 +23,15 @@ export function localTrace(icao24: string, callsign: string | null | undefined, 
 
 /** Collects the positions of the selected aircraft as they arrive. */
 export function useLocalTrace(icao24: string | undefined, callsign: string | null | undefined, fix: LiveAircraft | null): TrackResponse | undefined {
-  const [points, setPoints] = useState<TrackPoint[]>([]);
-  const owner = useRef<string | undefined>(undefined);
+  const selection = icao24 ? `${icao24.toLowerCase()}:${(callsign ?? "").replace(/\s/g, "").toUpperCase()}` : null;
+  const [history, setHistory] = useState<{ selection: string | null; points: TrackPoint[] }>({ selection: null, points: [] });
   useEffect(() => {
-    if (owner.current !== icao24) { owner.current = icao24; setPoints([]); }
-  }, [icao24]);
-  useEffect(() => {
-    if (!fix || !icao24 || fix.icao24.toLowerCase() !== icao24.toLowerCase()) return;
-    setPoints((current) => addFix(owner.current === icao24 ? current : [], fix));
-  }, [fix, icao24]);
-  return useMemo(() => (icao24 ? localTrace(icao24, callsign, points) : undefined), [icao24, callsign, points]);
+    setHistory(current => {
+      const points = current.selection === selection ? current.points : [];
+      const updated = fix && icao24 && fix.icao24.toLowerCase() === icao24.toLowerCase() ? addFix(points, fix) : points;
+      return current.selection === selection && current.points === updated ? current : { selection, points: updated };
+    });
+  }, [fix, icao24, selection]);
+  return useMemo(() => icao24 && selection === history.selection
+    ? localTrace(icao24, callsign, history.points) : undefined, [icao24, callsign, history, selection]);
 }

@@ -105,7 +105,7 @@ test('a successful but 44-minute-old snapshot switches to fresh local positions 
 });
 
 
-test('a delayed local fallback cannot erase the last global observations', async ({ page }) => {
+test('a delayed local fallback keeps the last global observations without claiming live coverage', async ({ page }) => {
   const snapshotTime = Math.floor(Date.now() / 1000) - 600;
   const aircraft = [
     ['400000', 'CONTEXT1', 48, 5, 10000, 10000, 200, 90, 0, 0, null, 3, 'adsb', 5],
@@ -118,7 +118,7 @@ test('a delayed local fallback cannot erase the last global observations', async
     }] },
   }));
   await page.goto('/?at=48,5,5');
-  await expect(page.locator('.map-status')).toContainText('zoom in for live traffic', { timeout: 10_000 });
+  await expect(page.locator('.map-status')).toContainText('updates paused', { timeout: 10_000 });
   await expect(page.locator('[data-icao24="400000"]')).toHaveCount(1);
   await expect(page.locator('[data-icao24="400001"]')).toHaveCount(1);
 });

@@ -14,13 +14,13 @@ const REACH = 0.5;
  */
 export function useSelectedFix(selected: Flight | null, enabled: boolean): LiveAircraft | null {
   const [last, setLast] = useState<LiveAircraft | null>(null);
-  const known = last && selected && last.icao24.toLowerCase() === selected.icao24.toLowerCase() ? last : null;
+  const known = last && selected && sameLiveFlight(selected, last) ? last : null;
   const latitude = known?.latitude ?? selected?.latitude;
   const longitude = known?.longitude ?? selected?.longitude;
   const current = Boolean(selected && selected.data_source !== "scheduled" && selected.data_source !== "opensky"
     && (selected.data_source === "live-nearby" || selected.primary_time === 0));
   useQuery({
-    queryKey: ["selected-fix", selected?.icao24],
+    queryKey: ["selected-fix", selected?.icao24, selected?.callsign],
     enabled: enabled && current && latitude != null && longitude != null,
     queryFn: async ({ signal }) => {
       const response = await api.liveFlights({
@@ -28,8 +28,10 @@ export function useSelectedFix(selected: Flight | null, enabled: boolean): LiveA
         lomin: Math.max(-180, longitude! - REACH), lomax: Math.min(180, longitude! + REACH),
       }, signal, true);
       const found = response.states.find(aircraft => sameLiveFlight(selected!, aircraft)) ?? null;
-      // A missed round keeps the last position: the panel says when the signal is lost.
-      if (found) setLast(found);
+      // Missing or cached answers must not move this flight back to an older fix.
+      if (found && !signal.aborted) {
+        setLast(previous => previous && sameLiveFlight(selected!, previous) ? newerFix(previous, found) : found);
+      }
       return found;
     },
     refetchInterval: REFRESH_MS,

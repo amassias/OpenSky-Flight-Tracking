@@ -4,6 +4,8 @@ import { translate } from "../../shared/i18n";
 
 /** Why the live feed is degraded: our server, OpenSky, or the OpenSky credit budget. */
 export type LiveCause = "backend" | "provider" | "quota";
+/** Some Local feed sectors are current, but the whole map view is not. */
+export type ReducedCoverage = "wide" | "local" | null;
 
 const CAUSE_KEY = { backend: "live.causeBackend", provider: "live.causeProvider", quota: "live.causeQuota" } as const;
 
@@ -23,16 +25,17 @@ export function causeFromReason(reason: DegradedReason | undefined): LiveCause {
 interface LiveStatusInput {
   count: number;
   cause: LiveCause | null;
-  /** Only the area around the centre is current: the world view is behind. */
-  reducedCoverage: boolean;
+  reducedCoverage: ReducedCoverage;
 }
 
 /** Map status line: a few words, with no ages. */
 export function describeLiveStatus({ count, cause, reducedCoverage }: LiveStatusInput): string {
   const counted = translate("live.statusCount", { count });
   if (!cause) return counted;
+  if (reducedCoverage === "wide") return `${counted} · ${translate("live.zoomIn")}`;
+  if (reducedCoverage === "local") return `${counted} · ${translate("live.someSectorsDelayed")}`;
   if (count === 0) return translate("live.statusDown", { cause: translate(CAUSE_KEY[cause]) });
-  return `${counted} · ${translate(reducedCoverage ? "live.zoomIn" : "live.stalled")}`;
+  return `${counted} · ${translate("live.stalled")}`;
 }
 
 /** What the empty "In view" list says: the real cause, or advice to move the map. */

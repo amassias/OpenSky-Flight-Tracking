@@ -3,7 +3,7 @@ import { api, ApiError } from "../../shared/api";
 import type { Bounds, LiveAircraft, LiveFlightsResponse } from "../../shared/types";
 import { splitBoundsIntoTiles, viewportTileCount } from "../../shared/utils";
 import { newestFix, preserveAirframeAppearance, isAircraftInBounds, LIVE_AIRCRAFT_CACHE_TTL_MS, pruneExpiredViewportCache, viewportCacheKey, writeViewportCache, type ViewportCacheEntry } from "../flights/liveCache";
-import { causeFromError, causeFromReason, type LiveCause } from "./liveStatus";
+import { causeFromError, causeFromReason, type LiveCause, type ReducedCoverage } from "./liveStatus";
 
 const REDUCED_COVERAGE_CELLS = 4;
 const LOCAL_FEED_REFRESH_SECONDS = 8;
@@ -11,6 +11,29 @@ const DELAYED_SNAPSHOT_SECONDS = 180;
 
 function isDelayed({ time }: LiveFlightsResponse): boolean {
   return time != null && Date.now() / 1000 - time > DELAYED_SNAPSHOT_SECONDS;
+}
+
+function currentCell(response: LiveFlightsResponse): boolean {
+  return !response.degraded && response.coverage_complete !== false && !isDelayed(response);
+}
+
+async function loadLocalCell(cell: Bounds, signal: AbortSignal, canUseOpenSky: boolean): Promise<LiveFlightsResponse> {
+  let publicAnswer: LiveFlightsResponse | undefined;
+  try {
+    publicAnswer = await api.liveFlights(cell, signal, true);
+    if (currentCell(publicAnswer) || !canUseOpenSky) return publicAnswer;
+  } catch (error) {
+    if (signal.aborted || !canUseOpenSky) throw error;
+  }
+  try {
+    signal.throwIfAborted();
+    const alternate = await api.liveFlights(cell, signal, false);
+    if (!publicAnswer || currentCell(alternate)) return alternate;
+    return (alternate.time ?? 0) > (publicAnswer.time ?? 0) ? alternate : publicAnswer;
+  } catch (error) {
+    if (signal.aborted || !publicAnswer) throw error;
+    return publicAnswer;
+  }
 }
 
 interface ProgressiveLiveState {
@@ -22,8 +45,7 @@ interface ProgressiveLiveState {
   error: string | null;
   /** Why the live feed is degraded, or null while it is healthy. */
   cause?: LiveCause | null;
-  /** Only Local feed cells answered because the Global snapshot was unavailable. */
-  reducedCoverage?: boolean;
+  reducedCoverage?: ReducedCoverage;
 }
 
 /** The last Global snapshot: never erased, replaced only by a newer one. */
@@ -87,7 +109,7 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
   const globalCacheRef = useRef<{ response: LiveFlightsResponse; until: number } | null>(null);
   const globalRequestRef = useRef<Promise<LiveFlightsResponse> | null>(null);
   const keptSnapshotRef = useRef<KeptSnapshot | null>(null);
-  const degradationRef = useRef<{ cause: LiveCause | null; reducedCoverage: boolean }>({ cause: null, reducedCoverage: false });
+  const degradationRef = useRef<{ cause: LiveCause | null; reducedCoverage: ReducedCoverage }>({ cause: null, reducedCoverage: null });
   useEffect(() => {
     if (!bounds || !liveAvailable || !liveEnabled) return;
     const controller = new AbortController();
@@ -173,7 +195,7 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
         coverage_tiles: 1,
         coverage_complete: true,
       };
-      setLiveState({ data: covered, fetching: false, loadedTiles: 1, totalTiles: 1, failedTiles: 0, error: null, cause: null, reducedCoverage: false });
+      setLiveState({ data: covered, fetching: false, loadedTiles: 1, totalTiles: 1, failedTiles: 0, error: null, cause: null, reducedCoverage: null });
 
       const wait = Math.max(1_000, coverage.until - Date.now());
       const timer = setTimeout(requestLiveRefresh, wait);
@@ -190,10 +212,11 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
     // The Global snapshot says how soon it can be refreshed; the Local feed
     // refreshes every 5 to 10 s.
     const minRefreshSeconds = wideView ? 20 : 5;
-    let refreshAfterSeconds = wideView ? 20 : LOCAL_FEED_REFRESH_SECONDS;
+    let refreshAfterSeconds = minRefreshSeconds;
     // Carried over until this round says otherwise, so the status does not flicker.
     let cause: LiveCause | null = degradationRef.current.cause;
-    let reducedCoverage = wideView && degradationRef.current.reducedCoverage;
+    const previousCoverage = degradationRef.current.reducedCoverage;
+    let reducedCoverage = previousCoverage === (wideView ? "wide" : "local") ? previousCoverage : null;
     let globalRefreshAt: number | undefined;
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -257,15 +280,7 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
 
     const loadTile = async (tile: Bounds) => {
       try {
-        // If the quick public feed is unavailable, the authenticated call still answers.
-        const localCell = (cell: Bounds) => api.liveFlights(cell, controller.signal, true).then((quick) => {
-          // The public feed answers "degraded and empty" while it is rate limited.
-          if (quick.degraded && quick.states.length === 0) throw new Error("Public feed unavailable");
-          return quick;
-        }).catch((error) => {
-          if (controller.signal.aborted || !liveAvailable || liveProbePending) throw error;
-          return api.liveFlights(cell, controller.signal, false);
-        });
+        const localCell = (cell: Bounds) => loadLocalCell(cell, controller.signal, !liveProbePending);
         let response: LiveFlightsResponse;
         let globalResponse = false;
         let covered: Bounds[] = [tile];
@@ -284,7 +299,7 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
             if (controller.signal.aborted) return;
             // A degraded answer is the last snapshot, labelled with its real age.
             cause = response.degraded ? causeFromReason(response.degraded_reason) : null;
-            reducedCoverage = false;
+            reducedCoverage = null;
             if (response.degraded) covered = [];
             const kept = keptSnapshotRef.current;
             const keptTime = kept?.observation.time;
@@ -321,18 +336,19 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
             const answers = await Promise.allSettled(cells.map(localCell));
             const answered = answers.flatMap((answer, index) => answer.status === "fulfilled" ? [{ cell: cells[index], response: answer.value }] : []);
             if (!answered.length) throw error;
-            reducedCoverage = true;
             // Stale data is useful as context, but only a current cell can
             // establish that an aircraft missing from its answer has left.
-            covered = answered.filter(item => !item.response.degraded && !isDelayed(item.response)).map(item => item.cell);
-            const latest = answered.reduce((best, item) =>
+            const current = answered.filter(item => currentCell(item.response));
+            covered = current.map(item => item.cell);
+            reducedCoverage = covered.length ? "wide" : null;
+            const latest = (current.length ? current : answered).reduce((best, item) =>
               (item.response.time ?? 0) > (best.response.time ?? 0) ? item : best,
             );
             response = { ...latest.response, states: answered.flatMap(item => item.response.states) };
           }
         } else {
           response = await localCell(tile);
-          if (response.degraded || isDelayed(response)) {
+          if (!currentCell(response)) {
             covered = [];
             degradedTiles += 1;
             cause = causeFromReason(response.degraded_reason);
@@ -345,7 +361,11 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
         coveredTiles.push(...covered);
         latestTime = Math.max(latestTime ?? 0, response.time ?? 0) || latestTime;
         provider = response.provider || provider;
-        refreshAfterSeconds = Math.max(minRefreshSeconds, wideView ? refreshAfterSeconds : 0, response.refresh_after_seconds ?? refreshAfterSeconds);
+        if (wideView || covered.length) {
+          const defaultInterval = wideView ? minRefreshSeconds : LOCAL_FEED_REFRESH_SECONDS;
+          refreshAfterSeconds = Math.max(refreshAfterSeconds, response.refresh_after_seconds ?? defaultInterval);
+        }
+        if (!wideView && cause && coveredTiles.length) reducedCoverage = "local";
         cacheTimestamp = Date.now();
         const data = snapshot();
         saveViewportCache();
@@ -355,6 +375,7 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
         if (controller.signal.aborted) return;
         failedTiles += 1;
         cause = wideView ? cause ?? causeFromError(error) : causeFromError(error);
+        if (!wideView && coveredTiles.length) reducedCoverage = "local";
         setLiveState({
           data: retained.size || worldFallback.size ? snapshot() : null,
           fetching: true,
@@ -385,7 +406,10 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
         }
       }
       saveViewportCache();
-      if (!wideView && failedTiles === 0 && degradedTiles === 0) cause = null;
+      if (!wideView) {
+        if (failedTiles === 0 && degradedTiles === 0) cause = null;
+        reducedCoverage = cause && coveredTiles.length ? "local" : null;
+      }
       degradationRef.current = { cause, reducedCoverage };
       if (!wideView && failedTiles === 0 && loadedTiles > 0 && !cause) {
         coverageRef.current = { bounds, until: Date.now() + Math.max(minRefreshSeconds, refreshAfterSeconds) * 1_000 };
@@ -405,7 +429,8 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
       // refresh interval with a blank or stale map.
       const retrySoon = failedTiles > 0 || (!wideView && retained.size === 0);
       // While degraded, retry gently: the server already holds the last snapshot.
-      const wait = retrySoon ? (cause ? 30_000 : 5_000) : Math.max(cause ? 30 : minRefreshSeconds, refreshAfterSeconds) * 1_000;
+      const wait = reducedCoverage === "local" ? Math.max(1_000, refreshAfterSeconds * 1_000 - (Date.now() - now))
+        : retrySoon ? (cause ? 30_000 : 5_000) : Math.max(cause ? 30 : minRefreshSeconds, refreshAfterSeconds) * 1_000;
       refreshTimer = setTimeout(requestLiveRefresh, globalRefreshAt == null ? wait : Math.min(wait, Math.max(1_000, globalRefreshAt - Date.now())));
     });
 

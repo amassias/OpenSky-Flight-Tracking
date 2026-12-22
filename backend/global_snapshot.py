@@ -17,7 +17,7 @@ import threading
 import time
 from typing import Any, Callable, Dict, List, Literal, Optional
 
-from backend.api_client import OpenSkyAPIError
+from backend.api_client import GLOBAL_SNAPSHOT_DELAY_SECONDS, OpenSkyAPIError
 from backend.data_loader import live_airline
 
 # Why a Global snapshot is stale: the credit budget or an upstream rate limit ("quota"),
@@ -142,7 +142,7 @@ class GlobalSnapshot:
         assert self._snapshot is not None
         # `age_seconds` is true when the answer is built only; `time` is the absolute snapshot time.
         age = max(0, int(now - self._snapshot["time"]))
-        if age > 180 and not degraded_notice:
+        if age > GLOBAL_SNAPSHOT_DELAY_SECONDS and not degraded_notice:
             degraded_notice = "Global snapshot delayed. Showing the last observation."
             reason = "provider"
         payload = {**self._snapshot, "age_seconds": age, "refresh_after_seconds": self.refresh_seconds}

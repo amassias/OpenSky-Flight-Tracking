@@ -1,10 +1,56 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { api } from "../../shared/api";
-import type { Bounds, LiveAircraft } from "../../shared/types";
+import type { Bounds, LiveAircraft, LiveFlightsResponse } from "../../shared/types";
 import { useLiveTraffic } from "./useLiveTraffic";
 
 afterEach(() => vi.restoreAllMocks());
+
+function liveAnswer(time: number, states: LiveAircraft[], extra?: Partial<LiveFlightsResponse>): LiveFlightsResponse {
+  return { success: true, count: states.length, time, time_iso: null, states, ...extra };
+}
+
+it("uses the alternate local response when the public response holds a delayed position", async () => {
+  const now = Math.floor(Date.now() / 1000);
+  const stale: LiveAircraft = { icao24: "781a94", callsign: "DKH1564", latitude: 3.881, longitude: 104.411, time_position: now - 309 };
+  const fresh = { ...stale, latitude: 4.12, longitude: 104.65, time_position: now - 2 };
+  const request = vi.spyOn(api, "liveFlights").mockImplementation(async (_bounds, _signal, publicOnly) => publicOnly
+    ? liveAnswer(now - 234, [stale], { degraded: true })
+    : liveAnswer(now, [fresh]));
+  const bounds: Bounds = { lamin: 3.5, lamax: 4.5, lomin: 104, lomax: 105 };
+  const visibleBoundsRef = { current: bounds };
+  const { result } = renderHook(() => useLiveTraffic({
+    bounds, visibleBoundsRef, liveAvailable: true, liveEnabled: true, liveProbePending: false,
+  }));
+  await waitFor(() => {
+    expect(result.current.liveState.fetching).toBe(false);
+    expect(result.current.liveState.data?.states).toEqual([fresh]);
+  });
+  expect(result.current.liveState.cause).toBeNull();
+  expect(request.mock.calls.map(([, , publicOnly]) => publicOnly)).toEqual([true, false]);
+});
+
+it("continues refreshing the covered part of a close viewport while another cell is delayed", async () => {
+  const now = Math.floor(Date.now() / 1000);
+  const first: LiveAircraft = { icao24: "111111", callsign: "LOCAL1", latitude: 0.1, longitude: 102, time_position: now - 2 };
+  const stale: LiveAircraft = { icao24: "222222", callsign: "LOCAL2", latitude: 0.1, longitude: 107, time_position: now - 309 };
+  const bounds: Bounds = { lamin: 0, lamax: 1, lomin: 100, lomax: 108 };
+  const visibleBoundsRef = { current: bounds };
+  vi.spyOn(api, "liveFlights").mockImplementation(async (tile, _signal, publicOnly) => {
+    if (tile.lomin < 104) return liveAnswer(now, [first], { refresh_after_seconds: 8 });
+    if (publicOnly) return liveAnswer(now - 234, [stale], { degraded: true, refresh_after_seconds: 30 });
+    throw new Error("Tile unavailable");
+  });
+  const { result } = renderHook(() => useLiveTraffic({
+    bounds, visibleBoundsRef, liveAvailable: true, liveEnabled: true, liveProbePending: false,
+  }));
+  await waitFor(() => {
+    expect(result.current.liveState.fetching).toBe(false);
+    expect(result.current.liveState.data?.states).toEqual([first, stale]);
+  });
+  expect(result.current.liveState.data).toMatchObject({ coverage_complete: false, refresh_after_seconds: 8 });
+  expect(result.current.liveState.reducedCoverage).toBe("local");
+});
 
 it("merges only the requested viewport while keeping the world available for a pan", async () => {
   const now = Math.floor(Date.now() / 1000);

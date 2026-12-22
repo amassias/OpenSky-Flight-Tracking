@@ -209,6 +209,7 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
     };
   }, [airframe, liveFlight]);
   const path = useMemo(() => track?.track.path ?? [], [track]);
+  const hasTrackAltitude = path.some(point => point[3] != null && Number.isFinite(point[3]));
   const shareImage = async () => {
     try {
       const { shareCardBlob, shareCardContent } = await import("../shareCard");
@@ -225,6 +226,9 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
     }
   };
   const traceSource = TRACE_SOURCES[track?.track.source ?? ""];
+  const partialTraceLabel = track?.track.source === "skytrace-history" ? "trace.partialHistory"
+    : track?.track.source === "this-browser" ? "trace.partialBrowser"
+    : track?.track.trace_kind === "recent" ? "trace.partial" : null;
   const airframeHistory = useAirframeHistory(flight.icao24);
   // An aircraft in the air cannot be on a leg that has already arrived: that
   // record is the previous flight under the same callsign, so leave it out.
@@ -435,8 +439,8 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
       {path.length > 1 && <Suspense fallback={null}><ReplayControls key={`${flight.icao24}-${flight.primary_time}`} path={path} icao24={flight.icao24} initialTime={replayTime}
         onShare={onShareReplay ? (start, instant) => onShareReplay(flight, flight.primary_time || start, instant) : undefined} /></Suspense>}
       {replayTime != null && !trackLoading && path.length < 2 && <p role="status">{t("replay.unavailable")}</p>}
-      {(path.some(point => point[3] != null && Number.isFinite(point[3])) || Boolean(trackError)) && flight.data_source !== "scheduled" && <Section title={t("details.altitudeProfile")} aside={trackLoading ? t("details.updating") : undefined} open>
-        {path.some(point => point[3] != null && Number.isFinite(point[3])) ? <>
+      {(hasTrackAltitude || path.length === 0 || Boolean(trackError)) && flight.data_source !== "scheduled" && <Section title={t("details.altitudeProfile")} aside={trackLoading ? t("details.updating") : undefined} open>
+        {hasTrackAltitude ? <>
           <Suspense fallback={null}><AltitudeChart points={path} /></Suspense>
 
           {hasExportableTrace(track) && <div className="trace-export" role="group" aria-label={t("trace.exportAria")}>
@@ -447,10 +451,10 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
           </div>}
           {traceSource && <p className="conditions-note trace-provenance"><a href={traceSource.url} target="_blank" rel="noreferrer">{traceSource.name}</a></p>}
           {trackError && <div className="track-refresh-notice"><p>{t("panel.updatesDelayed")}</p><button type="button" className="text-button" onClick={onRetryTrack}>{t("panel.retryTrack")}</button></div>}
-        </> : <div className="track-refresh-notice" role="status"><p className="track-error" title={trackError}>{t("panel.noTrack")}</p><button className="text-button" type="button" onClick={onRetryTrack}>{t("panel.retryTrack")}</button></div>}
+        </> : !trackLoading && <div className="track-refresh-notice" role="status"><p className="track-error" title={trackError}>{t("panel.noTrack")}</p><button className="text-button" type="button" onClick={onRetryTrack}>{t("panel.retryTrack")}</button></div>}
       </Section>}
 
-      {track?.track.source === "skytrace-history" && <p className="conditions-note trace-provenance">{t("trace.partialHistory")}</p>}
+      {partialTraceLabel && <p className="conditions-note trace-provenance">{t(partialTraceLabel)}</p>}
       <nav className="external-trackers" aria-label={t("panel.trackersAria")}>
         <span>{t("panel.alsoOn")}</span>
         {externalTrackers(flight).map((link) => (

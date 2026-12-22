@@ -38,7 +38,7 @@ def _iso_from_timestamp(timestamp):
     return datetime.fromtimestamp(ts, tz=timezone.utc).isoformat()
 
 
-def _extract_current_flight_leg(path, gap_seconds=1800):
+def _extract_current_flight_leg(path, gap_seconds=1800, *, include_departure_fix=False):
     """Trim a multi-rotation trace down to just the most recent flight leg.
 
     Track providers (OpenSky and the adsb.lol fallback alike) can return one
@@ -48,7 +48,8 @@ def _extract_current_flight_leg(path, gap_seconds=1800):
     A leg boundary is a landing (on_ground True) followed later by another
     takeoff (on_ground False again), or a reception gap wider than
     ``gap_seconds`` with no data at all. We keep only the last leg, which is
-    the aircraft's current or most recently completed flight.
+    the aircraft's current or most recently completed flight. When requested,
+    retain the immediately preceding ground fix as the observed departure.
     """
     if not path:
         return path
@@ -70,9 +71,9 @@ def _extract_current_flight_leg(path, gap_seconds=1800):
             leg_start = index
             continue
 
-        if previous_on_ground and not on_ground:
+        if previous_on_ground is True and on_ground is False:
             # A takeoff following a ground stop starts a new leg.
-            leg_start = index
+            leg_start = index - 1 if include_departure_fix else index
 
     return path[leg_start:]
 

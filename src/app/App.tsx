@@ -272,7 +272,7 @@ export function App() {
     [flightInfo.data, liveSelected, selectedFlight, route.data],
   );
 
-  const { track, currentTrack } = useFlightTrack(detailsFlight, selectedFix);
+  const { track, currentTrack, trackLoading } = useFlightTrack(detailsFlight, liveSelected);
 
   // Only the selected aircraft is looked up, never every marker, to keep the
   // photo provider's traffic reasonable. The registration usually arrives a
@@ -750,7 +750,7 @@ export function App() {
               onShareReplay={shareReplay}
               flight={detailsFlight}
               track={currentTrack}
-              trackLoading={track.isFetching}
+              trackLoading={trackLoading}
               trackError={track.error ? readableApiError(track.error) : undefined}
               routeLoading={!detailsFlight.departure_airport && !detailsFlight.arrival_airport && (route.isFetching || flightInfo.isFetching)}
               photo={photo.data}

@@ -105,6 +105,30 @@ test('close zoom refreshes the Local feed every 5 to 10 seconds', async ({ page 
   }
 });
 
+test('a taxiing aircraft follows its next reported position without zooming', async ({ page }) => {
+  await mockApi(page, []);
+  await page.clock.install();
+  const now = Math.floor(Date.now() / 1000);
+  let nextFix = false;
+  await page.route('**/api/live-flights**', route => {
+    const time = nextFix ? now + 8 : now;
+    return route.fulfill({ json: {
+      count: 1, time, provider: 'adsb.fi', refresh_after_seconds: 8,
+      states: [{ icao24: 'abc123', callsign: 'TAXI1', latitude: 49, longitude: nextFix ? 2.51 : 2.5,
+        on_ground: true, velocity: 15, true_track: 90, time_position: time }],
+    } });
+  });
+  await page.goto('/?at=49,2.5,11');
+  const marker = page.locator('.aircraft-marker-wrap').filter({ has: page.locator('[data-icao24="abc123"]') });
+  await expect(marker).toBeVisible();
+  const initialX = (await marker.boundingBox())!.x;
+
+  nextFix = true;
+  await page.clock.fastForward(8_100);
+  await expect.poll(async () => (await marker.boundingBox())!.x).toBeGreaterThan(initialX + 10);
+  await expect(marker).toHaveAttribute('data-estimated', 'false');
+});
+
 test('the map credits OpenSky, adsb.fi and adsb.lol', async ({ page }) => {
   await mockApi(page, []);
   await page.goto('/');

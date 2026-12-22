@@ -100,12 +100,13 @@ test('reveals labels with zoom, hides failed logos, and animates only flying rot
   await page.goto('/?at=48.5,2.2,7');
   await expect(page.locator('.aircraft-marker')).toHaveCount(4);
   await expect(page.locator('.aircraft-label')).toHaveCount(0);
+  await expect(page.locator('.airline-logo')).toHaveCount(0);
   for (let zoom = 8; zoom <= 12; zoom++) {
     await page.getByRole('button', { name: 'Zoom in', exact: true }).click({ force: true });
     // Each press zooms one level from where the camera is, so let it arrive first.
     await expect(page.locator('.flight-map.map-camera-moving')).toHaveCount(0);
     await expect(page.locator('.aircraft-label').first()).toBeVisible();
-    if (zoom < 10) await expect(page.locator('.airline-logo')).toHaveCount(0);
+    if (zoom === 8 && !isMobile) await expect(page.locator('.airline-logo').first()).toBeVisible();
   }
   // On a 375 px screen collision avoidance may hide every ordinary label; the selected one is checked below.
   if (!isMobile) await expect(page.locator('.label-level-3 i').first()).toBeVisible();

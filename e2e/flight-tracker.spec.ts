@@ -132,6 +132,52 @@ test("shows the live flight and its partial trace while the recorded trace is pe
   await expect(page.locator(".route-endpoint-start")).toBeVisible();
 });
 
+for (const pointCount of [0, 1]) {
+  test(`draws the history trace when the recorded request quickly returns ${pointCount} points`, async ({ page }) => {
+    const now = Math.floor(Date.now() / 1000);
+    await page.route("**/api/track?*", route => {
+      const history = new URL(route.request().url()).searchParams.get("source") === "history";
+      const path = [[now - 310, 49.0, 2.55, 5000, 60, false], [now - 10, 49.1, 2.7, 8400, 70, false]];
+      return route.fulfill({ json: { success: true, track: {
+        icao24: "39abcd", callsign: "AFR123",
+        source: history ? "skytrace-history" : "theairtraffic.com",
+        path: history ? path : path.slice(0, pointCount),
+      } } });
+    });
+
+    await page.locator(".aircraft-marker-wrap").first().dispatchEvent("click");
+    await expect(page.getByText("SkyTrace history · partial trace")).toBeVisible({ timeout: 2_500 });
+    await expect(page.locator(".altitude-hover-target")).toBeVisible();
+  });
+}
+
+test("keeps observing a flight selected from the world snapshot and draws the browser trail", async ({ page }) => {
+  const now = Math.floor(Date.now() / 1000);
+  await page.route("**/api/global-snapshot", route => route.fulfill({ json: {
+    success: true, provider: "opensky", time: now, count: 1,
+    fields: ["icao24", "callsign", "latitude", "longitude", "baro_altitude", "on_ground", "fix_age"],
+    aircraft: [["39abcd", "AFR123", 49.1, 2.7, 8400, false, 10]],
+  } }));
+  await page.route("**/api/live-flights?*", route => route.fulfill({ json: {
+    success: true, time: now, count: 1, states: [{
+      icao24: "39abcd", callsign: "AFR123", latitude: 49.11, longitude: 2.71, baro_altitude: 8500,
+      on_ground: false, time_position: now, source: "adsb.fi", data_source: "live-nearby",
+    }],
+  } }));
+  await page.route("**/api/track?*", route => route.fulfill({ json: { success: true, track: {} } }));
+  await page.goto("/?at=49.1,2.7,5");
+
+  const selectedRefresh = page.waitForRequest(request => {
+    const url = new URL(request.url());
+    return url.pathname === "/api/live-flights" && url.searchParams.get("fallback") === "1"
+      && Number(url.searchParams.get("lamin")) === 48.6;
+  }, { timeout: 4_000 });
+  await page.locator(".aircraft-marker-wrap").first().dispatchEvent("click");
+  await selectedRefresh;
+  await expect(page.getByText("This browser · partial trace")).toBeVisible();
+  await expect(page.locator(".altitude-hover-target")).toBeVisible();
+});
+
 test("collapses the traffic panel and brings it back", async ({ page }) => {
   const panel = page.getByRole("complementary", { name: "Traffic" });
   if (!(await panel.isVisible())) await page.getByRole("button", { name: "Open traffic panel" }).click();

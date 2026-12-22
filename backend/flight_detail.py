@@ -349,9 +349,11 @@ class FlightDetailMixin:
         leg_start = track_data.get("leg_start")
         if track_time == 0 and isinstance(leg_start, (int, float)):
             full_path = [p for p in full_path if p[0] >= leg_start]
-        path = _extract_current_flight_leg(full_path)
+        path = _extract_current_flight_leg(full_path, include_departure_fix=track_time == 0)
         current_leg_track = dict(track_data)
         current_leg_track["path"] = path
+        if track_time == 0 and path and (len(path[0]) < 6 or path[0][5] is not True):
+            current_leg_track["trace_kind"] = "recent"
         current_leg_track["emergency_events"] = [event for event in track_data.get("emergency_events", [])
             if path and event.get("last_seen", 0) >= path[0][0]
             and (not expected_callsign or "".join(str(event.get("callsign") or "").upper().split()) == expected_callsign)]
