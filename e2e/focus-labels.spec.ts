@@ -15,7 +15,7 @@ test.use({ viewport: { width: 1100, height: 760 } });
 function traffic() {
   const rows: unknown[][] = [];
   const row = (icao24: string, callsign: string, lat: number, lon: number, squawk: string) =>
-    rows.push([icao24, callsign, lat, lon, 10000, 10000, 200, 90, 0, 0, squawk, 3, 'adsb', 5]);
+    rows.push([icao24, callsign, lat, lon, 10000, 10000, icao24 === 'c00003' ? 0 : 200, 90, 0, 0, squawk, 3, 'adsb', 5]);
   for (let i = 0; i < 900; i += 1) row((0xa00000 + i).toString(16), `DENSE${i}`, 48 - 0.12 + Math.floor(i / 30) * 0.008, 5.9 + (i % 30) * 0.01, '1000');
   for (let i = 0; i < 16; i += 1) row((0xc00000 + i).toString(16), `NEAR${i}`, 48 + ((i % 8) - 3) * 0.065, 5 + Math.floor(i / 8) * 0.3, '1000');
   row('b00001', 'MAYDAY1', 48.3, 4.3, '7700');
@@ -74,7 +74,7 @@ test('zoomed out, only emergencies keep a label', async ({ page }) => {
 
 test('the selected aircraft label is never hidden by another label', async ({ page }) => {
   await openDense(page, '48,5,9');
-  // The aircraft moves east between fixes. Select its marker wherever it is now.
+  // Keep the aircraft being clicked stationary so pointer stability is independent of the label test.
   await page.locator('.aircraft-marker[data-icao24="c00003"]').click();
   await expect(page.locator('.aircraft-marker.active')).toHaveCount(1, { timeout: 10_000 });
   const selected = page.locator('.aircraft-marker-selected .aircraft-label');
