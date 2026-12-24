@@ -52,7 +52,8 @@ export function AltitudeChart({ points }: { points: TrackPoint[] }) {
       <rect className="altitude-hover-target" x={pad} y="0" width={width-pad*2} height={height} fill="transparent" onPointerMove={inspectPointer} onPointerDown={inspectPointer} />
     </svg>
     <div className="chart-time-axis">{[chart.start, (chart.start + chart.end) / 2, chart.end].map((time, i) => <time key={i} dateTime={new Date(time*1000).toISOString()}>{axisLabel(time)}</time>)}</div>
-    <label className="chart-inspector"><span>{t("chart.inspect")}</span><input type="range" min="0" max={chart.points.length-1} value={index} aria-label={t("chart.inspectAria")} aria-valuetext={readout} onChange={event => setInspectedIndex(Number(event.target.value))} /></label>
+    {/* The pointer reads the curve itself; this is the same thing for the keyboard. */}
+    <input className="chart-inspector" type="range" min="0" max={chart.points.length-1} value={index} aria-label={t("chart.inspectAria")} aria-valuetext={readout} onChange={event => setInspectedIndex(Number(event.target.value))} />
     {inspectedIndex != null && <output className="altitude-hover-readout" aria-live="off" aria-label={t("chart.selected")}>{readout}</output>}
   </div>;
 }

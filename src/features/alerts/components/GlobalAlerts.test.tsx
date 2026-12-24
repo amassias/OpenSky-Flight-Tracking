@@ -21,7 +21,7 @@ it("opens a fresh global signal and explains the code", async () => {
   expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ callsign: "TEST1" }));
   expect(screen.queryByText(/UTC/)).not.toBeInTheDocument();
   await userEvent.click(screen.getByText("What do these codes mean?"));
-  expect(screen.getByText(/reason is not transmitted/)).toBeVisible();
+  expect(screen.getByText(/code gives no reason/)).toBeVisible();
 });
 it("keeps delayed observations distinct but still opens them", async () => {
   setup({ ...snapshot, status: "delayed", time: now - 100 });

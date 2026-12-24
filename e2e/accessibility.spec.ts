@@ -77,7 +77,10 @@ test("the airport board has no WCAG A/AA violations", async ({ page }) => {
   await page.goto("/?airport=LFPG");
   await expect(page.locator(".airport-identity")).toBeVisible();
   await expect(page.getByText("AFR1234")).toBeVisible();
-  await expect(page.getByText("VFR", { exact: true })).toBeVisible();
+  expect(await audit(page)).toEqual([]);
+  const traffic = page.getByRole("complementary", { name: "Traffic" });
+  await traffic.getByRole("button", { name: "Info", exact: true }).click();
+  await expect(traffic.getByText("VFR", { exact: true })).toBeVisible();
   expect(await audit(page)).toEqual([]);
 });
 

@@ -156,7 +156,7 @@ test('hovering an aircraft on the WebGL layer previews it, and leaving hides the
   test.skip(isMobile, 'Hover needs a mouse.');
   await mockApi(page);
   // Zoomed out, no aircraft is labelled and the view is dense: every aircraft is a silhouette of the layer.
-  await page.goto('/?at=58,5,6');
+  await page.goto('/?at=56,5,6');
   await expect.poll(() => drawn(page), { timeout: 15_000 }).toBeGreaterThan(100);
   const box = (await page.locator('.flight-map').boundingBox())!;
   // The snapshot ends at 55.8 N, so the upper part of this view is empty sea; SNAP4693 is at 54.88 N, 4.88 E.

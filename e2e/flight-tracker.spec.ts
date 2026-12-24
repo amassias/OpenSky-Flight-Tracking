@@ -53,7 +53,10 @@ test("searches an airport and opens a shareable flight detail", async ({ page })
   await page.getByRole("option", { name: /Paris Charles de Gaulle/ }).click();
   const board = page.getByRole("region", { name: "Live departures" });
   await expect(board).toBeVisible();
-  await expect(page.getByText("VFR", { exact: true })).toBeVisible();
+  const traffic = page.getByRole("complementary", { name: "Traffic" });
+  await traffic.getByRole("button", { name: "Info", exact: true }).click();
+  await expect(traffic.getByText("VFR", { exact: true })).toBeVisible();
+  await traffic.getByRole("button", { name: /^Departures/ }).click();
   await board.locator(".board-row").filter({ hasText: "AFR123" }).click();
   await expect(page.getByRole("complementary", { name: "Selected flight details" })).toBeVisible();
   await expect(page).toHaveURL(/airport=LFPG.*icao24=39abcd/);
@@ -61,15 +64,15 @@ test("searches an airport and opens a shareable flight detail", async ({ page })
   await expect(photoLink).toHaveAttribute("href", "https://www.planespotters.net/photo/1/f-habc");
   await expect(page.getByText("© Test Photographer")).toBeVisible();
   await expect(page.getByText("Altitude profile")).toBeVisible();
-  // One legend, on the map; the profile chart carries its own axis since B55.
-  await expect(page.locator(".altitude-legend")).toHaveCount(1);
+  // The profile chart carries its own axis, so the map needs no altitude legend.
+  await expect(page.locator(".altitude-legend")).toHaveCount(0);
   await page.locator(".altitude-hover-target").hover({ position: { x: 24, y: 12 } });
   await expect(page.locator(".altitude-hover-readout")).toContainText("altitude");
 });
 
 for (const [language, label] of [
-  ["en", "SkyTrace history · partial trace"],
-  ["fr", "Historique SkyTrace · trace partielle"],
+  ["en", "Partial trace from SkyTrace history"],
+  ["fr", "Trace partielle, historique SkyTrace"],
 ] as const) {
   test(`labels a SkyTrace history trace in ${language}`, async ({ page }) => {
     await page.route("**/api/track?*", (route) => {
@@ -119,7 +122,7 @@ test("shows the live flight and its partial trace while the recorded trace is pe
     await expect(page.getByRole("heading", { name: "AFR123" })).toBeVisible();
     await expect(page.locator(".live-readouts strong").first()).toBeVisible();
     await expect.poll(() => recordedRequested).toBe(true);
-    await expect(page.getByText("SkyTrace history · partial trace")).toBeVisible();
+    await expect(page.getByText("Partial trace from SkyTrace history")).toBeVisible();
     await expect(page.locator(".altitude-hover-target")).toBeVisible();
     // A partial history trace begins wherever recording started, so it gets no origin flag.
     await expect(page.locator(".route-endpoint-start")).toHaveCount(0);
@@ -128,7 +131,7 @@ test("shows the live flight and its partial trace while the recorded trace is pe
   }
 
   await expect(page.getByRole("link", { name: "TheAirTraffic", exact: true })).toBeVisible();
-  await expect(page.getByText("SkyTrace history · partial trace")).toHaveCount(0);
+  await expect(page.getByText("Partial trace from SkyTrace history")).toHaveCount(0);
   await expect(page.locator(".route-endpoint-start")).toBeVisible();
 });
 
@@ -146,7 +149,7 @@ for (const pointCount of [0, 1]) {
     });
 
     await page.locator(".aircraft-marker-wrap").first().dispatchEvent("click");
-    await expect(page.getByText("SkyTrace history · partial trace")).toBeVisible({ timeout: 2_500 });
+    await expect(page.getByText("Partial trace from SkyTrace history")).toBeVisible({ timeout: 2_500 });
     await expect(page.locator(".altitude-hover-target")).toBeVisible();
   });
 }
@@ -174,7 +177,7 @@ test("keeps observing a flight selected from the world snapshot and draws the br
   }, { timeout: 4_000 });
   await page.locator(".aircraft-marker-wrap").first().dispatchEvent("click");
   await selectedRefresh;
-  await expect(page.getByText("This browser · partial trace")).toBeVisible();
+  await expect(page.getByText("Partial trace recorded by this browser")).toBeVisible();
   await expect(page.locator(".altitude-hover-target")).toBeVisible();
 });
 
@@ -210,7 +213,6 @@ test("resolves origin and destination for a selected live aircraft", async ({ pa
   await expect(page.getByRole("complementary", { name: "Selected flight details" })).toBeVisible();
   await expect(page.getByText("Incheon", { exact: true })).toBeVisible();
   await expect(page.getByText("F-HABC", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("F-HABC · A359")).toBeVisible();
   // Aircraft and Operations start collapsed to keep the panel short.
   await page.locator("summary", { hasText: /^Aircraft$/ }).click();
   await expect(page.getByText("AIRBUS A-350-941")).toBeVisible();
@@ -264,7 +266,7 @@ test("shows a location marker after the user grants geolocation", async ({ page,
   const reopen = page.getByRole("button", { name: "Open traffic panel" });
   if (await reopen.isVisible()) await reopen.click();
   await page.getByRole("complementary", { name: "Traffic" }).getByRole("button", { name: /AFR123/ }).click();
-  await expect(page.getByRole("complementary", { name: "Selected flight details" }).getByText(/ of you$/)).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Selected flight details" }).getByText(/ from you$/)).toBeVisible();
 });
 
 test("follows the selected aircraft until the map is dragged", async ({ page, isMobile }) => {
@@ -375,7 +377,7 @@ test("switching units updates the readouts", async ({ page }) => {
   await page.locator(".aircraft-marker-wrap").first().dispatchEvent("click");
   const readouts = page.getByLabel("Last reported flight readouts");
   await expect(readouts).toContainText("kt");
-  await page.getByRole("button", { name: /^Display/ }).click();
+  await page.getByRole("button", { name: /^Settings/ }).click();
   await page.getByRole("button", { name: "m, km/h" }).click();
   await expect(readouts).toContainText("km/h");
 });
@@ -439,6 +441,7 @@ test("a registration typed in the search opens that airframe's history", async (
 test('keeps the weather guide separate from actual reports and readable on mobile', async ({ page }) => {
   await page.getByRole('combobox', { name: 'Search flights and airports' }).fill('Paris');
   await page.getByRole('option', { name: /Paris Charles de Gaulle/ }).click();
+  await page.getByRole('complementary', { name: 'Traffic' }).getByRole('button', { name: 'Info', exact: true }).click();
   const guide = page.locator('.weather-guide');
   await expect(guide).not.toHaveAttribute('open', '');
   await guide.locator('summary').click();
@@ -487,18 +490,11 @@ test("watches an aircraft, finds it in the alerts tab, and stops watching", asyn
   await expect(watching.getByText(/Tap an aircraft/)).toBeVisible();
 });
 
-test("bottom-left map overlays never overlap", async ({ page, isMobile }) => {
-  test.skip(isMobile, "Phones place these overlays separately.");
+test("the live status lines up with the panels and stays clear of them", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Phones place the status above the sheet.");
   await openTrafficPanel(page);
   await page.getByRole("complementary", { name: "Traffic" }).getByRole("button", { name: /AFR123/ }).click();
-  await expect(page.locator(".map-altitude-legend")).toBeVisible();
-  const boxes = await page.evaluate(() => [".map-altitude-legend", ".map-status"].map(selector => {
-    const rect = document.querySelector(selector)!.getBoundingClientRect();
-    return { selector, top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right };
-  }));
-  for (let index = 0; index < boxes.length; index++) for (let other = index + 1; other < boxes.length; other++) {
-    const a = boxes[index], b = boxes[other];
-    const overlap = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-    expect(overlap, `${a.selector} overlaps ${b.selector}`).toBe(false);
-  }
+  const box = async (selector: string) => (await page.locator(selector).boundingBox())!;
+  await expect.poll(async () => Math.abs((await box(".map-status")).y - (await box(".details-drawer")).y)).toBeLessThanOrEqual(1);
+  await expect.poll(async () => { const dock = await box(".details-drawer"); return (await box(".map-status")).x - dock.x - dock.width; }).toBeGreaterThanOrEqual(4);
 });

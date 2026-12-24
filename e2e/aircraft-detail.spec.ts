@@ -54,15 +54,16 @@ test('opens immediately, estimates the route, links the seat map and survives fa
   await expect(page.getByText('Progress unavailable')).toHaveCount(0);
   await expect(page.locator('.flight-map')).toHaveAttribute('data-map-overlays', /future-path/);
   await expect(page.locator('.flight-map')).not.toHaveAttribute('data-map-overlays', /heading-projection/);
+  await page.locator('summary', { hasText: /^Aircraft$/ }).click();
   const seatMap = page.getByRole('link', { name: '324-seat configuration' });
   await expect(seatMap).toHaveAttribute('href', 'https://www.aerolopa.com/af-359-1');
-  await expect(page.getByText('Published Airbus A350-900 configurations. The layout for this flight is unconfirmed.')).toBeVisible();
   await expect(page.getByRole('link', { name: '292-seat configuration' })).toHaveAttribute('href', 'https://www.aerolopa.com/af-359-2');
   if (info.project.name === 'webkit-mobile') await page.getByRole('button', {name: 'Expand details'}).click();
   await seatMap.scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath('seat-map-link.png') });
   await page.locator('[data-icao24="abc124"]').first().dispatchEvent('mousedown');
   await expect(page.locator('.details-heading h2')).toHaveText('EZY456');
+  await page.locator('summary', { hasText: /^Aircraft$/ }).click();
   await expect(page.getByRole('link', { name: 'See the seat map' })).toHaveAttribute('href', 'https://www.aerolopa.com/u2-32n');
   await page.waitForTimeout(1400);
   await expect(page.locator('.details-heading h2')).toHaveText('EZY456');
@@ -115,8 +116,8 @@ test('reveals labels with zoom, hides failed logos, and animates only flying rot
   // mobile sheet does not cover the zoom controls during this check.
   await page.locator('[data-icao24="abc123"]').first().dispatchEvent('mousedown');
   await expect(page.locator('.aircraft-marker-wrap').filter({ has: page.locator('[data-icao24="abc123"]') }).locator('.airline-logo').first()).toBeVisible();
-  const airRotor = page.locator('[data-icao24="abc125"] .aircraft-svg-rotor');
-  const groundRotor = page.locator('[data-icao24="abc126"] .aircraft-svg-rotor');
+  const airRotor = page.locator('[data-icao24="abc125"] .aircraft-model-rotor');
+  const groundRotor = page.locator('[data-icao24="abc126"] .aircraft-model-rotor');
   await expect(airRotor).toHaveCSS('animation-name', 'helicopter-rotor');
   await expect(groundRotor).toHaveCSS('animation-name', 'none');
   await page.emulateMedia({ reducedMotion: 'reduce' });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { focusLabels, labelLevelForZoom, placeLabels } from "./mapLabels";
 import { aircraftIconKind } from "../../shared/utils";
-import { airlineBadge, airlineLogo, operatorCode } from "../../shared/aircraftIdentity";
+import { airlineLogo, operatorCode } from "../../shared/aircraftIdentity";
 
 describe("map detail levels", () => {
   it("reveals callsign, operator and telemetry at the agreed zoom levels", () => {
@@ -39,12 +39,6 @@ describe("map detail levels", () => {
     expect(airlineLogo({ callsign: "JAT123" })).toContain("JA.png");
     expect(airlineLogo({ callsign: "EZD123" })).toBeNull();
     expect(airlineLogo({ callsign: "N12345" })).toBeNull();
-  });
-  it("falls back to a stable operator badge when there is no logo", () => {
-    expect(airlineBadge({ callsign: "GEC123" })?.text).toBe("GEC");
-    expect(airlineBadge({ callsign: "GEC123" })).toEqual(airlineBadge({ callsign: "GEC999" }));
-    expect(airlineBadge({ callsign: "GEC123" })?.color).not.toBe(airlineBadge({ callsign: "WZZ123" })?.color);
-    expect(airlineBadge({ callsign: "N12345" })).toBeNull();
   });
 });
 

@@ -7,8 +7,8 @@ test('local ICAO logo survives selection and zoom on desktop and mobile', async 
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   const now = Math.floor(Date.now() / 1000);
-  const aircraft = { icao24: 'aa0011', callsign: 'ADB9876', airline_code: 'ADB', aircraft_type: 'A124', latitude: 48.46, longitude: 2.2, true_track: 90, time_position: now, last_contact: now, on_ground: false, velocity: 0, baro_altitude: 5000 };
-  const secondary = { ...aircraft, icao24: 'aa0012', callsign: 'RBG9876', airline_code: 'RBG', longitude: 2.25 };
+  const aircraft = { icao24: 'aa0011', callsign: 'JDL9876', airline_code: 'JDL', aircraft_type: 'A124', latitude: 48.46, longitude: 2.2, true_track: 90, time_position: now, last_contact: now, on_ground: false, velocity: 0, baro_altitude: 5000 };
+  const secondary = { ...aircraft, icao24: 'aa0012', callsign: 'EFW9876', airline_code: 'EFW', longitude: 2.25 };
   await page.route('**/api/**', route => {
     const url = new URL(route.request().url());
     const body = url.pathname === '/api/health' ? { live_available: true }
@@ -30,19 +30,19 @@ test('local ICAO logo survives selection and zoom on desktop and mobile', async 
   await expect(page.locator('[data-icao24="aa0011"]')).toHaveCount(1, { timeout: 15_000 });
   await page.locator('[data-icao24="aa0012"]').dispatchEvent('mousedown');
   const secondaryLogo = page.locator('.aircraft-marker-selected .airline-logo');
-  await expect(secondaryLogo).toHaveAttribute('src', '/airline-logos/operators/RBG.svg');
+  await expect(secondaryLogo).toHaveAttribute('src', '/airline-logos/operators/EFW.png');
   await expect.poll(() => secondaryLogo.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   await page.locator('[data-icao24="aa0011"]').dispatchEvent('mousedown');
   const logo = page.locator('.aircraft-marker-wrap:has(.aircraft-marker.active) .airline-logo');
-  await expect(logo).toHaveAttribute('src', '/airline-logos/operators/ADB.png');
-  await expect(logo).toHaveCSS('width', '20px');
+  await expect(logo).toHaveAttribute('src', '/airline-logos/operators/JDL.png');
+  await expect(logo).toHaveCSS('height', '18px');
   await expect.poll(() => logo.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   await page.getByRole('button', { name: 'Hide panels', exact: true }).click();
   for (const [button, zoom] of [['Zoom out', 9], ['Zoom out', 8], ['Zoom in', 9], ['Zoom in', 10]] as const) {
     await page.getByRole('button', { name: button, exact: true }).click();
     await expect.poll(() => tileZooms.has(zoom)).toBe(true);
     await expect(page.locator('.flight-map.map-camera-moving')).toHaveCount(0);
-    await expect(logo).toHaveAttribute('src', '/airline-logos/operators/ADB.png');
+    await expect(logo).toHaveAttribute('src', '/airline-logos/operators/JDL.png');
     await expect.poll(() => logo.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   }
   await page.screenshot({ path: info.outputPath('local-airline-logo.png'), animations: 'disabled' });

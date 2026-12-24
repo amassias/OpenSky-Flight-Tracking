@@ -88,7 +88,7 @@ describe("FlightDetails", () => {
 
   it("says how far and which way the aircraft is from the visitor", () => {
     renderDetails({ latitude: 49, longitude: 2.5 }, [48, 2.5]);
-    expect(screen.getByText(/N of you$/)).toBeInTheDocument();
+    expect(screen.getByText(/N from you$/)).toBeInTheDocument();
   });
 
   it("ignores an arrived FlightAware record while the aircraft is flying", () => {

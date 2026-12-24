@@ -8,7 +8,7 @@ test("shares the current camera and filters without changing the recipient's pre
   await page.route("**/api/**", route => route.fulfill({ json: [] }));
   await page.goto("/?at=49.010,2.550,10");
   await page.getByRole("button", { name: "Filters", exact: true }).click();
-  await page.locator('.map-toolbar input[type="search"]').fill("A380");
+  await page.locator('.map-dock input[type="search"]').fill("A380");
   await page.getByRole("button", { name: "Copy filtered map link" }).click();
   await expect(page.getByText("Filtered map link copied.")).toBeVisible();
   const link = await page.evaluate(() => navigator.clipboard.readText());
@@ -23,11 +23,11 @@ test("shares the current camera and filters without changing the recipient's pre
     await shared.route("**/api/**", route => route.fulfill({ json: [] }));
     await shared.goto(link);
     await shared.getByRole("button", { name: /^Filters/ }).click();
-    await expect(shared.locator('.map-toolbar input[type="search"]')).toHaveValue("A380");
+    await expect(shared.locator('.map-dock input[type="search"]')).toHaveValue("A380");
     expect(await shared.evaluate(() => localStorage.getItem("skytrace-filters"))).toBeNull();
     await shared.goto("/");
     await shared.getByRole("button", { name: "Filters", exact: true }).click();
-    await expect(shared.locator('.map-toolbar input[type="search"]')).toHaveValue("");
+    await expect(shared.locator('.map-dock input[type="search"]')).toHaveValue("");
   } finally {
     await recipient.close();
   }

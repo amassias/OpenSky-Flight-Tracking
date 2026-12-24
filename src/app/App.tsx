@@ -5,8 +5,8 @@ import { listEmptyMessage, type LiveCause } from "../features/map/liveStatus";
 import { flushSync } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
-import { TriangleAlert } from "../shared/components/icons";
-import { List } from "../shared/components/customIcons";
+import { Filter, Play, TriangleAlert } from "../shared/components/icons";
+import { CloudRain, List, Sliders, WidgetsIcon } from "../shared/components/customIcons";
 import { sameLiveFlight, withNewerFix } from "../features/flights/flightTelemetry";
 import { mergeFlightDetails } from "../features/flights/flightDetails";
 import { aircraftPhoto, api, readableApiError } from "../shared/api";
@@ -16,7 +16,11 @@ import { useWatchAlerts } from "../features/alerts/useWatchAlerts";
 import { translate } from "../shared/i18n";
 import { WATCHLIST_LIMIT, isWatched, toggleWatch, watchEntryFor, type WatchEntry } from "../features/alerts/watchlist";
 import { FlightMap } from "../features/map/components/FlightMap";
-import { MapToolbar, type MapMenu } from "../features/map/components/MapToolbar";
+import { MapDock, type DockItem, type MapMenu } from "../features/map/components/MapDock";
+import { shownWidgets, type WidgetPreferences } from "../features/widgets/widgetCatalogue";
+import { replayBounds, replayPoints, startReplay, stopReplay, useReplay } from "../features/flights/replay";
+import { useWeatherCount } from "../features/weather/weatherState";
+import { PANEL_SPRING, LEAVE, SHEET_SPRING } from "../shared/springs";
 import { OmniSearch } from "./components/OmniSearch";
 import { PanelBoundary } from "../shared/components/PanelBoundary";
 import { useFlightTrack } from "../features/flights/hooks/useFlightTrack";
@@ -49,6 +53,11 @@ import { useMapViewState } from "./useMapViewState";
 const Onboarding = lazy(() => import("./components/Onboarding").then(module => ({ default: module.Onboarding })));
 const WatchList = lazy(() => import("../features/alerts/components/WatchList").then(module => ({ default: module.WatchList })));
 const GlobalAlerts = lazy(() => import("../features/alerts/components/GlobalAlerts").then(module => ({ default: module.GlobalAlerts })));
+const FiltersPanel = lazy(() => import("../features/map/components/FiltersPanel").then(module => ({ default: module.FiltersPanel })));
+const SettingsPanel = lazy(() => import("../features/map/components/SettingsPanel").then(module => ({ default: module.SettingsPanel })));
+const Widgets = lazy(() => import("../features/widgets/Widgets").then(module => ({ default: module.Widgets })));
+const WidgetsPanel = lazy(() => import("../features/widgets/WidgetsPanel").then(module => ({ default: module.WidgetsPanel })));
+const WeatherPanel = lazy(() => import("../features/weather/components/WeatherPanel").then(module => ({ default: module.WeatherPanel })));
 const HourlyTraffic = lazy(() => import("../features/airports/components/HourlyTraffic").then(module => ({ default: module.HourlyTraffic })));
 const ShortcutsDialog = lazy(() => import("./components/ShortcutsDialog").then(module => ({ default: module.ShortcutsDialog })));
 
@@ -81,6 +90,8 @@ export function App() {
   const t = useT();
   const language = useLanguage();
   const mobile = useMediaQuery("(max-width: 900px)");
+  /** Wide enough for the widgets beside an open traffic panel. */
+  const roomy = useMediaQuery("(min-width: 1181px)");
   const [initialTheme] = useState(systemTheme);
   const [initialParams] = useState(() => new URLSearchParams(window.location.search));
   const [theme, setTheme] = usePersistentState<MapTheme>("skytrace-theme", initialTheme);
@@ -93,6 +104,8 @@ export function App() {
   const [favoriteAirportsOnly, setFavoriteAirportsOnly] = usePersistentState("skytrace-favorite-airports-only", false);
   const [airportPinsEnabled, setAirportPinsEnabled] = usePersistentState("skytrace-airport-pins", true);
   const [trafficOpen, setTrafficOpen] = usePersistentState("skytrace-traffic-open", window.innerWidth > 900);
+  const [widgetPreferences, setWidgetPreferences] = usePersistentState<WidgetPreferences>("skytrace-widgets", {});
+  const weatherCount = useWeatherCount();
   const [mapMenu, setMapMenu] = useState<MapMenu>(null);
   const [tourOpen, setTourOpen] = useState(false);
   const closeTour = useCallback(() => setTourOpen(false), []);
@@ -272,7 +285,9 @@ export function App() {
     [flightInfo.data, liveSelected, selectedFlight, route.data],
   );
 
-  const { track, currentTrack, trackLoading } = useFlightTrack(detailsFlight, liveSelected);
+  const { track, currentTrack, trackLoading, retryTrack } = useFlightTrack(detailsFlight, liveSelected);
+  const replayable = useMemo(() => replayBounds(replayPoints(currentTrack?.track.path)), [currentTrack]);
+  const replaying = useReplay().active;
 
   // Only the selected aircraft is looked up, never every marker, to keep the
   // photo provider's traffic reasonable. The registration usually arrives a
@@ -320,8 +335,8 @@ export function App() {
 
   // A lost connection would otherwise look like an empty sky.
   useEffect(() => {
-    const offline = () => setToast("You are offline. The map keeps the last positions until the connection returns.");
-    const online = () => setToast("Back online. Live traffic is refreshing.");
+    const offline = () => setToast(translate("app.offline"));
+    const online = () => setToast(translate("app.online"));
     window.addEventListener("offline", offline);
     window.addEventListener("online", online);
     return () => {
@@ -401,7 +416,6 @@ export function App() {
     snapshotAirportIcao: liveFallbackSnapshot?.airportIcao ?? null, liveStates,
   }), [flights.data, flights.isFetching, language, liveFallbackSnapshot?.airportIcao, liveStates, request]);
   const { flights: airportFlights, showingLiveFallback, summary: airportSummary, summaryUnknown, notice: airportNotice, code: airportCode, heading: boardHeading } = board;
-  const summaryValue = (value?: number) => summaryUnknown ? "—" : value ?? 0;
   const liveSummary = useMemo(() => liveSnapshotSummary(filteredLive), [filteredLive]);
 
   // Emergencies in the visible airspace are flagged on the map whatever panel
@@ -474,9 +488,9 @@ export function App() {
 
   const toggleWatched = useCallback((flight: Flight) => {
     const result = toggleWatch(watchlist, watchEntryFor(flight));
-    if (result.refused) { setToast(`The watchlist holds ${WATCHLIST_LIMIT} aircraft. Remove one first.`); return; }
+    if (result.refused) { setToast(translate("app.watchFull", { n: WATCHLIST_LIMIT })); return; }
     setWatchlist(result.list);
-    setToast(result.list.length > watchlist.length ? "Added to your watchlist." : "Removed from your watchlist.");
+    setToast(result.list.length > watchlist.length ? translate("app.watchAdded") : translate("app.watchRemoved"));
   }, [setToast, setWatchlist, watchlist]);
 
   // An aircraft that is not in view opens as an airframe, like a registration typed in search.
@@ -536,13 +550,13 @@ export function App() {
     const code = airport.iata || airport.icao;
     if (favoriteCodes.has(airport.icao)) {
       setFavorites(favorites.filter((item) => item.icao !== airport.icao));
-      setToast(`${code} removed from favourites.`);
+      setToast(t("app.favRemoved", { code }));
     } else if (favorites.length >= FAVORITE_LIMIT) {
       // Dropping the oldest favourite without a word would lose a saved airport.
-      setToast(`You can keep ${FAVORITE_LIMIT} favourites. Remove one to add ${code}.`);
+      setToast(t("app.favFull", { n: FAVORITE_LIMIT, code }));
     } else {
       setFavorites([airport, ...favorites]);
-      setToast(`${code} added to favourites.`);
+      setToast(t("app.favAdded", { code }));
     }
   }
 
@@ -587,13 +601,31 @@ export function App() {
     }
     try {
       await navigator.clipboard.writeText(url);
-      setToast("Share link copied to clipboard.");
+      setToast(t("app.linkCopied"));
     } catch {
-      setToast("Copy this page URL to share this view.");
+      setToast(t("app.linkFailed"));
     }
   }
 
   const dockOpen = Boolean(detailsFlight) && !mapExpanded;
+  const visibleWidgets = shownWidgets(widgetPreferences);
+  const widgetsVisible = !mobile && !dockOpen && !mapExpanded && visibleWidgets.length > 0 && (roomy || !trafficOpen);
+  const widgets = <Widgets shown={visibleWidgets} aircraft={filteredLive} watchlist={watchlist} airports={favorites.length ? favorites : homeAirport ? [homeAirport] : []}
+    onSelectFlight={selectFlight} onSelectAirport={openAirport} onOpenWatched={openWatched} onShowAlerts={() => { setMapMenu(null); setTrafficOpen(true); setTab("alerts"); }} />;
+  const dockItems: DockItem[] = [
+    { id: "Settings", label: t("dock.settings"), icon: Sliders, panel: <SettingsPanel labels={{ value: labelsEnabled, onChange: setLabelsEnabled }} trails={{ value: trailsEnabled, onChange: setTrailsEnabled }}
+      airports={{ value: airportPinsEnabled, onChange: setAirportPinsEnabled }} favoritesOnly={{ value: favoriteAirportsOnly, onChange: setFavoriteAirportsOnly }} favoriteCount={favorites.length} /> },
+    { id: "Weather", label: t("dock.weather"), icon: CloudRain, count: weatherCount, panel: <WeatherPanel /> },
+    { id: "Filters", label: t("toolbar.filters"), icon: Filter, count: activeFilterCount(filters), panel: <FiltersPanel filters={filters} onChange={setFilters} onShare={shareFilteredMap} /> },
+    { id: "Widgets", label: t("dock.widgets"), icon: WidgetsIcon, panel: <>{mobile && <div className="widget-sheet">{widgets}</div>}<WidgetsPanel preferences={widgetPreferences} onChange={setWidgetPreferences} /></> },
+    ...(replayable ? [{ id: "Playback", label: t("dock.playback"), icon: Play, pressed: replaying, onPress: () => {
+      setMapMenu(null);
+      if (replaying) { stopReplay(); return; }
+      startReplay(replayable.start);
+      setSheetExpanded(false);
+      document.querySelector(".replay-controls")?.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    } }] : []),
+  ];
 
   return (
     <div className={`app theme-${theme} ${mapExpanded ? "map-expanded" : ""}`}>
@@ -607,7 +639,7 @@ export function App() {
           requestAnimationFrame(() => (document.getElementById("flight-results") ?? document.getElementById("workspace"))?.focus());
         }}
       >
-        Skip to flight results
+        {t("app.skipResults")}
       </a>
       {liveSummary.total > DENSE_MAP_AIRCRAFT && (
         <a
@@ -626,7 +658,7 @@ export function App() {
             requestAnimationFrame(() => focusFirst(0));
           }}
         >
-          Skip to the list of {liveSummary.total} aircraft in view
+          {t("app.skipList", { count: liveSummary.total })}
         </a>
       )}
       {embedMode(window.location).embed && <a className="embed-badge" href={window.location.origin} target="_blank" rel="noreferrer">SkyTrace</a>}
@@ -657,7 +689,7 @@ export function App() {
         )}
       />
 
-      <main id="workspace" tabIndex={-1} className={`workspace ${dockOpen ? "has-dock" : ""} ${dockOpen && sheetExpanded ? "sheet-expanded" : ""} ${trafficOpen ? "traffic-open" : ""}`}>
+      <main id="workspace" tabIndex={-1} className={`workspace ${dockOpen ? "has-dock" : ""} ${dockOpen && sheetExpanded ? "sheet-expanded" : ""} ${widgetsVisible ? "has-widgets" : ""} ${trafficOpen ? "traffic-open" : ""}`}>
         <FlightMap
           viewKey={tab}
           // A shared map position wins over the home airport until one is opened.
@@ -686,7 +718,7 @@ export function App() {
           liveAvailable={liveAvailable}
           liveProbePending={health.isPending}
           expanded={mapExpanded}
-          onToggleLive={() => liveAvailable ? setLiveEnabled(!liveEnabled) : setToast("Live traffic is not available right now.")}
+          onToggleLive={() => liveAvailable ? setLiveEnabled(!liveEnabled) : setToast(t("app.liveDown"))}
           onToggleExpanded={() => setMapExpanded(!mapExpanded)}
           onSelectFlight={selectFlight}
           onSelectAirport={openAirport}
@@ -699,25 +731,15 @@ export function App() {
         />
 
         {sharedIcao24 && !restoredFlight.current && initialParams.get("scheduled") !== "1" && <div className="shared-flight-notice" role="status">
-          <strong>{sharedFlight.isError ? "Shared aircraft unavailable" : "Opening shared aircraft…"}</strong>
-          {sharedFlight.isError && <><p>{readableApiError(sharedFlight.error)}</p><button type="button" className="text-button" onClick={() => sharedFlight.refetch()}>Retry aircraft</button></>}
+          <strong>{sharedFlight.isError ? t("app.sharedDown") : t("app.sharedOpening")}</strong>
+          {sharedFlight.isError && <><p>{readableApiError(sharedFlight.error)}</p><button type="button" className="text-button" onClick={() => sharedFlight.refetch()}>{t("alerts.retry")}</button></>}
         </div>}
-        <MapToolbar
-          menu={mapMenu}
-          onMenuChange={setMapMenu}
-          filters={filters}
-          onFiltersChange={setFilters}
-          onShareFilters={shareFilteredMap}
-          labelsEnabled={labelsEnabled}
-          onLabelsChange={setLabelsEnabled}
-          trailsEnabled={trailsEnabled}
-          onTrailsChange={setTrailsEnabled}
-          airportsEnabled={airportPinsEnabled}
-          onAirportsChange={setAirportPinsEnabled}
-          favoritesOnly={favoriteAirportsOnly}
-          favoriteCount={favorites.length}
-          onFavoritesOnlyChange={setFavoriteAirportsOnly}
-        />
+        {!(mapExpanded || mobile && dockOpen && sheetExpanded) && <MapDock items={dockItems} menu={mapMenu} onMenuChange={setMapMenu} />}
+
+        <AnimatePresence>
+          {widgetsVisible && <motion.aside key="widgets" className="widget-column" aria-label={t("widgets.aria")}
+            initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12, transition: LEAVE }} transition={PANEL_SPRING}><PanelBoundary label="widgets"><Suspense fallback={null}>{widgets}</Suspense></PanelBoundary></motion.aside>}
+        </AnimatePresence>
 
         <AnimatePresence>
           {emergencies.length > 0 && (
@@ -732,11 +754,11 @@ export function App() {
               {emergencies.slice(0, 2).map(({ aircraft, info }) => (
                 <button key={aircraft.icao24} type="button" onClick={() => selectFlight(liveAircraftToFlight(aircraft))}>
                   <TriangleAlert size={14} aria-hidden="true" />
-                  <strong>{/^[0-9]+$/.test(info.code) ? `Squawk ${info.code}` : "Emergency"}</strong>
+                  <strong>{/^[0-9]+$/.test(info.code) ? `Squawk ${info.code}` : t("panel.emergency")}</strong>
                   <span>{aircraft.callsign || aircraft.icao24.toUpperCase()}: {info.label}</span>
                 </button>
               ))}
-              {emergencies.length > 2 && <span className="emergency-more">+{emergencies.length - 2} more</span>}
+              {emergencies.length > 2 && <span className="emergency-more">{t("app.emergencyMore", { n: emergencies.length - 2 })}</span>}
             </motion.div>
           )}
         </AnimatePresence>
@@ -757,11 +779,11 @@ export function App() {
               photoLoading={photo.isPending && photo.fetchStatus !== "idle"}
               photoError={photo.isError}
               airports={detailAirports}
-              onRetryTrack={() => track.refetch()}
+              onRetryTrack={retryTrack}
               expanded={sheetExpanded}
               onToggleExpanded={() => setSheetExpanded(value => !value)}
               onBack={() => { setTrafficOpen(true); setSelectedFlight(null); requestAnimationFrame(() => document.getElementById(`traffic-tab-${tab}`)?.focus()); }}
-              backLabel={`Back to ${tab === "alerts" ? "alerts" : tab === "airport" ? "airport" : "traffic"}`}
+              backLabel={t("app.back", { place: t(tab === "alerts" ? "app.placeAlerts" : tab === "airport" ? "app.placeAirport" : "app.placeTraffic") })}
               onClose={() => { setSelectedFlight(null); requestAnimationFrame(() => (document.getElementById(`traffic-tab-${tab}`) ?? document.getElementById("omni-search"))?.focus()); }}
               onShare={shareView}
               watched={isWatched(watchlist, detailsFlight.icao24)}
@@ -780,10 +802,10 @@ export function App() {
               key="traffic"
               className="traffic-slot"
               inert={mobile && dockOpen}
-              initial={{ opacity: 0, x: mobile ? 0 : 16, y: mobile ? 14 : 0 }}
+              initial={{ opacity: 0, x: mobile ? 0 : 24, y: mobile ? 48 : 0 }}
               animate={{ opacity: 1, x: 0, y: 0 }}
-              exit={{ opacity: 0, x: mobile ? 0 : 12, y: mobile ? 10 : 0, transition: { duration: 0.16, ease: "easeIn" } }}
-              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              exit={{ opacity: 0, x: mobile ? 0 : 12, y: mobile ? 10 : 0, transition: LEAVE }}
+              transition={mobile ? SHEET_SPRING : PANEL_SPRING}
             >
               <TrafficPanel
                 tab={tab}
@@ -815,7 +837,7 @@ export function App() {
                     {filtersActive && (
                       <div className="data-notice-inline" role="status">
                         {filters.group && <div>
-                          <strong>{filters.group.name}</strong> · {t("traffic.groupCoverage")}
+                          <strong>{filters.group.name}</strong>, {t("traffic.groupCoverage")}
                           <button type="button" onClick={() => setFilters({ ...filters, group: undefined })}>{t("traffic.removeGroup")}</button>
                         </div>}
                         {t("traffic.filtersOn")}{filters.query && <>: <strong>{filters.query}</strong></>}. {t("traffic.filtersShown", { shown: filteredLive.length, total: liveStates.length })}
@@ -862,12 +884,15 @@ export function App() {
                     onClearRecent={() => setRecent([])}
                     heading={boardHeading}
                   >
-                    <div className="stats-row">
-                      <div><strong className="mono">{summaryValue(airportSummary?.total)}</strong><span>{t(showingLiveFallback ? "traffic.statLiveAircraft" : "traffic.statFlights")}</span></div>
-                      <div><strong className="mono">{summaryValue(airportSummary?.live_airborne)}</strong><span>{t("traffic.statAirborne")}</span></div>
-                      <div><strong className="mono">{summaryValue(airportSummary?.unique_airlines)}</strong><span>{t("traffic.statAirlines")}</span></div>
-                    </div>
-                    {!showingLiveFallback && <Suspense fallback={null}><HourlyTraffic flights={airportFlights} timeZone={request?.airport.timezone} mode={mode} /></Suspense>}
+                    {/* Counts of recorded flights: nothing to count without a record. */}
+                    {!showingLiveFallback && !summaryUnknown && <>
+                      <div className="stats-row">
+                        <div><strong className="mono">{airportSummary?.total ?? 0}</strong><span>{t("traffic.statFlights")}</span></div>
+                        <div><strong className="mono">{airportSummary?.live_airborne ?? 0}</strong><span>{t("traffic.statAirborne")}</span></div>
+                        <div><strong className="mono">{airportSummary?.unique_airlines ?? 0}</strong><span>{t("traffic.statAirlines")}</span></div>
+                      </div>
+                      <Suspense fallback={null}><HourlyTraffic flights={airportFlights} timeZone={request?.airport.timezone} mode={mode} /></Suspense>
+                    </>}
                     <FlightList
                       flights={airportFlights}
                       selectedFlight={selectedFlight}

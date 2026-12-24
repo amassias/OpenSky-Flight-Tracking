@@ -3,7 +3,7 @@ import type { Map as GlMap, LayerSpecification, SourceSpecification } from "mapl
 import { addLayerInOrder, LAYERS } from "../mapLayers";
 import { useMapHandle } from "../mapHandle";
 import {
-  CLOUD_REFRESH_MS, METEOSAT_CAPABILITIES_URL, RELIEF_TILES, SATELLITE_MAX_ZOOM, SATELLITE_MIN_TILE_BYTES, SATELLITE_TILES, satelliteProbeUrl, WORLD_CLOUD_TILES,
+  CLOUD_REFRESH_MS, METEOSAT_CAPABILITIES_URL, METEOSAT_MAX_AGE_SECONDS, RELIEF_TILES, SATELLITE_MAX_ZOOM, SATELLITE_MIN_TILE_BYTES, SATELLITE_TILES, satelliteProbeUrl, WORLD_CLOUD_TILES,
   findSatelliteDate, latestMeteosatTime, meteosatTiles, setOverlayInfo, useBasemap, useCloudsEnabled, useReliefEnabled,
 } from "../overlays";
 
@@ -22,7 +22,7 @@ function putLayer(map: GlMap, id: string, source: SourceSpecification, layer: Om
 
 const satelliteAttribution = (date: string) => `<a href="https://www.earthdata.nasa.gov/gibs">NASA GIBS · ${date}</a>`;
 const RELIEF_ATTRIBUTION = '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain © Mapzen, USGS, SRTM and others</a>';
-const WORLD_CLOUD_ATTRIBUTION = '<a href="https://www.dwd.de/">Satellite © Deutscher Wetterdienst</a>';
+const WORLD_CLOUD_ATTRIBUTION = '<a href="https://view.eumetsat.int/">Satellite © EUMETSAT</a>';
 const METEOSAT_ATTRIBUTION = '<a href="https://view.eumetsat.int/">Meteosat © EUMETSAT</a>';
 
 /** Optional satellite backdrop, relief shading and infrared clouds, drawn under the traffic. */
@@ -55,6 +55,7 @@ export function OverlayLayers() {
     if (!clouds) { setOverlayInfo({ meteosatTime: undefined }); return; }
     let cancelled = false;
     let timer: number | undefined;
+    let expiry: number | undefined;
     const paint = { "raster-opacity": 0.5, "raster-contrast": 0.25, "raster-fade-duration": 0 };
 
     // The world mosaic is always there; Meteosat adds a fresher image where it can be had.
@@ -66,11 +67,19 @@ export function OverlayLayers() {
         if (!response.ok) throw new Error(String(response.status));
         const time = latestMeteosatTime(await response.text(), Date.now() / 1000);
         if (cancelled) return;
-        if (time) putLayer(map, LAYERS.clouds, { type: "raster", tiles: [meteosatTiles(time)], tileSize: 256, maxzoom: 7, attribution: METEOSAT_ATTRIBUTION }, { type: "raster", paint });
-        else removeLayer(map, LAYERS.clouds);
+        window.clearTimeout(expiry);
+        if (time) {
+          putLayer(map, LAYERS.clouds, { type: "raster", tiles: [meteosatTiles(time)], tileSize: 256, maxzoom: 7, attribution: METEOSAT_ATTRIBUTION }, { type: "raster", paint });
+          expiry = window.setTimeout(() => {
+            removeLayer(map, LAYERS.clouds);
+            setOverlayInfo({ meteosatTime: null });
+          }, Date.parse(time) + METEOSAT_MAX_AGE_SECONDS * 1000 - Date.now());
+        } else {
+          removeLayer(map, LAYERS.clouds);
+        }
         setOverlayInfo({ meteosatTime: time });
       } catch {
-        // Keep whatever is on screen with its own time; a failed refresh never invents a newer image.
+        // The current image is still removed by its expiry timer.
       }
       if (!cancelled) timer = window.setTimeout(refresh, CLOUD_REFRESH_MS);
     };
@@ -79,6 +88,7 @@ export function OverlayLayers() {
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
+      window.clearTimeout(expiry);
       removeLayer(map, LAYERS.cloudsWorld);
       removeLayer(map, LAYERS.clouds);
       setOverlayInfo({ meteosatTime: undefined });

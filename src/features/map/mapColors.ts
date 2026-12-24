@@ -1,9 +1,9 @@
 import type { MapTheme } from "../../shared/types";
 
-export interface MapColors { aircraft: string; ground: string; accent: string; halo: string; danger: string }
+export interface MapColors { aircraft: string; ground: string; accent: string; halo: string; danger: string; aircraftEdge: string }
 
 const TOKENS: Record<keyof MapColors, string> = {
-  aircraft: "--aircraft", ground: "--aircraft-ground", accent: "--accent", halo: "--halo", danger: "--danger",
+  aircraft: "--aircraft", ground: "--aircraft-ground", accent: "--accent", halo: "--halo", danger: "--danger", aircraftEdge: "--aircraft-edge",
 };
 
 const cache = new Map<MapTheme, MapColors>();

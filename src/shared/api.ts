@@ -165,6 +165,8 @@ export const api = {
     if (!snapshot) throw new ApiError("Global snapshot unavailable", 503);
     return snapshot;
   },
+  /** One of the weather endpoints; the weather feature owns the shapes and passes them in. */
+  weather: <T,>(kind: "advisories" | "volcanoes" | "stations" | "grid", params?: Record<string, string>, signal?: AbortSignal) => request<T>(`/api/weather-${kind}`, params, signal),
   callsignLookup: (callsign: string, signal?: AbortSignal) => request<CallsignLookupResponse>("/api/callsign-lookup", { callsign }, signal),
   flightRoute: (callsign: string, signal?: AbortSignal) => request<FlightRouteResponse>("/api/flight-route", { callsign }, signal),
   flightInfo: (icao24: string, callsign?: string, signal?: AbortSignal) => request<FlightInfoResponse>("/api/flight-info", { icao24, callsign }, signal),

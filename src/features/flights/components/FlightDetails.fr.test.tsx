@@ -2,7 +2,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureLanguage, setLanguage } from "../../../shared/i18n";
-import { AltitudeLegend } from "../../map/components/AltitudeLegend";
 import type { Flight, TrackResponse } from "../../../shared/types";
 import { FlightDetails } from "./FlightDetails";
 
@@ -28,11 +27,5 @@ describe("flight panel in French", () => {
     const words = `${panel.textContent} ${spoken}`;
     expect(words).not.toMatch(/Position updated|Estimated map|progress|remaining|Speed|Track\b|Ground|Selected|Close|Copy|Watch|Origin\b|Registration|Aircraft|Also on|Inspect|Replay/);
     expect(words).toMatch(/Vitesse/);
-  });
-
-  it("translates the unknown altitude in the legend", () => {
-    render(<AltitudeLegend />);
-    expect(screen.getByText("Inconnue")).toBeInTheDocument();
-    expect(screen.queryByText("Unknown")).not.toBeInTheDocument();
   });
 });

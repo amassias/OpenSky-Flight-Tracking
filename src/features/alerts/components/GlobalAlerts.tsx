@@ -1,33 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { withSnapshotEmergencies } from "../emergencySources";
+import { useGlobalEmergencies } from "../useGlobalEmergencies";
 import { endedEntries, mergeEmergencyLog, readEmergencyLog, writeEmergencyLog, type EmergencyLogEntry } from "../emergencyLog";
-import { api, ApiError } from "../../../shared/api";
 import { emergencyInfo, formatTime, liveAircraftToFlight } from "../../../shared/utils";
 import { useT } from "../../../shared/i18n";
-import { useNow } from "../../../shared/hooks/useNow";
 import type { Flight } from "../../../shared/types";
 
 export function GlobalAlerts({ onSelect }: { onSelect: (flight: Flight) => void }) {
-  const now = useNow(10_000) / 1000;
   const t = useT();
-  const alerts = useQuery({
-    queryKey: ["global-emergencies"], queryFn: ({ signal }) => api.emergencies(signal),
-    staleTime: 30_000, gcTime: 10 * 60_000, retry: false,
-    refetchInterval: query => {
-      const retry = query.state.error instanceof ApiError ? query.state.error.details?.retry_after_seconds : undefined;
-      return Math.max(30, Math.min(300, typeof retry === "number" && Number.isFinite(retry) ? retry : query.state.data?.retry_after_seconds ?? 60)) * 1000;
-    },
-    refetchOnReconnect: true,
-    refetchOnMount: "always",
-  });
-  // Second source: the worldwide snapshot, which lists emergencies the squawk feed can miss.
-  const world = useQuery({ queryKey: ["global-emergencies-snapshot"], queryFn: ({ signal }) => api.globalSnapshot(signal), staleTime: 60_000, gcTime: 5 * 60_000, retry: false, refetchInterval: 90_000, refetchOnMount: "always" });
-  const merged = useMemo(() => withSnapshotEmergencies(alerts.data, world.data, Date.now() / 1000), [alerts.data, world.data]);
-  const age = merged ? Math.max(0, now - merged.time) : 0;
-  const expired = age > 300;
-  const delayed = Boolean((alerts.isError && !merged) || merged?.status === "delayed" || age > 90);
-  const snapshot = !expired ? merged : undefined;
+  const { now, alerts, snapshot, delayed, expired } = useGlobalEmergencies();
   const [log, setLog] = useState<EmergencyLogEntry[]>(readEmergencyLog);
   // Only a fresh observation counts: a delayed snapshot must not extend a signal.
   const fresh = snapshot && !delayed ? snapshot : undefined;
@@ -53,7 +33,7 @@ export function GlobalAlerts({ onSelect }: { onSelect: (flight: Flight) => void 
         <button className="text-button" type="button" disabled={alerts.isFetching} onClick={() => alerts.refetch()}>{t("alerts.retry")}</button>
       </div>}
       {snapshot && <>
-        {delayed && <p className="alerts-freshness"><span className="system-dot warning" aria-hidden="true" />{t("alerts.lastObservation")}: {formatTime(snapshot.time)} UTC</p>}
+        {delayed && <p className="alerts-freshness">{t("alerts.lastObservation")}: {formatTime(snapshot.time)} UTC</p>}
         {!snapshot.states.length && <p>{delayed ? t("alerts.noneDelayed") : t("alerts.none")}</p>}
         {snapshot.states.map(aircraft => {
           const emergency = emergencyInfo(aircraft);

@@ -36,6 +36,10 @@ A failure is `{"success": false, "error": "…"}` with an HTTP status: `400` bad
 | `/api/airport-board` | `airport` | Live arrivals and departures. |
 | `/api/airport-schedule` | `airport`, `direction` (`departure` or `arrival`) | Scheduled movements when a free timetable source covers the airport. |
 | `/api/flights` (alias `/api/fetch-flights`) | `airport`, `date` (UTC `YYYY-MM-DD`), `mode` (`departure` or `arrival`) | Recorded movements of a day. |
+| `/api/weather-advisories` | none | SIGMET worldwide and AIRMET for the United States now in force, as areas with their validity and levels. |
+| `/api/weather-volcanoes` | none | Volcanoes of the weekly Smithsonian and USGS report. |
+| `/api/weather-stations` | none | Latest METAR of every station, none older than two hours. |
+| `/api/weather-grid` | `field` (`wind` or `precipitation`); `level` for wind (`FL050` to `FL450`) | NOAA GFS forecast grid nearest the current time, with its run and valid times. |
 
 ## Example
 

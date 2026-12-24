@@ -15,8 +15,12 @@ export interface DomMarkerOptions {
   position: [number, number];
   className: string;
   html: string;
-  /** Width and height in CSS pixels; the marker is centred on its position. */
+  /** Width and height in CSS pixels. */
   size: number;
+  /** Height when it differs from the width. */
+  height?: number;
+  /** Which point of the element sits on the position. */
+  anchor?: "center" | "bottom";
   zIndex?: number;
   /** Native tooltip. A button without `label` is named by its content. */
   title?: string;
@@ -31,7 +35,7 @@ export interface DomMarkerOptions {
  * A DOM element pinned to a map position. It is made once; a new `html` or
  * `className` rewrites the element in place, so its position and listeners survive.
  */
-export function useDomMarker({ handle, position, className, html, size, zIndex, title, label, interactive = true, events }: DomMarkerOptions): { markerRef: MutableRefObject<Marker | null>; elementRef: MutableRefObject<HTMLElement | null> } {
+export function useDomMarker({ handle, position, className, html, size, height = size, anchor = "center", zIndex, title, label, interactive = true, events }: DomMarkerOptions): { markerRef: MutableRefObject<Marker | null>; elementRef: MutableRefObject<HTMLElement | null> } {
   const markerRef = useRef<Marker | null>(null);
   const elementRef = useRef<HTMLElement | null>(null);
   const eventsRef = useRef(events);
@@ -40,7 +44,8 @@ export function useDomMarker({ handle, position, className, html, size, zIndex, 
 
   useEffect(() => {
     const element = document.createElement("div");
-    element.style.width = element.style.height = `${size}px`;
+    element.style.width = `${size}px`;
+    element.style.height = `${height}px`;
     const forward = (type: keyof DomMarkerEvents) => (event: Event) => eventsRef.current?.[type]?.(event as MouseEvent);
     for (const type of ["mousedown", "click", "mouseover", "mouseout"] as const) element.addEventListener(type, forward(type));
     // A map button is reachable from the keyboard like any other button.
@@ -49,7 +54,7 @@ export function useDomMarker({ handle, position, className, html, size, zIndex, 
     };
     element.addEventListener("keydown", activate);
     const [latitude, longitude] = firstPosition.current;
-    const marker = new handle.gl.Marker({ element, anchor: "center" }).setLngLat([longitude, latitude]).addTo(handle.map);
+    const marker = new handle.gl.Marker({ element, anchor, subpixelPositioning: true }).setLngLat([longitude, latitude]).addTo(handle.map);
     markerRef.current = marker;
     elementRef.current = element;
     return () => {

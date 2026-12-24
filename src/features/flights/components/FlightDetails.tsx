@@ -1,6 +1,7 @@
 import { useMediaQuery } from "../../../shared/hooks/useMediaQuery";
-import { Suspense, lazy, useEffect, useMemo, useState, type ReactNode } from "react";
-import { motion } from "motion/react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { motion, useDragControls } from "motion/react";
+import { LEAVE, PANEL_SPRING, SHEET_SPRING } from "../../../shared/springs";
 import { Bookmark } from "../../../shared/components/customIcons";
 import { ChevronDown, Copy, Plane, Share2, TrendDown, TrendUp, TriangleAlert, X } from "../../../shared/components/icons";
 import type { AircraftPhoto } from "../../../shared/api";
@@ -80,7 +81,7 @@ function formatDelay(value?: number | null) {
 /** Name an airport the way a board would: "Paris", not "Paris Charles de Gaulle Airport". */
 function shortAirportName(name?: string | null, fallback = translate("status.unknown")) {
   if (!name) return fallback;
-  return name.replace(/\b(international|intl\.?|airport|aeroporto|aéroport|flughafen)\b/gi, "").replace(/\s{2,}/g, " ").trim() || name;
+  return name.replace(/\s*\([A-Z]{3}\).*$/, "").replace(/\b(international|intl\.?|airport|aeroporto|aéroport|flughafen)\b/gi, "").replace(/\s{2,}/g, " ").trim() || name;
 }
 
 function RouteEndpoint({ role, icao, iata, name, time, align }: { role: string; icao?: string | null; iata?: string | null; name?: string | null; time?: string; align: "start" | "end" }) {
@@ -186,7 +187,7 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
   const flightNumber = flightNumberForCallsign(liveFlight.callsign);
   const aircraftPosition: [number, number] | null = liveFlight.latitude != null && liveFlight.longitude != null ? [liveFlight.latitude, liveFlight.longitude] : null;
   const fromYou = observer && aircraftPosition
-    ? `${distanceText(distanceKm(observer, aircraftPosition))} ${compassPoint(bearingDeg(observer, aircraftPosition))} of you`
+    ? `${distanceText(distanceKm(observer, aircraftPosition))} ${compassPoint(bearingDeg(observer, aircraftPosition))}`
     : null;
   // The registry fills what the live feed did not say, such as the tail and
   // type of an airframe opened from a registration search.
@@ -266,20 +267,52 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
   const heading = flight.true_track ?? flight.nav_heading ?? null;
 
   const mobile = useMediaQuery("(max-width: 900px)");
+  const sheetDrag = useDragControls();
+  const sheetDragged = useRef(false);
+  // The drag only moves the sheet. Its end is read from the pointer itself, so a flick
+  // shorter than an animation frame still counts.
+  const startSheetDrag = (event: PointerEvent) => {
+    sheetDragged.current = false;
+    sheetDrag.start(event);
+    const { clientY, timeStamp, pointerId } = event;
+    const finish = (end: globalThis.PointerEvent) => {
+      if (end.pointerId !== pointerId) return;
+      window.removeEventListener("pointerup", finish);
+      window.removeEventListener("pointercancel", finish);
+      const offset = end.clientY - clientY;
+      sheetDragged.current = Math.abs(offset) > 6;
+      const speed = (offset / Math.max(end.timeStamp - timeStamp, 16)) * 1000;
+      const pull = offset + speed * 0.15;
+      if (end.type === "pointercancel" || Math.abs(offset) < 24 || Math.abs(pull) < 60) return;
+      if (pull < 0) { if (!expanded) onToggleExpanded?.(); } else if (expanded) onToggleExpanded?.(); else onClose();
+    };
+    window.addEventListener("pointerup", finish);
+    window.addEventListener("pointercancel", finish);
+  };
+
+  const photoFigure = <AircraftPhotoFigure flight={flight} photo={photo} loading={photoLoading} error={photoError} />;
 
   return (
     <motion.aside
       layout={mobile ? false : "position"}
       className="details-drawer dock-panel"
       aria-label={t("panel.aria")}
-      initial={{ opacity: 1, x: mobile ? 0 : -8, y: mobile ? 12 : 0 }}
+      initial={{ opacity: 0, x: mobile ? 0 : -24, y: mobile ? 48 : 0 }}
       animate={{ opacity: 1, x: 0, y: 0 }}
-      exit={{ opacity: 0, x: mobile ? 0 : -20, y: mobile ? 10 : 0, transition: { duration: 0.16, ease: "easeIn" } }}
-      transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+      exit={{ opacity: 0, x: mobile ? 0 : -20, y: mobile ? 10 : 0, transition: LEAVE }}
+      transition={mobile ? SHEET_SPRING : PANEL_SPRING}
+      // On a phone the sheet follows the finger, then goes to its next stop or springs back.
+      drag={mobile ? "y" : false}
+      dragListener={false}
+      dragControls={sheetDrag}
+      dragConstraints={{ top: 0, bottom: 0 }}
+      dragElastic={{ top: 0.12, bottom: 0.7 }}
     >
       <div className="dock-content" id="selected-flight-content" key={flight.icao24}>
-      <div className="drawer-handle" aria-hidden="true" />
-      <div className="mobile-sheet-toolbar">
+      <div className="mobile-sheet-toolbar"
+        onPointerDown={event => { if (mobile) startSheetDrag(event); }}
+        // A drag that ends on a button is not a press of that button.
+        onClickCapture={event => { if (sheetDragged.current) { event.preventDefault(); event.stopPropagation(); } sheetDragged.current = false; }}>
         <button type="button" className="mobile-back text-button" onClick={onBack ?? onClose}>{backLabel}</button>
         {onToggleExpanded && <button type="button" className="text-button" aria-expanded={expanded} aria-controls="selected-flight-content" onClick={event => { event.currentTarget.focus({ preventScroll: true }); onToggleExpanded(); }}>{expanded ? t("panel.showMap") : t("panel.expand")}</button>}
       </div>
@@ -299,11 +332,11 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
         <p>
           {flight.airline_name || flight.aircraft_owner}
           {flight.aircraft_type && <>
-            {(flight.airline_name || flight.aircraft_owner) && " · "}
+            {(flight.airline_name || flight.aircraft_owner) && ", "}
             <span title={flight.aircraft_type}>{aircraftModel(flight.aircraft_type) ?? flight.aircraft_type}</span>
           </>}
           {flight.registration && flight.registration_source !== "schedule" && <>
-            {(flight.airline_name || flight.aircraft_owner || flight.aircraft_type) && " · "}
+            {(flight.airline_name || flight.aircraft_owner || flight.aircraft_type) && ", "}
             <span className="mono">{flight.registration}</span>
           </>}
         </p>
@@ -316,6 +349,8 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
 
       {flight.data_source === "scheduled" && <p className="conditions-note" role="status">{t("panel.noPositionYet")}</p>}
 
+      {/* On a phone the open part of the sheet is short: the route comes first there. */}
+      {!mobile && photoFigure}
       {offline ? (
         <section className="airframe-offline" aria-label={t("panel.liveStatus")}>
           <Plane size={18} aria-hidden="true" />
@@ -384,15 +419,32 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
           <strong className={`mono ${emergency ? "signal-alert-text" : ""}`}>{profileValue(flight.squawk)}</strong>
         </div>}
       </div>
-      {fromYou && <p className="from-you mono">{fromYou}</p>}
+      {fromYou && <p className="from-you mono">{t("panel.fromYou", { where: fromYou })}</p>}
 
         </>
       )}
 
       <PositionObservation flight={flight} />
-      <AircraftCabin flight={flight} />
-      <AircraftPhotoFigure flight={flight} photo={photo} loading={photoLoading} error={photoError} />
+      {mobile && photoFigure}
       <Suspense fallback={null}><FlightEvents flight={flight} track={track} airports={airports} /></Suspense>
+
+      {path.length > 1 && <Suspense fallback={null}><ReplayControls key={`${flight.icao24}-${flight.primary_time}`} path={path} icao24={flight.icao24} initialTime={replayTime}
+        onShare={onShareReplay ? (start, instant) => onShareReplay(flight, flight.primary_time || start, instant) : undefined} /></Suspense>}
+      {replayTime != null && !trackLoading && path.length < 2 && <p role="status">{t("replay.unavailable")}</p>}
+      {(hasTrackAltitude || path.length === 0 || Boolean(trackError)) && flight.data_source !== "scheduled" && <Section title={t("details.altitudeProfile")} aside={trackLoading ? t("details.updating") : undefined} open>
+        {hasTrackAltitude ? <>
+          <Suspense fallback={null}><AltitudeChart points={path} /></Suspense>
+
+          {hasExportableTrace(track) && <div className="trace-export" role="group" aria-label={t("trace.exportAria")}>
+            <span>{t("trace.export")}</span>
+            {(["gpx", "csv"] as const).map((format) => (
+              <button key={format} type="button" className="text-button" onClick={() => downloadTrace(track, flight.callsign?.trim() || flight.icao24, format)}>{format.toUpperCase()}</button>
+            ))}
+          </div>}
+          {traceSource && <p className="conditions-note trace-provenance"><a href={traceSource.url} target="_blank" rel="noreferrer">{traceSource.name}</a></p>}
+          {trackError && <div className="track-refresh-notice"><p>{t("panel.updatesDelayed")}</p><button type="button" className="text-button" onClick={onRetryTrack}>{t("panel.retryTrack")}</button></div>}
+        </> : !trackLoading && <div className="track-refresh-notice" role="status"><p className="track-error" title={trackError}>{t("panel.noTrack")}</p><button className="text-button" type="button" onClick={onRetryTrack}>{t("panel.retryTrack")}</button></div>}
+      </Section>}
 
       <Suspense fallback={null}><LiveSun flight={flight} /></Suspense>
       <Suspense fallback={null}><ArrivalWeather flight={flight} /></Suspense>
@@ -430,31 +482,15 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
           {flight.aircraft_year && <div><span>{t("panel.buildYear")}</span><strong className="mono">{flight.aircraft_year}</strong>{Number(flight.aircraft_year) >= 1900 && Number(flight.aircraft_year) <= new Date().getUTCFullYear() && <small>{t("panel.age", { years: new Date().getUTCFullYear() - Number(flight.aircraft_year) })}</small>}</div>}
           <div><span>ICAO24</span><strong className="mono"><CopyHex icao24={flight.icao24} /></strong></div>
         </div>
+        <AircraftCabin flight={flight} />
       </Section>
 
       {(airframeHistory.data && hasAirframeRecord(airframeHistory.data, flight)) && <Section title={t("details.airframeHistory")} aside={t("details.airframeAside")}>
         <Suspense fallback={null}><AirframeHistory flight={flight} /></Suspense>
       </Section>}
 
-      {path.length > 1 && <Suspense fallback={null}><ReplayControls key={`${flight.icao24}-${flight.primary_time}`} path={path} icao24={flight.icao24} initialTime={replayTime}
-        onShare={onShareReplay ? (start, instant) => onShareReplay(flight, flight.primary_time || start, instant) : undefined} /></Suspense>}
-      {replayTime != null && !trackLoading && path.length < 2 && <p role="status">{t("replay.unavailable")}</p>}
-      {(hasTrackAltitude || path.length === 0 || Boolean(trackError)) && flight.data_source !== "scheduled" && <Section title={t("details.altitudeProfile")} aside={trackLoading ? t("details.updating") : undefined} open>
-        {hasTrackAltitude ? <>
-          <Suspense fallback={null}><AltitudeChart points={path} /></Suspense>
-
-          {hasExportableTrace(track) && <div className="trace-export" role="group" aria-label={t("trace.exportAria")}>
-            <span>{t("trace.export")}</span>
-            {(["gpx", "csv"] as const).map((format) => (
-              <button key={format} type="button" className="text-button" onClick={() => downloadTrace(track, flight.callsign?.trim() || flight.icao24, format)}>{format.toUpperCase()}</button>
-            ))}
-          </div>}
-          {traceSource && <p className="conditions-note trace-provenance"><a href={traceSource.url} target="_blank" rel="noreferrer">{traceSource.name}</a></p>}
-          {trackError && <div className="track-refresh-notice"><p>{t("panel.updatesDelayed")}</p><button type="button" className="text-button" onClick={onRetryTrack}>{t("panel.retryTrack")}</button></div>}
-        </> : !trackLoading && <div className="track-refresh-notice" role="status"><p className="track-error" title={trackError}>{t("panel.noTrack")}</p><button className="text-button" type="button" onClick={onRetryTrack}>{t("panel.retryTrack")}</button></div>}
-      </Section>}
-
       {partialTraceLabel && <p className="conditions-note trace-provenance">{t(partialTraceLabel)}</p>}
+      <PositionObservation flight={flight} footer />
       <nav className="external-trackers" aria-label={t("panel.trackersAria")}>
         <span>{t("panel.alsoOn")}</span>
         {externalTrackers(flight).map((link) => (
@@ -475,7 +511,7 @@ interface AircraftPhotoFigureProps {
 
 function AircraftPhotoFigure({ flight, photo, loading }: AircraftPhotoFigureProps) {
   const airframe = flight.registration_source === "schedule" ? null : flight.registration;
-  const identity = [airframe, flight.aircraft_type].filter(Boolean).join(" · ");
+  const identity = [airframe, flight.aircraft_type].filter(Boolean).join(", ");
   if (loading && !photo) return <div className="aircraft-photo aircraft-photo-loading" role="status" aria-label={translate("panel.loadingPhoto")} />;
   if (!photo) return null;
   return (
@@ -492,7 +528,6 @@ function AircraftPhotoFigure({ flight, photo, loading }: AircraftPhotoFigureProp
           decoding="async"
           onLoad={(event) => event.currentTarget.classList.add("is-loaded")}
         />
-        {identity && <span className="aircraft-photo-identity mono">{identity}</span>}
       </a>
       <figcaption>
         <a href={photo.link} target="_blank" rel="noopener"><span>{photo.attribution ?? `© ${photo.photographer}`}</span>, {photo.source ?? "Planespotters.net"}</a>

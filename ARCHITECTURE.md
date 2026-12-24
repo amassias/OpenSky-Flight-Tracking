@@ -38,5 +38,6 @@ After 250 ms without a usable trace, the browser also asks `/api/track?time=0&so
 | Schedules and gates | FlightAware AeroAPI | API |
 | Weather and US delays | NOAA Aviation Weather, FAA NAS Status | API |
 | Airports, airlines and types | Bundled files in `data/` | API |
-| Map tiles and layers | OpenStreetMap, NASA GIBS, DWD, EUMETSAT, AWS terrain, RainViewer, OpenFreeMap and Overpass | Browser |
+| Map tiles and layers | OpenStreetMap, NASA GIBS, EUMETSAT, AWS terrain, RainViewer, Environment Canada, NOAA nowCOAST, OpenFreeMap and Overpass | Browser |
+| Weather areas, stations, volcanoes, wind and precipitation grids | NOAA Aviation Weather Center, NOAA GFS, Smithsonian and USGS ([ADR 0016](docs/adr/0016-free-weather-sources.md)) | API |
 | Aircraft photos | Planespotters, Wikimedia Commons | Browser |

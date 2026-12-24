@@ -26,7 +26,7 @@ test("a first visit follows a light system theme and T switches it", async ({ pa
   await expect(page.locator(".aircraft-marker")).toHaveCount(3);
   await page.screenshot({ path: testInfo.outputPath("light-theme.png") });
 
-  await page.locator(".flight-map").click({ position: { x: 20, y: 200 } });
+  await page.locator(".flight-map").click({ position: { x: Math.min(420, page.viewportSize()!.width - 60), y: 200 } });
   await page.keyboard.press("t");
   await expect(page.locator(".app")).toHaveClass(/theme-dark/);
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#0b0b0c");

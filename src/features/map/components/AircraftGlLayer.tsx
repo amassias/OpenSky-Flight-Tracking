@@ -4,8 +4,9 @@ import type { Flight, LiveAircraft, MapTheme } from "../../../shared/types";
 import { liveAircraftToFlight } from "../../../shared/utils";
 import { subscribeToFrame } from "../aircraftMotion";
 import { glyphImageUrl } from "../aircraftGlyph";
-import { AircraftFrames, sameAircraftFrame, updateIntervalMs, type DrawnAircraft } from "../aircraftLayer";
+import { AIRCRAFT_ZOOM_SCALE, AircraftFrames, sameAircraftFrame, updateIntervalMs, type DrawnAircraft } from "../aircraftLayer";
 import { fromGlZoom } from "../mapCamera";
+import { mapColors } from "../mapColors";
 import { LAYERS, addLayerInOrder, emptyCollection } from "../mapLayers";
 import { useMapHandle } from "../mapHandle";
 
@@ -52,9 +53,11 @@ export function AircraftGlLayer({ aircraft, theme, previewId, excludeId, exclude
     const cleanups: Array<() => void> = [];
     container.dataset.aircraftDrawn = "0";
 
+    let iconFrame = 0;
     const ready = new Set<string>();
     const loading = new Set<string>();
-    const iconKey = (item: DrawnAircraft) => `${item.shape}|${item.color}|${item.hollow ? 1 : 0}`;
+    const edge = () => mapColors(live.current.theme).aircraftEdge;
+    const iconKey = (item: DrawnAircraft) => `${item.shape}|${item.color}|${edge()}`;
     const loadIcon = (item: DrawnAircraft, key: string) => {
       if (loading.has(key)) return;
       loading.add(key);
@@ -68,15 +71,17 @@ export function AircraftGlLayer({ aircraft, theme, previewId, excludeId, exclude
         context.drawImage(image, 0, 0, IMAGE_PIXELS, IMAGE_PIXELS);
         map.addImage(key, context.getImageData(0, 0, IMAGE_PIXELS, IMAGE_PIXELS), { pixelRatio: 1 });
         ready.add(key);
+        // Without this the aircraft would wait for the next scheduled update, up to two seconds away.
+        iconFrame ||= requestAnimationFrame(() => { iconFrame = 0; if (!cancelled) refresh.current?.(); });
       };
-      image.src = glyphImageUrl(item.glyph, item.color, item.hollow);
+      image.src = glyphImageUrl(item.glyph, item.color, edge());
     };
 
     map.addSource("aircraft", { type: "geojson", data: emptyCollection() });
     addLayerInOrder(map, {
       id: LAYERS.aircraft, type: "symbol", source: "aircraft",
       layout: {
-        "icon-image": ["get", "icon"], "icon-size": ["get", "scale"], "icon-rotate": ["get", "rot"],
+        "icon-image": ["get", "icon"], "icon-size": ["interpolate", ["linear"], ["zoom"], AIRCRAFT_ZOOM_SCALE.fromGlZoom, ["*", ["get", "scale"], AIRCRAFT_ZOOM_SCALE.smallest], AIRCRAFT_ZOOM_SCALE.toGlZoom, ["get", "scale"]], "icon-rotate": ["get", "rot"],
         "icon-rotation-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true,
       },
       paint: { "icon-opacity": ["get", "opacity"] },
@@ -112,8 +117,7 @@ export function AircraftGlLayer({ aircraft, theme, previewId, excludeId, exclude
     frames.current.setAircraft(live.current.aircraft);
     update();
     cleanups.push(subscribeToFrame((now) => {
-      // 10 Hz at most (the prototype shows it halves the cost of 20 Hz), slower when the view is too wide for motion to show.
-      if (now * 1000 - lastUpdate < updateIntervalMs(fromGlZoom(map.getZoom()), map.getCenter().lat)) return;
+      if (now * 1000 - lastUpdate < updateIntervalMs(fromGlZoom(map.getZoom()), map.getCenter().lat, live.current.aircraft.length)) return;
       update(now);
     }));
 

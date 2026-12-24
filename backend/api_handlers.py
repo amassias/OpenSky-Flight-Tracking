@@ -9,6 +9,7 @@ import time
 from datetime import date, datetime, timedelta, timezone
 from backend import aircraft_history
 from backend import airport_live
+from backend import weather
 from backend.api_client import OpenSkyAPIError
 from backend.registrations import looks_like_icao24, n_number_to_icao24
 from backend.data_loader import get_airline_name, live_airline, load_airports, search_airports
@@ -55,6 +56,13 @@ def _validate_airport_icao(icao: str) -> str:
     if airport not in ALL_AIRPORTS:
         raise ValueError(f"Airport {airport} was not found in the local airport database.")
     return airport
+
+
+def _remember_history(key, expires_at, response):
+    """Keep a history answer, dropping the one that expires first once 128 are held."""
+    if key not in HISTORY_RESPONSE_CACHE and len(HISTORY_RESPONSE_CACHE) >= 128:
+        HISTORY_RESPONSE_CACHE.pop(min(HISTORY_RESPONSE_CACHE, key=lambda item: HISTORY_RESPONSE_CACHE[item][0]), None)
+    HISTORY_RESPONSE_CACHE[key] = (expires_at, response)
 
 
 class ApiHandlersMixin:
@@ -379,7 +387,7 @@ class ApiHandlersMixin:
             and now - item.get("cached_at", 0) <= LIVE_SNAPSHOT_CACHE_SECONDS
         ]
         latest = getattr(self, "_live_snapshot_cache", None)
-        if isinstance(latest, dict) and latest not in entries:
+        if isinstance(latest, dict) and now - latest.get("cached_at", 0) <= LIVE_SNAPSHOT_CACHE_SECONDS and latest not in entries:
             entries.append(latest)
         if not entries:
             return None
@@ -460,13 +468,10 @@ class ApiHandlersMixin:
             else:
                 records = self._client().get_departures(airport, begin_ts, end_ts)
         except OpenSkyAPIError as exc:
-            # OpenSky history requires a working authenticated account and can
-            # be unavailable while the live ADS-B providers still respond. On
-            # Vercel, keep the airport search useful by returning a clearly
-            # labelled nearby snapshot instead of turning the whole panel into
-            # an error state. Local development keeps the original error so a
-            # missing credential is still actionable.
-            if not os.getenv("VERCEL"):
+            # An account without history rights is refused everywhere, so the board
+            # falls back to a labelled nearby snapshot. Other failures do the same
+            # on Vercel; local development keeps them as errors.
+            if not os.getenv("VERCEL") and exc.status_code not in (401, 403):
                 raise
             live_flights = self._live_nearby_flights(airport)
             live_flights.sort(key=lambda item: item.get("primary_time") or 0, reverse=True)
@@ -485,7 +490,7 @@ class ApiHandlersMixin:
                 notice=notice,
             )
             if cache_enabled:
-                HISTORY_RESPONSE_CACHE[cache_key] = (now + 45, response)
+                _remember_history(cache_key, now + 45, response)
             return response
 
         if not isinstance(records, list):
@@ -508,10 +513,7 @@ class ApiHandlersMixin:
 
         response = self._flights_response(airport, mode_normalized, target_date, flights)
         if cache_enabled:
-            if len(HISTORY_RESPONSE_CACHE) >= 128:
-                oldest_key = min(HISTORY_RESPONSE_CACHE, key=lambda item: HISTORY_RESPONSE_CACHE[item][0])
-                HISTORY_RESPONSE_CACHE.pop(oldest_key, None)
-            HISTORY_RESPONSE_CACHE[cache_key] = (now + 300, response)
+            _remember_history(cache_key, now + 300, response)
         return response
 
     def handle_airport_conditions(self, airport_icao):
@@ -552,6 +554,18 @@ class ApiHandlersMixin:
             "unavailable": unavailable,
             "generated_at": datetime.now(timezone.utc).isoformat(),
         }
+
+    def handle_weather_advisories(self):
+        return {"success": True, **weather.advisories()}
+
+    def handle_weather_volcanoes(self):
+        return {"success": True, **weather.volcanoes()}
+
+    def handle_weather_stations(self):
+        return {"success": True, **weather.stations()}
+
+    def handle_weather_grid(self, field, level):
+        return {"success": True, **weather.grid((field or "").strip().lower(), (level or "").strip().upper())}
 
     def handle_aircraft_history(self, icao24):
         """One airframe: registry facts, owners and operators over time, and its registry today.

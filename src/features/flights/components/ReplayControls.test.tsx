@@ -58,6 +58,16 @@ describe("ReplayControls", () => {
     }
   });
 
+  it("goes through the speeds with one button", async () => {
+    render(<ReplayControls path={path} icao24="abc" />);
+    act(() => setReplaySpeed(1));
+    await userEvent.click(screen.getByRole("button", { name: "Speed 1×" }));
+    expect(screen.getByRole("button", { name: "Speed 10×" })).toBeInTheDocument();
+    act(() => setReplaySpeed(300));
+    await userEvent.click(screen.getByRole("button", { name: "Speed 300×" }));
+    expect(screen.getByRole("button", { name: "Speed 1×" })).toBeInTheDocument();
+  });
+
   it("stops the replay when the component goes away", async () => {
     const { unmount } = render(<><ReplayControls path={path} icao24="abc" /><Probe /></>);
     await userEvent.click(screen.getByRole("button", { name: "Play" }));

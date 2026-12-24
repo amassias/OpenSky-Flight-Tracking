@@ -1,3 +1,4 @@
+import { translate } from "../../../shared/i18n";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { aircraftPhoto } from "../../../shared/api";
@@ -54,11 +55,11 @@ export function AircraftHoverPreview({ store }: { store: AircraftHoverStore }) {
         {availablePhoto.licenseName && <span>{availablePhoto.licenseUrl
           ? <a href={availablePhoto.licenseUrl} target="_blank" rel="noopener noreferrer">{availablePhoto.licenseName}</a>
           : availablePhoto.licenseName}</span>}
-        {availablePhoto.source === "Wikimedia Commons" && <span>Registration match</span>}
+        {availablePhoto.source === "Wikimedia Commons" && <span>{translate("panel.photoMatch")}</span>}
       </figcaption>
     </figure>}
     <div className="aircraft-hover-facts">
-      {aircraft.on_ground ? <span>On the ground</span> : <>
+      {aircraft.on_ground ? <span>{translate("list.onGround")}</span> : <>
         {altitude != null && <span>{flightLevelText(altitude, units)}</span>}
         {aircraft.velocity != null && <span>{speedText(aircraft.velocity, units)}</span>}
       </>}

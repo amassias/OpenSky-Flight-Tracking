@@ -16,7 +16,7 @@ const STEPS: TourStep[] = [
   { id: "search", target: ".topbar-search" },
   { id: "panel", target: ".traffic-slot, .traffic-reopen" },
   { id: "flight", target: ".map-surface", keys: ["keyFollow", "keyRoute", "keyClose"] },
-  { id: "menus", target: ".map-toolbar", keys: ["keyTheme", "keyAll"] },
+  { id: "menus", target: ".dock-bar", keys: ["keyTheme", "keyAll"] },
 ];
 
 interface Rect { top: number; left: number; width: number; height: number }

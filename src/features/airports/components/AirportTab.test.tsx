@@ -53,9 +53,9 @@ it("only starts comparing favorite airports on request", async () => {
   });
   renderTab([airport(0), airport(1), airport(2)], []);
   expect(board).not.toHaveBeenCalled();
-  expect(screen.queryByRole("region", { name: "Compare favorite airports" })).not.toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "Compare favorite airports" }));
-  const comparison = screen.getByRole("region", { name: "Compare favorite airports" });
+  expect(screen.queryByRole("region", { name: "Compare favourite airports" })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Compare favourite airports" }));
+  const comparison = screen.getByRole("region", { name: "Compare favourite airports" });
   expect(within(comparison).getAllByRole("button", { name: "Open full board" })).toHaveLength(2);
   expect(within(comparison).getByRole("combobox", { name: "Second airport" })).toHaveValue("KZZ1");
   expect(await within(comparison).findByText("KZZ0 CAVOK")).toBeInTheDocument();

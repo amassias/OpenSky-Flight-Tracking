@@ -37,3 +37,15 @@ export const KeyboardIcon = createIcon("KeyboardIcon", "0 0 576 512", [
 ]);
 /** A ribbon bookmark: keeps an aircraft on the watchlist. */
 export const Bookmark = createIcon("Bookmark", "0 0 384 512", ["M0 48L0 487.7C0 501.1 10.9 512 24.3 512c5 0 9.9-1.5 14-4.4L192 400 345.7 507.6c4.1 2.9 9 4.4 14 4.4 13.4 0 24.3-10.9 24.3-24.3L384 48c0-26.5-21.5-48-48-48L48 0C21.5 0 0 21.5 0 48z"]);
+/** A cloud with rain below it. */
+export const CloudRain = createIcon("CloudRain", "0 0 512 512", [
+  "M128 320a112 112 0 0 1-11-223A144 144 0 0 1 390 129a96 96 0 0 1-6 191z",
+  "M150 360h44l-36 120h-44zM250 360h44l-36 120h-44zM350 360h44l-36 120h-44z",
+]);
+/** Cards of different heights. */
+export const WidgetsIcon = createIcon("WidgetsIcon", "0 0 512 512", [
+  "M72 40h136a32 32 0 0 1 32 32v200a32 32 0 0 1-32 32H72a32 32 0 0 1-32-32V72a32 32 0 0 1 32-32z",
+  "M304 40h136a32 32 0 0 1 32 32v72a32 32 0 0 1-32 32H304a32 32 0 0 1-32-32V72a32 32 0 0 1 32-32z",
+  "M304 208h136a32 32 0 0 1 32 32v200a32 32 0 0 1-32 32H304a32 32 0 0 1-32-32V240a32 32 0 0 1 32-32z",
+  "M72 336h136a32 32 0 0 1 32 32v72a32 32 0 0 1-32 32H72a32 32 0 0 1-32-32v-72a32 32 0 0 1 32-32z",
+]);

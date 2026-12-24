@@ -21,11 +21,11 @@ describe("describeLiveStatus", () => {
     expect(describeLiveStatus({ count: 120, cause: null, reducedCoverage: null })).toBe("120 aircraft");
   });
   it("says only what to do when the world view is behind, with no ages", () => {
-    expect(describeLiveStatus({ count: 300, cause: "quota", reducedCoverage: "wide" })).toBe("300 aircraft · zoom in for live traffic");
-    expect(describeLiveStatus({ count: 9000, cause: "provider", reducedCoverage: null })).toBe("9000 aircraft · updates paused");
+    expect(describeLiveStatus({ count: 300, cause: "quota", reducedCoverage: "wide" })).toBe("300 aircraft, zoom in for live traffic");
+    expect(describeLiveStatus({ count: 9000, cause: "provider", reducedCoverage: null })).toBe("9000 aircraft, updates paused");
   });
   it("keeps local traffic distinct from sectors that are delayed", () => {
-    expect(describeLiveStatus({ count: 48, cause: "provider", reducedCoverage: "local" })).toBe("48 aircraft · some sectors delayed");
+    expect(describeLiveStatus({ count: 48, cause: "provider", reducedCoverage: "local" })).toBe("48 aircraft, some sectors delayed");
   });
   it("names the cause when there is nothing to show", () => {
     expect(describeLiveStatus({ count: 0, cause: "quota", reducedCoverage: null }))

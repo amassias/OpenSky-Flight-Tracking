@@ -9,6 +9,8 @@
 | `src/features/trip/` | Côté du soleil dans la fiche du vol |
 | `src/features/flights/` | Détails d’un vol, airframe, lien vers le plan de cabine, trace, télémétrie et historique |
 | `src/features/airports/` | Recherche d’aéroports, tableaux de vols et météo |
+| `src/features/weather/` | Couches et panneau météo ; les données passent par `backend/weather.py` |
+| `src/features/widgets/` | Petites cartes à gauche de la carte |
 | `src/features/alerts/` | Watchlist et alertes |
 | `src/shared/` | API navigateur, types, unités, identité, catalogues générés et composants communs |
 | `src/assets/` | Ressources importées par le build, dont le sprite des silhouettes |

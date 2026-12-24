@@ -13,6 +13,8 @@ Open work is tracked only in GitHub Issues. [docs/FEATURE_BACKLOG.md](docs/FEATU
 | Map, markers, layers, live merging | `src/features/map/` (layer order: `src/features/map/mapLayers.ts`) |
 | Flight detail panel | `src/features/flights/` |
 | Airport boards and weather | `src/features/airports/`, `backend/airport_live.py` |
+| Weather layers and panel | `src/features/weather/` (sections: `weatherCatalogue.ts`), `backend/weather.py` |
+| Bottom bar and its panels | `src/features/map/components/MapDock.tsx`, `src/features/widgets/` |
 | Alerts and watchlist | `src/features/alerts/` |
 | Page assembly, URL state, traffic panel | `src/app/` |
 | An API endpoint | `backend/api_handlers.py`, then `API_ROUTES` in `backend/server.py`, a route in `api/index.py` and a rewrite in `vercel.json` |

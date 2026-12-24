@@ -82,7 +82,6 @@ const FlightCard = memo(function FlightCard({ flight, selected, onSelect, onPrev
       <span className="flight-card-main">
         <span className="flight-identity">
           <span className="callsign-row">
-            <span className={`status-dot status-${statusKey} ${now != null ? `freshness-${freshness}` : ""}`} aria-hidden="true" />
             <span className="callsign mono">{flight.callsign || flight.icao24.toUpperCase()}</span>
             {flightNumber && <span className="flight-number mono" title={t("panel.flightNumber")}>{flightNumber}</span>}
           </span>
@@ -90,7 +89,7 @@ const FlightCard = memo(function FlightCard({ flight, selected, onSelect, onPrev
         </span>
         <span className="route mono">
           {live && flight.data_source === "live-nearby"
-            ? [flight.registration_source === "schedule" ? null : flight.registration, flight.aircraft_type].filter(Boolean).join(" · ")
+            ? [flight.registration_source === "schedule" ? null : flight.registration, flight.aircraft_type].filter(Boolean).join(", ")
             : flight.data_source === "live-nearby" ? flight.aircraft_type || "" : routeLabel(flight)}
           {/* The hover preview names the model; the list gives it to keyboard and screen-reader users. */}
           {model && <span className="sr-only"> {model}</span>}

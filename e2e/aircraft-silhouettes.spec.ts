@@ -42,8 +42,8 @@ test('renders model sprites, headings, fallback and map states in both themes', 
   }
   await expect(page.locator('[data-icao24="aa0002"]')).toHaveClass(/emergency/);
   await expect(page.locator('[data-icao24="aa0003"]')).toHaveClass(/ground/);
-  await expect(page.locator('[data-icao24="aa0005"] svg')).toHaveAttribute('viewBox', '0 0 24 24');
-  await expect(page.locator('[data-icao24="aa0006"] svg')).toHaveAttribute('viewBox', '0 0 24 24');
+  await expect(page.locator('[data-icao24="aa0005"] svg')).toHaveAttribute('viewBox', '0 0 64 64');
+  await expect(page.locator('[data-icao24="aa0006"] svg')).toHaveAttribute('viewBox', '0 0 64 64');
   await expect(page.locator('.aircraft-marker-wrap').filter({ has: page.locator('[data-icao24="aa0006"]') })).toHaveAttribute('data-freshness', 'delayed');
   await expect(page.locator('.aircraft-model-rotor')).toHaveCSS('animation-name', 'none');
   await page.emulateMedia({ reducedMotion: 'no-preference' });

@@ -93,7 +93,7 @@ test('uses the canvas layer for a dense live viewport', async ({page, isMobile})
 test('keeps the last live snapshot when a zoom refresh fails', async ({page, isMobile}) => {
   test.skip(isMobile, 'Wheel zoom is not available in mobile WebKit.');
   await expect(page.locator('.aircraft-marker')).toHaveCount(300);
-  await page.unroute('**/api/**');
+  // Keep the other API routes mocked while this endpoint fails.
   await page.route('**/api/live-flights**', route => route.fulfill({
     status: 502,
     contentType: 'application/json',

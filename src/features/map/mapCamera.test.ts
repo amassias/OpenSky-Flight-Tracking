@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boundsAround, circlePolygon, fromGlZoom, insetOffset, mercatorLatLng, mercatorPixel, placementCenter, toGlZoom, visibleBoundsFromEdges } from "./mapCamera";
+import { boundsAround, circlePolygon, fromGlZoom, insetOffset, mercatorLatLng, mercatorPixel, placementCenter, toGlZoom, visibleBoundsFromEdges, unwrapLongitudes } from "./mapCamera";
 import { distanceKm } from "../../shared/utils";
 
 describe("map camera", () => {
@@ -55,5 +55,12 @@ describe("map camera", () => {
     expect(bounds.lomin).toBeCloseTo(-180, 6);
     expect(bounds.lomax).toBeCloseTo(180, 6);
     expect(bounds.lamax).toBeCloseTo(-bounds.lamin, 6);
+  });
+});
+
+describe("unwrapLongitudes", () => {
+  it("keeps a line short where it crosses the 180th meridian, both ways", () => {
+    expect(unwrapLongitudes([[0, 179], [0, -179], [0, -178]]).map(([, longitude]) => longitude)).toEqual([179, 181, 182]);
+    expect(unwrapLongitudes([[0, -179], [0, 179]]).map(([, longitude]) => longitude)).toEqual([-179, -181]);
   });
 });

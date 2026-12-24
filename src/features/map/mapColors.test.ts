@@ -9,7 +9,7 @@ describe("mapColors", () => {
     resetMapColors();
     style = document.createElement("style");
     style.textContent = `
-      :root { --aircraft: #111111; --aircraft-ground: #222222; --accent: #333333; --halo: #444444; --danger: #555555; }
+      :root { --aircraft: #111111; --aircraft-ground: #222222; --accent: #333333; --halo: #444444; --danger: #555555; --aircraft-edge: #666666; }
       .theme-light { --aircraft: #aaaaaa; --accent: #cccccc; }
     `;
     document.head.append(style);
@@ -17,10 +17,10 @@ describe("mapColors", () => {
   afterEach(() => { style.remove(); resetMapColors(); });
 
   it("reads the dark theme from the root tokens", () => {
-    expect(mapColors("dark")).toEqual({ aircraft: "#111111", ground: "#222222", accent: "#333333", halo: "#444444", danger: "#555555" });
+    expect(mapColors("dark")).toEqual({ aircraft: "#111111", ground: "#222222", accent: "#333333", halo: "#444444", danger: "#555555", aircraftEdge: "#666666" });
   });
 
   it("reads the light theme overrides and inherits the rest", () => {
-    expect(mapColors("light")).toEqual({ aircraft: "#aaaaaa", ground: "#222222", accent: "#cccccc", halo: "#444444", danger: "#555555" });
+    expect(mapColors("light")).toEqual({ aircraft: "#aaaaaa", ground: "#222222", accent: "#cccccc", halo: "#444444", danger: "#555555", aircraftEdge: "#666666" });
   });
 });

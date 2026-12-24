@@ -32,10 +32,10 @@ interface LiveStatusInput {
 export function describeLiveStatus({ count, cause, reducedCoverage }: LiveStatusInput): string {
   const counted = translate("live.statusCount", { count });
   if (!cause) return counted;
-  if (reducedCoverage === "wide") return `${counted} · ${translate("live.zoomIn")}`;
-  if (reducedCoverage === "local") return `${counted} · ${translate("live.someSectorsDelayed")}`;
+  if (reducedCoverage === "wide") return `${counted}, ${translate("live.zoomIn")}`;
+  if (reducedCoverage === "local") return `${counted}, ${translate("live.someSectorsDelayed")}`;
   if (count === 0) return translate("live.statusDown", { cause: translate(CAUSE_KEY[cause]) });
-  return `${counted} · ${translate("live.stalled")}`;
+  return `${counted}, ${translate("live.stalled")}`;
 }
 
 /** What the empty "In view" list says: the real cause, or advice to move the map. */

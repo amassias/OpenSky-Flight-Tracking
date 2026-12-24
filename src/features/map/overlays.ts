@@ -19,9 +19,8 @@ export const satelliteProbeUrl = (date: string) => SATELLITE_TILES(date).replace
 export const RELIEF_TILES = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
 
 const WMS = "service=WMS&version=1.1.1&request=GetMap&styles=&format=image/png&transparent=true&srs=EPSG:3857&width=256&height=256&bbox={bbox-epsg-3857}";
-/** DWD composite of every geostationary satellite, published every three hours. */
-export const WORLD_CLOUD_TILES = `https://maps.dwd.de/geoserver/dwd/wms?${WMS}&layers=dwd:Satellite_worldmosaic_3km_world_ir108_3h`;
-export const WORLD_CLOUD_MAX_AGE = "3 h";
+/** EUMETSAT composite of every geostationary satellite, published every three hours. */
+export const WORLD_CLOUD_TILES = `https://view.eumetsat.int/geoserver/wms?${WMS}&layers=mumi:worldcloudmap_ir108`;
 export const METEOSAT_CAPABILITIES_URL = "https://view.eumetsat.int/geoserver/msg_fes/wms?service=WMS&version=1.3.0&request=GetCapabilities";
 /** Meteosat 0° infrared, every 15 minutes, over Europe, Africa and the Atlantic. */
 export const meteosatTiles = (isoTime: string) => `https://view.eumetsat.int/geoserver/wms?${WMS}&layers=msg_fes:ir108&time=${isoTime}`;

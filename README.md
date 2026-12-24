@@ -9,14 +9,16 @@ A live flight tracker. See the aircraft above you, follow a flight on the map, o
 ## Features
 
 - "Above me" sorts the aircraft in view by distance from your location and shows their direction.
-- The live map has filters, aircraft trails and alerts for the 7500, 7600 and 7700 emergency squawks.
+- Yellow silhouettes distinguish aircraft types on the live map. The map shows trails, filters and alerts for the 7500, 7600 and 7700 emergency squawks.
 - A flight panel shows the route, altitude, speed, a link to seat maps when available, sun side, weather at the destination, a photo, the airframe history and a trace replay. Eligible traces export to GPX and CSV.
 - Search takes a callsign, a flight number (`AF1234` finds `AFR1234`), a registration, a type, an airline or an airport. Type and airline search cover the aircraft in view.
-- Airport pages show FlightAware schedules when configured, live traffic around the field, weather, runways and US delays.
+- Airport boards separate departures, arrivals, history and airport details. FlightAware schedules require a configured account. When OpenSky history is unavailable, the board labels nearby live traffic as a separate feed.
 - The watchlist alerts you to take-offs, landings and emergency squawks for watched aircraft in view, while the page is open.
-- Optional map layers: weather radar, satellite, relief, clouds, airport layout and 3D terrain.
+- Open Weather in the map dock and select a preview to toggle its layer. Available layers include airport reports, radar, clouds, forecast precipitation, winds by flight level, lightning, SIGMET and AIRMET areas, icing, turbulence and volcanic activity. Active layers show their timestamps when available. [Sources and coverage](docs/adr/0016-free-weather-sources.md)
+- Widgets beside the map show the traffic in view, emergencies, the weather at your airports and your bookmarks.
+- Other map layers: satellite, relief, airport layout and 3D terrain.
 - Links are shareable, the map can be embedded, and a [read-only API](docs/API.md) is available.
-- The interface is in English by default, on desktop and phones. Display → Language switches to French and remembers the choice. Some airport and flight values stay in English.
+- The interface is in English by default, on desktop and phones. Settings → Language switches to French and remembers the choice. Some airport and flight values stay in English.
 
 Coverage depends on the data providers. Unknown routes and delayed feeds are labelled as such. [docs/BEHAVIOUR.md](docs/BEHAVIOUR.md) has the details and the limits.
 
@@ -26,7 +28,7 @@ Worldwide traffic comes from OpenSky through a GitHub Actions publisher that tar
 
 ## Screenshots
 
-Captured on 5 October 2026 with real OpenStreetMap tiles and live aircraft.
+These screenshots show the October 2026 interface with OpenStreetMap tiles and live aircraft.
 
 ![A selected aircraft, its live map position and flight detail panel](docs/screenshots/skytrace-desktop-selected-flight.png)
 
@@ -96,7 +98,7 @@ npm run build
 python3 -m backend.server
 ```
 
-The server serves `dist/index.html` and its hashed assets at `http://localhost:8000`.
+The server serves `dist/index.html` and its hashed assets at `http://localhost:8000`. It answers this computer only; set `HOST=0.0.0.0` to reach it from your local network.
 
 ### Tests
 

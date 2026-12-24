@@ -8,7 +8,9 @@ from backend.api_client import OpenSkyAPIError
 
 
 def handler():
-    return object.__new__(server.FlightServerHandler)
+    subject = object.__new__(server.FlightServerHandler)
+    subject.command = "GET"
+    return subject
 
 
 def test_health_reports_loaded_data_and_credential_state():
@@ -508,3 +510,87 @@ def test_real_trace_parser_reaches_browser_with_matching_identity(monkeypatch):
     assert response.status_code == 200
     assert response.json()["track"]["icao24"] == "39abcd"
     assert response.json()["path_count"] == 2
+
+
+def request_path(path):
+    instance = handler()
+    instance.path = path
+    with patch.object(instance, "send_error_response") as error, \
+         patch.object(server.http.server.SimpleHTTPRequestHandler, "do_GET") as files, \
+         patch.object(server, "FRONTEND_DIST_DIR", "/nonexistent"):
+        instance.do_GET()
+    files.assert_not_called()
+    return error.call_args.args[0]
+
+
+def test_project_files_are_never_served():
+    assert request_path("/.env") == 404
+    assert request_path("/backend/server.py") == 404
+    assert request_path("/static/../.env") == 403
+
+
+def test_an_unreadable_trace_time_is_refused():
+    with pytest.raises(ValueError, match="integer"):
+        handler().handle_track("39abcd", "yesterday")
+
+
+def test_expired_map_snapshot_is_not_reused():
+    instance = handler()
+    old = {"cached_at": 1.0, "time": 1, "states": [{"icao24": "39abcd", "latitude": 48.0, "longitude": 2.0}]}
+    instance._live_snapshot_cache, instance._live_snapshot_history = old, [old]
+    assert instance._cached_live_states_for_bbox((47, 1, 49, 3)) is None
+
+
+def test_history_cache_stays_bounded_whatever_the_answer():
+    from backend import api_handlers
+    with patch.dict(api_handlers.HISTORY_RESPONSE_CACHE, clear=True):
+        for index in range(200):
+            api_handlers._remember_history(index, index, {})
+        assert len(api_handlers.HISTORY_RESPONSE_CACHE) == 128 and 199 in api_handlers.HISTORY_RESPONSE_CACHE
+
+
+@pytest.mark.parametrize("path, status, body", [
+    ("/airline-logos/AB.png", 200, b"logo"),
+    ("/some/route", 200, b"shell"),
+    # A page in place of a missing picture would look like a picture that loaded.
+    ("/airline-logos/none.png", 404, None),
+    ("/%2e%2e/secret.txt", 403, None),
+])
+@pytest.mark.parametrize("method", ["GET", "HEAD"])
+def test_the_built_site_is_served_with_its_own_files(tmp_path, path, status, body, method):
+    site = tmp_path / "dist"
+    (site / "airline-logos").mkdir(parents=True)
+    (tmp_path / "secret.txt").write_text("secret")
+    (site / "index.html").write_text("shell")
+    (site / "airline-logos" / "AB.png").write_bytes(b"logo")
+    subject = handler()
+    subject.path = path
+    subject.command = method
+    subject.wfile = Mock()
+    with patch.object(server, "FRONTEND_DIST_DIR", str(site)), patch.object(subject, "send_response") as answer, \
+         patch.object(subject, "send_header"), patch.object(subject, "end_headers"):
+        getattr(subject, f"do_{method}")()
+    assert answer.call_args.args[0] == status
+    if method == "HEAD":
+        subject.wfile.write.assert_not_called()
+    elif body:
+        subject.wfile.write.assert_called_once_with(body)
+
+
+@pytest.mark.parametrize("status", [401, 403])
+def test_refused_history_shows_live_traffic_outside_vercel_too(monkeypatch, status):
+    monkeypatch.delenv("VERCEL", raising=False)
+    client = Mock()
+    client.get_departures.side_effect = OpenSkyAPIError("refused", status_code=status)
+    subject = handler()
+    with patch.object(server, "api_client", client), patch.object(subject, "_live_nearby_flights", return_value=[]):
+        payload = subject.handle_flights("LFPO", "2026-10-08", "departure")
+    assert payload["source"] == "unavailable"
+
+
+def test_local_weather_outage_matches_the_public_api():
+    subject = handler()
+    with patch.object(subject, "handle_weather_volcanoes", side_effect=OpenSkyAPIError("Unavailable", 503)), \
+         patch.object(subject, "send_error_response") as error:
+        subject._handle_api_request("/api/weather-volcanoes", {})
+    assert error.call_args.args[0] == 503

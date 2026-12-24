@@ -19,6 +19,8 @@ Shared vocabulary for code, docs, issues and agents. Use these words exactly; if
 | **Scheduled tail** | The registration FlightAware assigns to a flight number. It can differ from the airframe actually flying. |
 | **Board** | An airport's departures and arrivals: scheduled (FlightAware), live (observed) or history (OpenSky, UTC). |
 | **Dock** | The left flight-detail panel shown only when an aircraft is selected. |
+| **Map dock** | The bar at the bottom of the map: Settings, Weather, Filters, Widgets and Playback. In code, `MapDock`. |
+| **Widget** | A small card left of the map (traffic, emergencies, airport weather, watchlist), replaced by the dock when an aircraft is selected. |
 | **Traffic panel** | The right panel with the In view, Airport and Alerts tabs. |
 | **Enrichment** | Optional short-lived lookups for a selected aircraft (route, profile, FlightAware details). Each source is labelled. |
 | **Catalogue** | Bundled, sourced datasets in `data/` (airports, airlines, logos, aircraft types). |

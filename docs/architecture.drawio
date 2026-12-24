@@ -23,10 +23,10 @@
         <mxCell id="public-traces" value="&lt;b&gt;TheAirTraffic&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;External system&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;Public flight traces&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="394" y="530" width="255" height="96" />
         </mxCell>
-        <mxCell id="flights" value="&lt;b&gt;Flight data and weather&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;External systems&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;ADSBDB, FlightAware, NOAA and the FAA&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
+        <mxCell id="flights" value="&lt;b&gt;Flight data and weather&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;External systems&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;ADSBDB, FlightAware, NOAA AWC and GFS, Smithsonian and others&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="750" y="530" width="255" height="96" />
         </mxCell>
-        <mxCell id="map-media" value="&lt;b&gt;Base maps and photos&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;External systems&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;OpenStreetMap, NASA, Planespotters and others&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
+        <mxCell id="map-media" value="&lt;b&gt;Map imagery and photos&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;External systems&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;OpenStreetMap, RainViewer, EUMETSAT, Planespotters and others&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="1106" y="530" width="255" height="96" />
         </mxCell>
         <mxCell id="browse" value="Browses over HTTPS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="user" target="sky">
@@ -59,7 +59,7 @@
             <mxPoint as="offset" x="0" y="-10" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="context-3" value="Tiles and images" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0.86;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="sky" target="map-media">
+        <mxCell id="context-3" value="Base maps and weather tiles" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0.86;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="sky" target="map-media">
           <mxGeometry as="geometry" relative="1">
             <Array as="points">
               <mxPoint x="818.8" y="440" />
@@ -109,13 +109,13 @@
         <mxCell id="data" value="&lt;b&gt;Data branch&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;GitHub, data/global-snapshot&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;snapshot.json and 16 history-*.json files&lt;/span&gt;" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;spacingTop=28;spacingBottom=6;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#124039;fontSize=15;fillColor=#ddf0ec;strokeColor=#418879;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="929" y="645" width="244" height="115" />
         </mxCell>
-        <mxCell id="media" value="&lt;b&gt;Maps and photos&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;External systems&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;OpenStreetMap, NASA, Planespotters and others&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
+        <mxCell id="media" value="&lt;b&gt;Map imagery and photos&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;External systems&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;OpenStreetMap, RainViewer, EUMETSAT, Planespotters and others&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="34" y="239" width="222" height="97" />
         </mxCell>
         <mxCell id="adsb" value="&lt;b&gt;ADS-B feeds&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;External systems&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;adsb.fi and adsb.lol&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="34" y="462" width="222" height="94" />
         </mxCell>
-        <mxCell id="enrich" value="&lt;b&gt;Flights and weather&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;External systems&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;ADSBDB, FlightAware, NOAA and the FAA&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
+        <mxCell id="enrich" value="&lt;b&gt;Flights and weather&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;External systems&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;ADSBDB, FlightAware, NOAA AWC and GFS, Smithsonian and others&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="34" y="713" width="222" height="95" />
         </mxCell>
         <mxCell id="provider" value="&lt;b&gt;TheAirTraffic&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;External system&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;Public trace files&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
@@ -130,13 +130,13 @@
         <mxCell id="web-api" value="JSON over HTTPS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="web" target="api">
           <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="web-media" value="Loads maps and photos" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="web" target="media">
+        <mxCell id="web-media" value="Loads maps, weather tiles and photos" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="web" target="media">
           <mxGeometry as="geometry" relative="1" />
         </mxCell>
         <mxCell id="api-adsb" value="Reads nearby traffic" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="api" target="adsb">
           <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="api-enrich" value="Completes the flight card" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0.09;exitY=1;entryX=1;entryY=0.5;" edge="1" parent="1" source="api" target="enrich">
+        <mxCell id="api-enrich" value="Reads flight details and weather grids" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0.09;exitY=1;entryX=1;entryY=0.5;" edge="1" parent="1" source="api" target="enrich">
           <mxGeometry as="geometry" relative="1">
             <Array as="points">
               <mxPoint x="604" y="616" />

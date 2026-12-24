@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MAX_PROJECTION_SECONDS, catchUpPosition, projectPosition, subscribeToFrame } from "./aircraftMotion";
+import { MAX_PROJECTION_SECONDS, projectPosition, subscribeToFrame } from "./aircraftMotion";
 
 const cruising = { latitude: 49, longitude: 2, velocity: 250, true_track: 90, on_ground: false, time_position: 1_000, last_contact: 1_000 };
 
@@ -55,39 +55,17 @@ it("keeps non-finite speed and heading at the reported coordinates", () => {
   expect(projectPosition({ ...cruising, true_track: Infinity }, 1012)).toEqual([49, 2]);
 });
 
-describe("catchUpPosition", () => {
-  const shown: [number, number] = [49, 2];
-  const observed: [number, number] = [49.01, 2.02];
-
-  it("starts at the previously shown position, so a new fix does not jump", () => {
-    expect(catchUpPosition(shown, observed, 0)).toEqual(shown);
-  });
-
-  it("is part-way after half the catch-up time, moving monotonically toward the observed position", () => {
-    const early = catchUpPosition(shown, observed, 0.4);
-    const later = catchUpPosition(shown, observed, 0.9);
-    expect(early[0]).toBeGreaterThan(49);
-    expect(later[0]).toBeGreaterThan(early[0]);
-    expect(later[0]).toBeLessThan(49.01);
-  });
-
-  it("has fully reached the observed position within 2 s and stays there", () => {
-    expect(catchUpPosition(shown, observed, 1.5)).toEqual(observed);
-    expect(catchUpPosition(shown, observed, 10)).toEqual(observed);
-  });
-});
-
 describe("subscribeToFrame", () => {
   afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
-  it("ticks between 10 and 30 times per second", () => {
+  it("ticks at the display rate, so movement is never stepped", () => {
     vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame", "Date", "performance"] });
     const listener = vi.fn();
     const stop = subscribeToFrame(listener);
     vi.advanceTimersByTime(1_000);
     stop();
-    expect(listener.mock.calls.length).toBeGreaterThanOrEqual(10);
-    expect(listener.mock.calls.length).toBeLessThanOrEqual(30);
+    expect(listener.mock.calls.length).toBeGreaterThanOrEqual(55);
+    expect(listener.mock.calls.length).toBeLessThanOrEqual(65);
   });
 
   it("pauses while the page is hidden and stops after unsubscribe", () => {

@@ -306,7 +306,7 @@ class FlightDetailMixin:
 
     def handle_track(self, icao24, time_param, callsign="", *, history_only=False):
         code = _validate_icao24(icao24)
-        track_time = _safe_int(time_param, default=0)
+        track_time = 0 if time_param in (None, "") else _safe_int(time_param)
         if track_time is None:
             raise ValueError("time must be an integer Unix timestamp")
 

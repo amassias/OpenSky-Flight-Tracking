@@ -82,3 +82,15 @@ export function boundsAround(center: [number, number], viewZoom: number, size: {
   const [south, east] = mercatorLatLng(middle.x + size.width / 2, middle.y + size.height / 2, viewZoom);
   return visibleBoundsFromEdges({ south, north, west, east });
 }
+
+/** `longitude`, moved by whole turns to lie within 180 degrees of `from`. */
+export const unwrapLongitude = (from: number, longitude: number) => longitude + Math.round((from - longitude) / 360) * 360;
+
+/** The same line without a jump across the world where it crosses the 180th meridian. */
+export function unwrapLongitudes(positions: readonly [number, number][]): [number, number][] {
+  let previous: number | null = null;
+  return positions.map(([latitude, longitude]) => {
+    previous = previous === null ? longitude : unwrapLongitude(previous, longitude);
+    return [latitude, previous];
+  });
+}

@@ -22,7 +22,7 @@ test("lists the aircraft nearest to the visitor first, measured from their posit
   if (await open.isVisible()) await open.click();
   await expect(page.locator(".flight-list .flight-card")).toHaveCount(2);
   await page.getByRole("button", { name: "Above me" }).click();
-  await expect(page.getByText(/Nearest first, from your position/)).toBeVisible();
+  await expect(page.getByText(/Nearest first/)).toBeVisible();
   const rows = page.getByTitle("Distance and direction from you");
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText("NE");

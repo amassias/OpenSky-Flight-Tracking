@@ -1,11 +1,13 @@
-import { memo, useCallback, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, Moon, PlaneLanding, PlaneTakeoff, Radio, Sun, TriangleAlert } from "../../../shared/components/icons";
-import { RunwayIcon, WindArrow } from "../../../shared/components/customIcons";
+import { ChevronDown, PlaneLanding, PlaneTakeoff, TriangleAlert } from "../../../shared/components/icons";
+import { WindArrow } from "../../../shared/components/customIcons";
 import { api, readableApiError } from "../../../shared/api";
 import { boardRowToFlight, localTime, mergeSchedule, minutesUntil, resolveScheduledEntry, relativeAge, runwayLength, scheduleEntryToFlight, sunTimes, surfaceName, utcOffsetLabel, visibilityText, type ScheduleEntry, type ScheduleTone } from "../airportLive";
 import { airportBoardQuery, airportConditionsQuery } from "../airportQueries";
 import { WeatherGuide } from "./WeatherGuide";
+import { SkyIcon } from "../../../shared/components/SkyIcon";
+import { isNight, skyKind } from "../../../shared/sky";
 import { observedRunways } from "../airportTraffic";
 import { useLanguage, useT, type TranslationKey } from "../../../shared/i18n";
 import { useNow } from "../../../shared/hooks/useNow";
@@ -24,151 +26,141 @@ function delayHeadline(delay: NonNullable<AirportConditionsResponse["delays"]>[n
   return [delay.direction ? `${delay.direction} delays` : delay.category, span].filter(Boolean).join(", ");
 }
 
-/** Local clock, sun times and the latest weather, runways and delays for one airport. */
-export function AirportConditions({ airport, liveAircraft = NO_AIRCRAFT }: { airport: Airport; liveAircraft?: readonly LiveAircraft[] }) {
-  const units = useUnits();
+/** What a traveller reads first: local time, sky, temperature, wind, and a delay when there is one. */
+export function AirportConditions({ airport }: { airport: Airport }) {
   const language = useLanguage();
+  const units = useUnits();
   const t = useT();
   const now = useNow(30_000);
   const conditions = useQuery(airportConditionsQuery(airport.icao));
   const data = conditions.data;
   const weather = data?.weather ?? null;
-  const sun = airport.latitude != null && airport.longitude != null ? sunTimes(airport.latitude, airport.longitude, now) : null;
-  const isDay = sun ? now >= sun.sunrise && now < sun.sunset : null;
-  const favoured = new Set(data?.favoured_runways ?? []);
-  const observed = useMemo(() => data ? observedRunways(data.runways, liveAircraft, airport, data.airport.elevation_ft ?? 0) : [], [data, liveAircraft, airport]);
-  const category = weather?.flight_category ?? null;
-  const delays = data?.delays ?? null;
+  const night = airport.latitude != null && airport.longitude != null && isNight(airport.latitude, airport.longitude, now);
+  const sky = weather ? skyKind(weather.weather, weather.cover ?? weather.clouds.at(-1)?.cover, night) : null;
+  const elevation = data?.airport.elevation_ft;
+  // A report ages quickly: its time is worth the room only once it is late or comes from elsewhere.
+  const late = weather?.observed_at != null && now / 1000 - weather.observed_at > 90 * 60;
+  const nearby = weather?.station_distance_km != null ? t("airportBoard.nearbyStation", { station: weather.station, distance: distanceText(weather.station_distance_km, units) }) : null;
 
   return (
     <section className="airport-conditions" aria-label={t("airportBoard.conditionsAt", { airport: airport.iata || airport.icao })}>
-      <div className="airport-clock">
-        <span className="mono">{t("airportBoard.clockValue", { time: localTime(now, airport.timezone), offset: utcOffsetLabel(now, airport.timezone) })}</span>
-        {sun && (
-          <span className="airport-sun" title={t("airportBoard.sun")}>
-            {isDay ? <Sun size={12} aria-hidden="true" /> : <Moon size={12} aria-hidden="true" />}
-            <span className="mono">↑ {localTime(sun.sunrise, airport.timezone)}</span>
-            <span className="mono">↓ {localTime(sun.sunset, airport.timezone)}</span>
-          </span>
-        )}
-      </div>
-
+      <p className="airport-clock mono">
+        {t("airportBoard.clockValue", { time: localTime(now, airport.timezone), offset: utcOffsetLabel(now, airport.timezone) })}
+        {elevation != null && <span>{t("airportBoard.elevation", { height: elevation.toLocaleString(language) })}</span>}
+      </p>
       {conditions.isPending ? (
-        <div className="conditions-card is-loading" role="status" aria-label={t("airportBoard.weatherLoading")} />
+        <div className="weather-tiles is-loading" role="status" aria-label={t("airportBoard.weatherLoading")} />
       ) : conditions.isError ? (
-        <div className="conditions-card conditions-empty" role="status">
-          {t("airportBoard.weatherUnavailable")} · {readableApiError(conditions.error)}
+        <div className="conditions-empty" role="status">
+          {t("airportBoard.weatherUnavailable")}: {readableApiError(conditions.error)}
           <button type="button" onClick={() => conditions.refetch()}>{t("airportBoard.weatherRetry")}</button>
         </div>
+      ) : !weather ? (
+        <p className="conditions-empty">{t("airportBoard.noWeather")}</p>
       ) : (
-        <div className="conditions-card">
-          {weather ? (
-            <>
-              <div className="weather-row">
-                {category && <span className={`flight-category category-${category.toLowerCase()}`} title={CATEGORY_HINTS.has(category) ? t(`airportBoard.category.${category}` as TranslationKey) : undefined}>{category}</span>}
-                <span className="weather-wind" title={weather.wind_variable ? t("airportBoard.variableWind") : weather.wind_dir != null ? t("airportBoard.windFrom", { degrees: weather.wind_dir }) : t("airportBoard.wind")}>
-                  {weather.wind_dir != null && !weather.wind_variable && (weather.wind_kt ?? 0) > 0 && (
-                    <WindArrow size={12} aria-hidden="true" style={{ transform: `rotate(${weather.wind_dir}deg)` }} />
-                  )}
-                  <span className="mono">
-                    {(weather.wind_kt ?? 0) === 0 ? t("airportBoard.calm") : `${weather.wind_variable ? "VRB" : `${String(weather.wind_dir ?? 0).padStart(3, "0")}°`} ${weather.wind_kt} kt${weather.gust_kt ? ` G${weather.gust_kt}` : ""}`}
-                  </span>
-                </span>
-                <span className="mono" title={t("airportBoard.visibility")}>{visibilityText(weather.visibility, units, language)}</span>
-                <span className="mono" title={t("airportBoard.temperature")}>{temperature(weather.temperature_c)} / {temperature(weather.dewpoint_c)}</span>
-              </div>
-              <div className="weather-row weather-row-secondary">
-                <span title={t("airportBoard.cloud")}>{weather.cover === "CAVOK" ? "CAVOK" : weather.ceiling_ft != null ? t("airportBoard.ceiling", { height: weather.ceiling_ft.toLocaleString(language) }) : weather.clouds.length ? `${weather.clouds[0].cover} ${weather.clouds[0].base_ft?.toLocaleString(language) ?? ""} ft` : t("airportBoard.noCeiling")}</span>
-                {weather.qnh_hpa != null && <span className="mono">QNH {weather.qnh_hpa}</span>}
-                {weather.weather && <span className="mono">{weather.weather}</span>}
-                <span className="weather-age">{weather.station_distance_km != null ? `${t("airportBoard.nearbyStation", { station: weather.station, distance: distanceText(weather.station_distance_km, units) })}, ` : ""}{relativeAge(weather.observed_at, now, language) ?? ""}</span>
-              </div>
-            </>
-          ) : (
-            <div className="weather-row weather-row-secondary"><span>{t("airportBoard.noWeather")}</span></div>
-          )}
-
-          {favoured.size > 0 && (
-            <div className="runway-favoured">
-              <RunwayIcon size={13} aria-hidden="true" />
-              <span>{t("airportBoard.windFavours")} <strong className="mono">{[...favoured].join(", ")}</strong></span>
-            </div>
-          )}
-
-          {observed.length > 0 && (
-            <div className="runway-favoured runway-observed">
-              <RunwayIcon size={13} aria-hidden="true" />
-              <span>{t("airport.runwayObserved")} <strong className="mono">{observed.map((item) => `${item.ident} (${item.aircraft})`).join(", ")}</strong></span>
-            </div>
-          )}
-
-          <details className="conditions-more">
-            <summary>
-              <span>{t("airportBoard.runwayForecast")}</span>
-              <ChevronDown size={12} className="panel-section-chevron" aria-hidden="true" />
-            </summary>
-            <div className="conditions-more-body">
-              {data?.runways.length ? (
-                <table className="runway-table">
-                  <caption className="sr-only">{t("airportBoard.runways")}</caption>
-                  <thead><tr><th scope="col">{t("airportBoard.runway")}</th><th scope="col">{t("airportBoard.length")}</th><th scope="col">{t("airportBoard.surface")}</th><th scope="col">{t("airportBoard.crosswind")}</th></tr></thead>
-                  <tbody>
-                    {data.runways.map((runway) => {
-                      const best = [...runway.ends].sort((a, b) => (b.headwind_kt ?? -99) - (a.headwind_kt ?? -99))[0];
-                      const active = runway.ends.some((end) => favoured.has(end.ident));
-                      return (
-                        <tr key={runway.ends.map((end) => end.ident).join("/")} className={active ? "is-favoured" : undefined}>
-                          <th scope="row" className="mono">{runway.ends.map((end) => end.ident).join("/")}</th>
-                          <td className="mono">{runwayLength(runway.length_ft, units, language)}</td>
-                          <td>{surfaceName(runway.surface)}</td>
-                          <td className="mono">{best?.headwind_kt != null ? `${best.ident} ${Math.round(best.headwind_kt)} / ${Math.round(best.crosswind_kt ?? 0)} kt` : "—"}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              ) : <p className="conditions-note">{t("airportBoard.noRunways")}</p>}
-              {data?.runway_basis === "wind" && <p className="conditions-note">{t("airportBoard.windEstimate")}</p>}
-              {data?.runway_basis === "calm" && <p className="conditions-note">{t("airportBoard.windCalm")}</p>}
-
-              {data?.frequencies.length ? (
-                <ul className="frequency-list" aria-label={t("airportBoard.frequencies")}>
-                  {data.frequencies.slice(0, 10).map((frequency) => (
-                    <li key={`${frequency.type}-${frequency.mhz}-${frequency.description}`}>
-                      <Radio size={11} aria-hidden="true" />
-                      <span>{frequency.type}</span>
-                      <span className="frequency-name">{frequency.description}</span>
-                      <strong className="mono">{frequency.mhz.toLocaleString(language, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</strong>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-
-              {weather?.raw && <p className="raw-report"><span>METAR</span><code>{weather.raw}</code></p>}
-              {weather?.taf && <p className="raw-report"><span>TAF</span><code>{weather.taf}</code></p>}
-
-              <p className="conditions-note">
-                {[
-                  airport.icao, airport.iata, data?.airport.elevation_ft != null ? t("airportBoard.elevation", { height: data.airport.elevation_ft.toLocaleString(language) }) : null,
-                ].filter(Boolean).join(", ")}
-                {data?.airport.wikipedia && <>, <a href={data.airport.wikipedia} target="_blank" rel="noreferrer">Wikipedia</a></>}
-                {airport.website && <>, <a href={airport.website} target="_blank" rel="noreferrer">{t("airportBoard.site")}</a></>}
-              </p>
-            </div>
-          </details>
-        </div>
+        <dl className="weather-tiles">
+          <div><dt>{t("airportBoard.conditions")}</dt><dd>{sky && <SkyIcon kind={sky} />}<span>{sky ? t(`sky.${sky}`) : "—"}</span></dd></div>
+          <div><dt>{t("airportBoard.temperatureShort")}</dt><dd><strong>{temperature(weather.temperature_c)}</strong></dd></div>
+          <div><dt>{t("airportBoard.wind")}</dt><dd>
+            {!weather.wind_kt ? <span>{t("airportBoard.calm")}</span> : <>
+              {weather.wind_dir != null && !weather.wind_variable && <WindArrow size={14} aria-label={t("airportBoard.windFrom", { degrees: weather.wind_dir })} role="img" style={{ transform: `rotate(${weather.wind_dir}deg)` }} />}
+              <strong>{weather.wind_kt}</strong> kt
+            </>}
+          </dd></div>
+        </dl>
       )}
-
-      <WeatherGuide />
-
-      {delays && delays.length > 0 && delays.map((delay, index) => (
+      {weather && (late || nearby) && <p className="conditions-note">{[nearby, late ? relativeAge(weather.observed_at, now, language) : null].filter(Boolean).join(", ")}</p>}
+      {data?.delays?.map((delay, index) => (
         <div key={`${delay.category}-${index}`} className="delay-alert" role="status">
           <TriangleAlert size={13} aria-hidden="true" />
           <span><strong>{delayHeadline(delay)}</strong>{delay.reason ? <small>{delay.reason.length > 90 ? `${delay.reason.slice(0, 90)}…` : delay.reason}</small> : null}</span>
         </div>
       ))}
-      {delays && delays.length === 0 && <p className="delay-clear">{t("airportBoard.delayClear")}</p>}
     </section>
+  );
+}
+
+function Section({ title, open, children }: { title: string; open?: boolean; children: ReactNode }) {
+  return (
+    <details className="panel-section" open={open}>
+      <summary><span>{title}</span><ChevronDown size={14} className="panel-section-chevron" aria-hidden="true" /></summary>
+      <div className="panel-section-body">{children}</div>
+    </details>
+  );
+}
+
+/** Reference data for one airport: the full weather report, runways and frequencies. */
+export function AirportDetails({ airport, liveAircraft = NO_AIRCRAFT }: { airport: Airport; liveAircraft?: readonly LiveAircraft[] }) {
+  const units = useUnits();
+  const language = useLanguage();
+  const t = useT();
+  const now = useNow(30_000);
+  const { data } = useQuery(airportConditionsQuery(airport.icao));
+  const weather = data?.weather ?? null;
+  const category = weather?.flight_category ?? null;
+  const favoured = new Set(data?.favoured_runways ?? []);
+  const observed = useMemo(() => data ? observedRunways(data.runways, liveAircraft, airport, data.airport.elevation_ft ?? 0) : [], [data, liveAircraft, airport]);
+  const sun = airport.latitude != null && airport.longitude != null ? sunTimes(airport.latitude, airport.longitude, now) : null;
+  const facts: [string, ReactNode][] = weather ? [
+    ...(category ? [[t("airportBoard.rules"), <span className={`flight-category category-${category.toLowerCase()}`} title={CATEGORY_HINTS.has(category) ? t(`airportBoard.category.${category}` as TranslationKey) : undefined}>{category}</span>] as [string, ReactNode]] : []),
+    [t("airportBoard.visibility"), visibilityText(weather.visibility, units, language)],
+    [t("airportBoard.cloud"), weather.cover === "CAVOK" ? "CAVOK" : weather.ceiling_ft != null ? t("airportBoard.ceiling", { height: weather.ceiling_ft.toLocaleString(language) }) : weather.clouds.length ? `${weather.clouds[0].cover} ${weather.clouds[0].base_ft?.toLocaleString(language) ?? ""} ft` : t("airportBoard.noCeiling")],
+    [t("airportBoard.dewpoint"), temperature(weather.dewpoint_c)],
+    ...(weather.gust_kt ? [[t("airportBoard.gusts"), `${weather.gust_kt} kt`] as [string, ReactNode]] : []),
+    ...(weather.qnh_hpa != null ? [["QNH", `${weather.qnh_hpa} hPa`] as [string, ReactNode]] : []),
+  ] : [];
+  if (sun) facts.push([t("airportBoard.sun"), `${localTime(sun.sunrise, airport.timezone)}, ${localTime(sun.sunset, airport.timezone)}`]);
+
+  return (
+    <div className="airport-details">
+      <Section title={t("airportBoard.report")} open>
+        <dl className="fact-list">{facts.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+        {weather?.raw && <p className="raw-report"><span>METAR</span><code>{weather.raw}</code></p>}
+        {weather?.taf && <p className="raw-report"><span>TAF</span><code>{weather.taf}</code></p>}
+      </Section>
+      <Section title={t("airportBoard.runways")}>
+        {data?.runways.length ? (
+          <table className="runway-table">
+            <caption className="sr-only">{t("airportBoard.runways")}</caption>
+            <thead><tr><th scope="col">{t("airportBoard.runway")}</th><th scope="col">{t("airportBoard.length")}</th><th scope="col">{t("airportBoard.surface")}</th><th scope="col">{t("airportBoard.crosswind")}</th></tr></thead>
+            <tbody>
+              {data.runways.map((runway) => {
+                const best = [...runway.ends].sort((a, b) => (b.headwind_kt ?? -99) - (a.headwind_kt ?? -99))[0];
+                const active = runway.ends.some((end) => favoured.has(end.ident));
+                return (
+                  <tr key={runway.ends.map((end) => end.ident).join("/")} className={active ? "is-favoured" : undefined}>
+                    <th scope="row" className="mono">{runway.ends.map((end) => end.ident).join("/")}</th>
+                    <td className="mono">{runwayLength(runway.length_ft, units, language)}</td>
+                    <td>{surfaceName(runway.surface)}</td>
+                    <td className="mono">{best?.headwind_kt != null ? `${best.ident} ${Math.round(best.headwind_kt)} / ${Math.round(best.crosswind_kt ?? 0)} kt` : "—"}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        ) : <p className="conditions-note">{t("airportBoard.noRunways")}</p>}
+        {favoured.size > 0 && <p className="conditions-note">{t("airportBoard.windFavours")} <strong className="mono">{[...favoured].join(", ")}</strong></p>}
+        {observed.length > 0 && <p className="conditions-note">{t("airport.runwayObserved")} <strong className="mono">{observed.map((item) => `${item.ident} (${item.aircraft})`).join(", ")}</strong></p>}
+      </Section>
+      {data?.frequencies.length ? (
+        <Section title={t("airportBoard.frequencies")}>
+          <ul className="frequency-list" aria-label={t("airportBoard.frequencies")}>
+            {data.frequencies.slice(0, 10).map((frequency) => (
+              <li key={`${frequency.type}-${frequency.mhz}-${frequency.description}`}>
+                <span>{frequency.type}</span>
+                <span className="frequency-name">{frequency.description}</span>
+                <strong className="mono">{frequency.mhz.toLocaleString(language, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</strong>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
+      <WeatherGuide />
+      {(data?.airport.wikipedia || airport.website) && <p className="airport-links">
+        {airport.website && <a href={airport.website} target="_blank" rel="noreferrer">{t("airportBoard.site")}</a>}
+        {data?.airport.wikipedia && <a href={data.airport.wikipedia} target="_blank" rel="noreferrer">Wikipedia</a>}
+      </p>}
+    </div>
   );
 }
 
@@ -335,7 +327,6 @@ interface LiveBoardProps {
   selectedIcao24: string | null;
   /** Aircraft on the map, matched to scheduled flights by callsign. */
   liveAircraft?: readonly LiveAircraft[];
-  /** Rendered at the right end of the status line (the Live/History switch). */
   onSelect: (flight: Flight) => void;
   onPreview?: (flight: Flight | null) => void;
 }
@@ -405,7 +396,6 @@ export function LiveBoard({ airport, mode, selectedIcao24, liveAircraft = NO_AIR
   return (
     <section className="live-board" aria-label={t(mode === "departure" ? "airportBoard.liveDeparture" : "airportBoard.liveArrival")}>
       <div className="live-board-meta">
-        <span className={`pulse-dot ${board.isError || delayed ? "warn" : "active"}`} aria-hidden="true" />
         <span className="live-board-meta-text">
           {board.isPending ? t("airportBoard.scanning") : !board.data ? t("airportBoard.unavailable") : summary}
         </span>
@@ -413,7 +403,6 @@ export function LiveBoard({ airport, mode, selectedIcao24, liveAircraft = NO_AIR
         {board.isFetching && !board.isPending && <span className="list-spinner" aria-hidden="true" />}
       </div>
 
-      <p className="board-clock-note">{t("airportBoard.clock", { airport: airport.iata || airport.icao, offset: utcOffsetLabel(now, airport.timezone) })}</p>
       <div className="live-board-rows" aria-busy={board.isFetching}>
         {resolveNotice && <p className="board-resolve-notice" role="status">{resolveNotice}</p>}
         {/* Placeholders only while there is nothing real to show: scheduled

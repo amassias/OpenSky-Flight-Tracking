@@ -21,7 +21,7 @@ describe("Topbar", () => {
   it("shows a pause even if the last live round was delayed", () => {
     renderTopbar({ livePaused: true, liveCause: "provider" });
     expect(screen.getByLabelText("Connection status")).toHaveTextContent("Paused");
-    expect(screen.getByLabelText("Connection status").querySelector(".system-dot.online")).toBeNull();
+    expect(screen.getByText("Paused")).toHaveClass("is-warning");
   });
 
   it("distinguishes a failed health check from history-only mode", () => {

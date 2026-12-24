@@ -33,8 +33,9 @@ for (const theme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: theme });
       await fixture(page);
       const seatMap = page.getByRole('link', { name: '324-seat configuration' });
-      await expect(seatMap).toHaveAttribute('href', 'https://www.aerolopa.com/af-359-1');
       if (width <= 900) await page.getByRole('button', { name: 'Expand details' }).click();
+      await page.locator('summary', { hasText: /^Aircraft$/ }).click();
+      await expect(seatMap).toHaveAttribute('href', 'https://www.aerolopa.com/af-359-1');
       await seatMap.scrollIntoViewIfNeeded();
       await page.screenshot({ path: info.outputPath('seat-map-link.png') });
       await expect(page.getByRole('region', { name: 'Sun until landing' })).toBeVisible();

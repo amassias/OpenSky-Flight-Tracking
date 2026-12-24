@@ -62,8 +62,7 @@ export function Topbar({ health, healthPending, healthFailed, livePaused, liveCa
 
       <div className="topbar-actions">
         <div className="topbar-status" aria-label={t("topbar.connectionStatus")}>
-          <span className={`system-dot ${channel === "live" ? "online" : "warning"}`} />
-          <span className="topbar-channel">{t(`topbar.${channel}`)}</span>
+          <span className={`topbar-channel ${channel === "live" ? "" : "is-warning"}`}>{t(`topbar.${channel}`)}</span>
           <span className="separator" />
           <UtcClock />
         </div>

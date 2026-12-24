@@ -1,0 +1,91 @@
+import { Suspense, useEffect, useId, useRef, type ComponentType, type ReactNode } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { PanelBoundary } from "../../../shared/components/PanelBoundary";
+import { X } from "../../../shared/components/icons";
+import type { IconProps } from "../../../shared/components/Icon";
+import { useT } from "../../../shared/i18n";
+import { LEAVE, POPOVER_SPRING, THUMB_SPRING } from "../../../shared/springs";
+
+export type DockMenu = "Settings" | "Weather" | "Filters" | "Widgets";
+/** One map menu is open at a time, the nearby-airports list included. */
+export type MapMenu = DockMenu | "Nearby" | null;
+
+interface DockEntry { label: string; icon: ComponentType<IconProps>; count?: number }
+export type DockItem =
+  | (DockEntry & { id: DockMenu; panel: ReactNode })
+  | (DockEntry & { id: string; pressed: boolean; onPress: () => void });
+
+interface MapDockProps { items: readonly DockItem[]; menu: MapMenu; onMenuChange: (menu: MapMenu) => void }
+
+/** The bar at the bottom of the map. An item opens its panel above the bar, or acts at once. */
+export function MapDock({ items, menu, onMenuChange }: MapDockProps) {
+  const t = useT();
+  const panelId = useId();
+  const root = useRef<HTMLDivElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const keyboardOpen = useRef(false);
+  const open = items.find((item) => "panel" in item && item.id === menu);
+  const openId = open?.id;
+
+  useEffect(() => {
+    if (!openId) return;
+    if (keyboardOpen.current) closeButton.current?.focus();
+    keyboardOpen.current = false;
+    const focusTrigger = () => root.current?.querySelector<HTMLElement>('[aria-expanded="true"]')?.focus();
+    function dismiss(event: PointerEvent) {
+      if (!root.current?.contains(event.target as Node)) onMenuChange(null);
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      focusTrigger();
+      onMenuChange(null);
+    }
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("keydown", escape, true);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("keydown", escape, true);
+    };
+  }, [openId, onMenuChange]);
+
+  return (
+    <div className="map-dock" ref={root}>
+      <AnimatePresence mode="popLayout" initial={false}>
+        {open && "panel" in open && (
+          <motion.div key={open.id} id={panelId} className="dock-popover" role="group" aria-label={open.label}
+            initial={{ opacity: 0, y: 12, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.98, pointerEvents: "none", transition: LEAVE }} transition={POPOVER_SPRING}>
+            <header className="map-menu-header">
+              <strong>{open.label}</strong>
+              <button ref={closeButton} type="button" className="icon-button" aria-label={t("toolbar.close", { name: open.label })}
+                onClick={() => { root.current?.querySelector<HTMLElement>('[aria-expanded="true"]')?.focus(); onMenuChange(null); }}><X size={15} /></button>
+            </header>
+            <div className="dock-popover-body"><PanelBoundary label={open.label} resetKey={open.id}><Suspense fallback={null}>{open.panel}</Suspense></PanelBoundary></div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <div className="dock-bar" role="toolbar" aria-label={t("toolbar.aria")}>
+        {items.map((item) => {
+          const active = "panel" in item ? item.id === menu : item.pressed;
+          const state = "panel" in item ? { "aria-expanded": active, "aria-controls": active ? panelId : undefined } : { "aria-pressed": active };
+          return (
+            <button key={item.id} type="button" className={active ? "active" : ""} {...state}
+              onClick={(event) => {
+                if ("panel" in item) {
+                  keyboardOpen.current = !active && event.detail === 0;
+                  onMenuChange(active ? null : item.id);
+                } else {
+                  item.onPress();
+                }
+              }}>
+              {active && <motion.span layoutId="dock-thumb" className="dock-thumb" transition={THUMB_SPRING} />}
+              <item.icon size={17} />
+              <span>{item.label}</span>
+              {Boolean(item.count) && <b className="dock-count">{item.count}</b>}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

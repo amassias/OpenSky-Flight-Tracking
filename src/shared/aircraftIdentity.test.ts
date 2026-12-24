@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { aircraftIconKind, callsignsForFlightNumber, flightNumberForCallsign } from "./utils";
-import { aircraftManufacturer, aircraftModel, airlineBadge, airlineLogo } from "./aircraftIdentity";
+import { aircraftManufacturer, aircraftModel, airlineLogo } from "./aircraftIdentity";
 
 describe("sourced airline and aircraft catalogue", () => {
   it("resolves reassigned codes to the current operator, in both directions", () => {
@@ -22,7 +22,6 @@ describe("sourced airline and aircraft catalogue", () => {
     }
     expect(airlineLogo({ callsign: "JDL123" })).toBe("/airline-logos/operators/JDL.png");
     expect(airlineLogo({ callsign: "CSW123" })).toBe("/airline-logos/operators/CSW.png");
-    expect(airlineBadge({ callsign: "CSW123" })?.text).toBe("CSW");
     expect(airlineLogo({ callsign: "EJU123" })).toContain("U2.png");
   });
   it("resolves bundled ICAO logos without requiring an IATA code", () => {
@@ -36,7 +35,7 @@ describe("sourced airline and aircraft catalogue", () => {
       expect(airlineLogo({ callsign: `${operator}123` })).toBe(`/airline-logos/operators/${operator}.png`);
     }
     expect(airlineLogo({ callsign: "NAK123" })).toBeNull();
-    expect(airlineBadge({ callsign: "NAK123" })).toBeNull();
+    expect(airlineLogo({ callsign: "NAK123" })).toBeNull();
   });
   it("omits all branding for registrations, unidentified aircraft and non-airline operators", () => {
     for (const flight of [
@@ -51,7 +50,7 @@ describe("sourced airline and aircraft catalogue", () => {
       { callsign: "BOE123" },
     ]) {
       expect(airlineLogo(flight), flight.callsign).toBeNull();
-      expect(airlineBadge(flight), flight.callsign).toBeNull();
+      expect(airlineLogo(flight), flight.callsign).toBeNull();
     }
     expect(airlineLogo({ callsign: "AFR123", registration: "F-GKXY" })).toContain("AF.png");
   });

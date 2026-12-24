@@ -80,7 +80,7 @@ describe("FlightDetails photo", () => {
 
   it("credits the photographer and links the photo back to Planespotters", () => {
     render(<FlightDetails flight={flight} {...props} photo={{ src: "https://t.plnspttrs.net/1/1_280.jpg", width: 420, height: 280, link: "https://www.planespotters.net/photo/1/f-gkxa", photographer: "Andy Kruse" }} />);
-    const image = screen.getByRole("img", { name: /F-GKXA · A320, photo by Andy Kruse/ });
+    const image = screen.getByRole("img", { name: /F-GKXA, A320, photo by Andy Kruse/ });
     const link = image.closest("a");
     expect(link).toHaveAttribute("href", "https://www.planespotters.net/photo/1/f-gkxa");
     expect(link?.getAttribute("rel")).not.toContain("nofollow");

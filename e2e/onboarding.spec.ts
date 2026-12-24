@@ -22,7 +22,7 @@ test("the first visit keeps the map clear and makes the tour available on reques
   const tour = page.getByRole("dialog");
   await expect(tour.getByRole("heading", { name: "Welcome to SkyTrace" })).toBeVisible();
   await tour.getByRole("button", { name: "Take the tour" }).click();
-  for (const [index, title] of ["The map", "Search", "The right panel", "A flight’s details", "Filters and display"].entries()) {
+  for (const [index, title] of ["The map", "Search", "The right panel", "A flight’s details", "The bottom bar"].entries()) {
     await expect(tour.getByRole("heading", { name: title, exact: true })).toBeVisible();
     await tour.getByRole("button", { name: index === 4 ? "Start exploring" : "Next", exact: true }).click();
   }
@@ -43,22 +43,22 @@ test("on a phone the map opens without the traffic panel", async ({ page, isMobi
 });
 
 
-test("English is the default in a French browser and Display remembers both choices", async ({ page }) => {
+test("English is the default in a French browser and Settings remembers both choices", async ({ page }) => {
   await page.goto("/");
   const language = (name: string) => page.getByRole("group", { name, exact: true });
   const html = page.locator("html");
   await expect(html).toHaveAttribute("lang", "en");
-  await page.getByRole("button", { name: "Display", exact: true }).click();
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
   await expect(language("Language").getByRole("button", { name: "English" })).toHaveAttribute("aria-pressed", "true");
   await language("Language").getByRole("button", { name: "French", exact: true }).click();
 
   await page.reload();
   await expect(html).toHaveAttribute("lang", "fr");
-  await page.getByRole("button", { name: "Affichage", exact: true }).click();
+  await page.getByRole("button", { name: "Réglages", exact: true }).click();
   await expect(language("Langue").getByRole("button", { name: "Français" })).toHaveAttribute("aria-pressed", "true");
   await language("Langue").getByRole("button", { name: "Anglais" }).click();
 
   await page.reload();
   await expect(html).toHaveAttribute("lang", "en");
-  await expect(page.getByRole("button", { name: "Display", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Settings", exact: true })).toBeVisible();
 });

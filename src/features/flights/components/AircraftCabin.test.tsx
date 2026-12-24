@@ -6,12 +6,11 @@ import { AircraftCabin } from "./AircraftCabin";
 const flight = (values: Partial<Flight>) => ({ icao24: "abc123", callsign: "AFR123", aircraft_type: "A359", airline_name: "Air France", ...values }) as Flight;
 
 describe("cabin section", () => {
-  it("shows each published configuration without claiming a match for the flight", () => {
+  it("shows each published configuration by its number of seats", () => {
     render(<AircraftCabin flight={flight({})} />);
     expect(screen.getByRole("link", { name: /324-seat configuration/ })).toHaveAttribute("href", "https://www.aerolopa.com/af-359-1");
     expect(screen.getByRole("link", { name: /292-seat configuration/ })).toHaveAttribute("href", "https://www.aerolopa.com/af-359-2");
     expect(screen.getByRole("link", { name: /290-seat configuration/ })).toHaveAttribute("href", "https://www.aerolopa.com/af-359-3");
-    expect(screen.getByText(/layout for this flight is unconfirmed/)).toBeInTheDocument();
   });
 
   it("links the airline's own page when the aircraft type has no checked map", () => {

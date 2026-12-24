@@ -4,20 +4,25 @@ import type { MapHandle } from "./mapHandle";
 
 /** Layer ids, bottom to top: the one stacking order of everything the map draws. */
 export const LAYERS = {
-  satellite: "satellite", relief: "relief", cloudsWorld: "clouds-world", clouds: "clouds", density: "density",
+  satellite: "satellite", relief: "relief", cloudsWorld: "clouds-world", clouds: "clouds",
+  weatherWind: "weather-wind", weatherPrecipitation: "weather-precipitation", weatherHeavyPrecipitation: "weather-heavy-precipitation", density: "density",
   surfaceApronTiles: "surface-apron-tiles", surfaceTaxiwayTiles: "surface-taxiway-tiles", surfaceApron: "surface-apron", surfaceTaxiway: "surface-taxiway", surfaceRunway: "surface-runway",
-  radar: "radar", accuracyFill: "accuracy-fill", accuracyLine: "accuracy-line", trails: "trails",
+  radar: "radar", weatherRadarAustralia: "weather-radar-australia", weatherRadarNorthAmerica: "weather-radar-north-america",
+  weatherLightningAmericas: "weather-lightning-americas", weatherLightningAtlantic: "weather-lightning-atlantic",
+  weatherAreaFill: "weather-area-fill", weatherAreaLine: "weather-area-line", weatherBarbs: "weather-barbs", weatherStations: "weather-stations", weatherVolcanoes: "weather-volcanoes",
+  accuracyFill: "accuracy-fill", accuracyLine: "accuracy-line", trails: "trails",
   traceHalo: "trace-halo", traceLine: "trace-line", traceHead: "trace-head",
   projectionHit: "projection-hit", projectionFuture: "projection-future", projectionHeading: "projection-heading",
   satelliteCities: "satellite-cities", aircraft: "aircraft",
 } as const;
 
-/** A layer is inserted below the first layer already drawn that is listed after it. */
 const LAYER_ORDER: string[] = Object.values(LAYERS);
+/** Several copies of a layer (`id~copy`) share its place, so a new image can fade in over the last one. */
+const rank = (id: string) => LAYER_ORDER.indexOf(id.split("~")[0]);
 
+/** A layer is inserted below the first layer already drawn that is listed after it. */
 export function addLayerInOrder(map: GlMap, layer: LayerSpecification) {
-  const later = LAYER_ORDER.slice(LAYER_ORDER.indexOf(layer.id) + 1);
-  map.addLayer(layer, later.find((id) => map.getLayer(id)));
+  map.addLayer(layer, map.getLayersOrder().find((id) => rank(id) > rank(layer.id)));
 }
 
 export const emptyCollection = (): GeoJSON.FeatureCollection => ({ type: "FeatureCollection", features: [] });

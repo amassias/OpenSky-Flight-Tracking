@@ -17,7 +17,7 @@ import socketserver
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 from backend.local_env import load_local_env
 
@@ -56,6 +56,8 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FRONTEND_DIST_DIR = os.path.join(BASE_DIR, "dist")
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 PORT = int(os.getenv("PORT", "8000"))
+# Reachable from this computer only, unless HOST says otherwise (0.0.0.0 for the local network).
+HOST = os.getenv("HOST", "127.0.0.1")
 
 print("Loading airports database...")
 ALL_AIRPORTS = load_airports()
@@ -103,7 +105,7 @@ class FlightServerHandler(ApiHandlersMixin, FlightDetailMixin, http.server.Simpl
             if os.path.exists(os.path.join(FRONTEND_DIST_DIR, "index.html")):
                 self._serve_frontend_file("index.html", cache_seconds=0)
             else:
-                self._serve_static_file("index.html", cache_seconds=0)
+                self.send_error_response(404, "No frontend build. Run npm run build, or open the Vite server.")
             return
 
         if parsed_path.path.startswith("/assets/"):
@@ -124,13 +126,28 @@ class FlightServerHandler(ApiHandlersMixin, FlightDetailMixin, http.server.Simpl
             self._serve_static_file("static/aircraft.svg", cache_seconds=86400)
             return
 
+        # Logos, silhouettes and other files copied from public/. A missing one is
+        # an error: answering with the page would pass for a file that loaded.
+        relative_path = unquote(parsed_path.path).lstrip("/")
+        if os.path.splitext(relative_path)[1]:
+            self._serve_frontend_file(relative_path, cache_seconds=0)
+            return
+
         # The React client owns navigation. Serve its shell for unknown routes
         # whenever a production build is available.
         if os.path.exists(os.path.join(FRONTEND_DIST_DIR, "index.html")):
             self._serve_frontend_file("index.html", cache_seconds=0)
             return
 
-        super().do_GET()
+        # Never fall through to the standard file server: it would list and serve
+        # the working directory, .env included.
+        self.send_error_response(404, "No frontend build. Run npm run build, or open the Vite server.")
+
+    def do_HEAD(self):
+        if urlparse(self.path).path.startswith("/api/"):
+            self.send_error(405)
+            return
+        self.do_GET()
 
     def _handle_api_request(self, path, query_params):
         try:
@@ -142,7 +159,7 @@ class FlightServerHandler(ApiHandlersMixin, FlightDetailMixin, http.server.Simpl
         except ValueError as exc:
             self.send_error_response(400, str(exc))
         except OpenSkyAPIError as exc:
-            status = exc.status_code if exc.status_code in (400, 401, 403, 404, 429) else 502
+            status = exc.status_code if exc.status_code in (400, 401, 403, 404, 429, 503) else 502
             self.send_error_response(status, str(exc), details=exc.payload)
         except Exception:
             # Same contract as the Vercel entry point: internals stay in the log.
@@ -155,7 +172,8 @@ class FlightServerHandler(ApiHandlersMixin, FlightDetailMixin, http.server.Simpl
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
-        self.wfile.write(json.dumps(data, ensure_ascii=False).encode("utf-8"))
+        if self.command != "HEAD":
+            self.wfile.write(json.dumps(data, ensure_ascii=False).encode("utf-8"))
 
     def send_error_response(self, status_code, message, details=None):
         payload = {"success": False, "error": message}
@@ -164,11 +182,11 @@ class FlightServerHandler(ApiHandlersMixin, FlightDetailMixin, http.server.Simpl
         self.send_json_response(status_code, payload)
 
     def _serve_static_file(self, relative_path, cache_seconds=0):
-        target = os.path.join(BASE_DIR, relative_path)
-        target = os.path.abspath(target)
+        target = os.path.abspath(os.path.join(BASE_DIR, relative_path))
+        static_root = os.path.join(BASE_DIR, "static") + os.sep
 
         # Prevent path traversal
-        if not target.startswith(os.path.abspath(BASE_DIR)):
+        if not target.startswith(static_root):
             self.send_error_response(403, "Forbidden")
             return
 
@@ -185,8 +203,10 @@ class FlightServerHandler(ApiHandlersMixin, FlightDetailMixin, http.server.Simpl
                 self.send_header("Cache-Control", f"public, max-age={cache_seconds}")
             else:
                 self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(os.fstat(fh.fileno()).st_size))
             self.end_headers()
-            self.wfile.write(fh.read())
+            if self.command != "HEAD":
+                self.wfile.write(fh.read())
 
     def _serve_frontend_file(self, relative_path, cache_seconds=0):
         target = os.path.abspath(os.path.join(FRONTEND_DIST_DIR, relative_path))
@@ -205,8 +225,10 @@ class FlightServerHandler(ApiHandlersMixin, FlightDetailMixin, http.server.Simpl
             self.send_response(200)
             self.send_header("Content-type", mime_type)
             self.send_header("Cache-Control", f"public, max-age={cache_seconds}" if cache_seconds else "no-store")
+            self.send_header("Content-Length", str(os.fstat(fh.fileno()).st_size))
             self.end_headers()
-            self.wfile.write(fh.read())
+            if self.command != "HEAD":
+                self.wfile.write(fh.read())
 
     def handle_health(self):
         return {
@@ -287,6 +309,10 @@ API_ROUTES = {
     "/api/flights": _route_flights,
     "/api/fetch-flights": _route_flights,
     "/api/airport-conditions": lambda h, q: h.handle_airport_conditions(q.get("airport")),
+    "/api/weather-advisories": lambda h, q: h.handle_weather_advisories(),
+    "/api/weather-volcanoes": lambda h, q: h.handle_weather_volcanoes(),
+    "/api/weather-stations": lambda h, q: h.handle_weather_stations(),
+    "/api/weather-grid": lambda h, q: h.handle_weather_grid(q.get("field"), q.get("level")),
     "/api/aircraft-history": lambda h, q: h.handle_aircraft_history(q.get("icao24")),
     "/api/aircraft-flights": lambda h, q: h.handle_aircraft_flights(q.get("registration")),
     "/api/aircraft-lookup": lambda h, q: h.handle_aircraft_lookup(q.get("q")),
@@ -305,7 +331,7 @@ API_ROUTES = {
 
 
 def run_server():
-    with ThreadingTCPServer(("", PORT), FlightServerHandler) as httpd:
+    with ThreadingTCPServer((HOST, PORT), FlightServerHandler) as httpd:
         print("\n" + "=" * 64)
         print("OpenSky Flight Intelligence Server")
         print("=" * 64)

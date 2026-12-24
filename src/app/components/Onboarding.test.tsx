@@ -17,7 +17,7 @@ describe("Onboarding", () => {
     expect(screen.getByRole("heading", { name: "Welcome to SkyTrace" })).toBeInTheDocument();
 
     await userEvent.keyboard("{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}");
-    expect(screen.getByRole("heading", { name: "Filters and display" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "The bottom bar" })).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: "Start exploring" }));
     expect(onClose).toHaveBeenCalledTimes(1);

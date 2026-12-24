@@ -105,6 +105,29 @@ def airport_conditions(airport: str = ""):
     return JSONResponse(content=result, headers={"Cache-Control": "public, max-age=60, s-maxage=120, stale-while-revalidate=300"})
 
 
+# One answer for every visitor: the CDN shares it, so the providers see a handful of requests per hour.
+@app.get("/api/weather-advisories")
+def weather_advisories_route():
+    result = execute(service.handle_weather_advisories)
+    # Advisories can begin or expire mid-feed, so share the filtered view briefly.
+    return cached(result, "public, max-age=15, s-maxage=30")
+
+
+@app.get("/api/weather-volcanoes")
+def weather_volcanoes_route():
+    return cached(execute(service.handle_weather_volcanoes), "public, max-age=3600, s-maxage=21600")
+
+
+@app.get("/api/weather-stations")
+def weather_stations_route():
+    return cached(execute(service.handle_weather_stations), "public, max-age=60, s-maxage=300, stale-while-revalidate=120")
+
+
+@app.get("/api/weather-grid")
+def weather_grid_route(field: str = "", level: str = ""):
+    return cached(execute(lambda: service.handle_weather_grid(field, level)), "public, max-age=300, s-maxage=1200, stale-while-revalidate=600")
+
+
 @app.get("/api/aircraft-history")
 def aircraft_history_route(icao24: str = ""):
     result = execute(lambda: service.handle_aircraft_history(icao24))

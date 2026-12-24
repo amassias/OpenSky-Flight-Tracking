@@ -5,14 +5,16 @@ const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAIAAAAC64paAAAALElEQVR
 const cases = [
   { callsign: 'SWA123', logo: '/airline-logos/WN.png' },
   { callsign: 'CLX123', logo: '/airline-logos/CV.svg' },
-  { callsign: 'TVS123', logo: '/airline-logos/QS.svg' },
   { callsign: 'ITY123', logo: 'https://images.kiwi.com/airlines/64x64/AZ.png' },
   { callsign: 'TKJ123', logo: 'https://images.kiwi.com/airlines/64x64/VF.png' },
   { callsign: 'HOP72QH', logo: '/airline-logos/operators/HOP.png' },
   { callsign: 'UPS123', logo: '/airline-logos/operators/UPS.png' },
   { callsign: 'EFW123', logo: '/airline-logos/operators/EFW.png' },
   { callsign: 'JDL123', logo: '/airline-logos/operators/JDL.png' },
-  { callsign: 'CSW123', badge: 'CSW' },
+  { callsign: 'CSW123' },
+  // Wordmarks too long to read in a label.
+  { callsign: 'AMF123' },
+  { callsign: 'TVS123' },
   { callsign: 'ZZZ123' },
   { callsign: 'AFR123', registration: 'AF-R123', airline_code: 'AFR' },
 ];
@@ -45,8 +47,5 @@ test('operator marks decode and unidentified aircraft have plain labels', async 
     } else {
       await expect(logo).toHaveCount(0);
     }
-    const badge = wrapper.locator('.airline-badge');
-    if (fixture.badge) await expect(badge).toHaveText(fixture.badge);
-    else await expect(badge).toHaveCount(0);
   }
 });

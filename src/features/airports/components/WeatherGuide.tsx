@@ -5,12 +5,12 @@ import { ChevronDown } from "../../../shared/components/icons";
 export function WeatherGuide() {
   const t = useT();
   return (
-    <details className="conditions-more weather-guide">
+    <details className="panel-section weather-guide">
       <summary>
         <span>{t("weatherGuide.title")}</span>
-        <ChevronDown size={12} className="panel-section-chevron" aria-hidden="true" />
+        <ChevronDown size={14} className="panel-section-chevron" aria-hidden="true" />
       </summary>
-      <div className="conditions-more-body">
+      <div className="panel-section-body">
         <h3>{t("weatherGuide.observation")}</h3>
         <p>{t("weatherGuide.intro")}</p>
         <h3>{t("weatherGuide.readMetar")}</h3>

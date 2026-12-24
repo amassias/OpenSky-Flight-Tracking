@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { CalendarDays, ChevronDown, Heart, Share2 } from "../../../shared/components/icons";
 import { AirportSearch } from "./AirportSearch";
 import { PanelBoundary } from "../../../shared/components/PanelBoundary";
-import { AirportConditions, LiveBoard } from "./AirportLive";
+import { AirportConditions, AirportDetails, LiveBoard } from "./AirportLive";
 import type { Airport, Flight, FlightMode, LiveAircraft } from "../../../shared/types";
 import { todayUtc } from "../../../shared/utils";
 
@@ -64,6 +64,9 @@ export function AirportTab({
 }: AirportTabProps) {
   const t = useT();
   const [comparing, setComparing] = useState(false);
+  // Named after its airport, so opening another one starts on its board.
+  const [detailsOf, setDetailsOf] = useState<string | null>(null);
+  const showDetails = selected != null && detailsOf === selected.icao;
   const favoriteCodes = new Set(favorites.map((airport) => airport.icao));
   const recentOnly = recent.filter((airport) => !favoriteCodes.has(airport.icao));
   const favorite = selected ? favorites.some((item) => item.icao === selected.icao) : false;
@@ -102,20 +105,24 @@ export function AirportTab({
           </header>
 
           <PanelBoundary label="current conditions" resetKey={selected.icao}>
-            <AirportConditions key={selected.icao} airport={selected} liveAircraft={liveAircraft} />
+            <AirportConditions key={selected.icao} airport={selected} />
           </PanelBoundary>
 
           <div className="board-controls" role="group" aria-label={t("airportBoard.view")}>
             {(["departure", "arrival"] as const).map(option => (
-              <button key={option} type="button" aria-pressed={view === "live" && mode === option} onClick={() => {
+              <button key={option} type="button" aria-pressed={!showDetails && view === "live" && mode === option} onClick={() => {
+                setDetailsOf(null);
                 onModeChange(option);
                 onViewChange("live");
               }}>{t(option === "departure" ? "airportBoard.departure" : "airportBoard.arrival")}</button>
             ))}
-            <button type="button" aria-pressed={view === "history"} onClick={() => onViewChange("history")}>{t("airportBoard.history")}</button>
+            <button type="button" aria-pressed={!showDetails && view === "history"} onClick={() => { setDetailsOf(null); onViewChange("history"); }}>{t("airportBoard.history")}</button>
+            <button type="button" aria-pressed={showDetails} onClick={() => setDetailsOf(selected.icao)}>{t("airportBoard.details")}</button>
           </div>
 
-          {view === "live" ? (
+          {showDetails ? (
+            <AirportDetails airport={selected} liveAircraft={liveAircraft} />
+          ) : view === "live" ? (
             <LiveBoard airport={selected} mode={mode} selectedIcao24={selectedIcao24} liveAircraft={liveAircraft} onSelect={onSelectFlight} onPreview={onPreviewFlight} />
           ) : (
             <>
@@ -139,7 +146,7 @@ export function AirportTab({
                 <header className="board-heading">
                   <div>
                     <h3>{heading.title}</h3>
-                    <p>{heading.subtitle}</p>
+                    {heading.subtitle !== selected.name && <p>{heading.subtitle}</p>}
                   </div>
                 </header>
               )}

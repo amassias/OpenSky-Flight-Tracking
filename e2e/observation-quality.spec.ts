@@ -76,7 +76,7 @@ test('a shared flight URL survives a slow lookup and retry',async ({page})=>{
   release();
   await expect(page.getByText('Shared aircraft unavailable')).toBeVisible();
   await page.route('**/api/flight-info**',route=>route.fulfill({json:{success:true,icao24:'3949eb',callsign:'AFR531',latitude:49,longitude:2.5}}));
-  await page.getByRole('button',{name:'Retry aircraft',exact:true}).click();
+  await page.getByRole('button',{name:'Retry',exact:true}).click();
   await expect(page.getByRole('heading',{name:'AFR531'})).toBeVisible();
   await expect(page).toHaveURL(/icao24=3949eb/);
 });

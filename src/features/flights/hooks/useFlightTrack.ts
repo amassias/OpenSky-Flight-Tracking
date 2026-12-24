@@ -51,5 +51,11 @@ export function useFlightTrack(flight: Flight | null, selectedFix: LiveAircraft 
   const seen = useLocalTrace(icao24, callsign, selectedFix);
   const currentTrack = recorded ?? history ?? (source === "live-nearby" ? seen : undefined);
 
-  return { track, currentTrack, trackLoading: track.isFetching || (needsPreview && preview.isFetching) };
+  // The archive may be the source that came back.
+  const retryTrack = () => {
+    void track.refetch();
+    if (needsPreview) void preview.refetch();
+  };
+
+  return { track, currentTrack, retryTrack, trackLoading: track.isFetching || (needsPreview && preview.isFetching) };
 }
