@@ -62,8 +62,11 @@ export function Topbar({ health, healthPending, healthFailed, livePaused, liveCa
 
       <div className="topbar-actions">
         <div className="topbar-status" aria-label={t("topbar.connectionStatus")}>
-          <span className={`topbar-channel ${channel === "live" ? "" : "is-warning"}`}>{t(`topbar.${channel}`)}</span>
-          <span className="separator" />
+          {/* "Live" is already written on the map's status line; the bar only speaks up when something is off. */}
+          {channel !== "live" && <>
+            <span className="topbar-channel is-warning">{t(`topbar.${channel}`)}</span>
+            <span className="separator" />
+          </>}
           <UtcClock />
         </div>
         {onShowShortcuts && <button className="icon-button topbar-shortcuts" type="button" onClick={onShowShortcuts} aria-label={t("topbar.shortcuts")} title={t("topbar.shortcutsHint")} aria-keyshortcuts="?"><KeyboardIcon size={17} /></button>}

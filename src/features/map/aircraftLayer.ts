@@ -9,7 +9,7 @@ import { aircraftGlide, type AircraftGlide } from "./aircraftGlide";
  * Above this many aircraft in view the map stops giving each one a detailed DOM marker
  * (label, focus, keyboard) and draws them all in the WebGL layer (ADR 0009).
  */
-export const DENSE_AIRCRAFT_THRESHOLD = 750;
+export const DENSE_AIRCRAFT_THRESHOLD = 300;
 
 /** A fix older than this, or of unknown age, is drawn faded: same glyph, lower opacity. */
 const OLD_FIX_SECONDS = 60;

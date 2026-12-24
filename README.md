@@ -28,7 +28,7 @@ Worldwide traffic comes from OpenSky through a GitHub Actions publisher that tar
 
 ## Screenshots
 
-These screenshots show the October 2026 interface with OpenStreetMap tiles and live aircraft.
+These screenshots show the December 2026 interface with OpenStreetMap tiles and live aircraft.
 
 ![A selected aircraft, its live map position and flight detail panel](docs/screenshots/skytrace-desktop-selected-flight.png)
 

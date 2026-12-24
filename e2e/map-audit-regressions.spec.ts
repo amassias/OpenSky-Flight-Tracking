@@ -49,7 +49,7 @@ test('a degraded local feed stays labelled Delayed until a fresh answer recovers
   await expect(page.locator('.map-status strong')).toHaveText('Delayed');
   degraded = false;
   await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
-  await expect(page.getByLabel('Connection status')).toContainText('Live');
+  await expect(page.getByLabel('Connection status')).not.toContainText('Delayed');
   await expect(page.locator('.map-status strong')).toHaveText('Live');
 });
 

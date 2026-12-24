@@ -13,9 +13,9 @@ describe("Topbar", () => {
     expect(screen.getByRole("search")).toBeInTheDocument();
   });
 
-  it("names the channel after the real feed state", () => {
+  it("leaves a healthy feed to the map's status line", () => {
     renderTopbar();
-    expect(screen.getByText("Live")).toBeInTheDocument();
+    expect(screen.queryByText("Live")).not.toBeInTheDocument();
   });
 
   it("shows a pause even if the last live round was delayed", () => {

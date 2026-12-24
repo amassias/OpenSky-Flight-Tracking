@@ -91,7 +91,7 @@ test('preserves silhouettes through dense zoom and a less detailed feed', async 
   await mockFeed(page);
   await page.route('**/api/live-flights**', route => {
     const known = aircraft.map(({ aircraft_type: type, ...item }) => wide ? item : { ...item, aircraft_type: type });
-    const extra = wide ? Array.from({ length: 1000 }, (_, i) => ({ ...aircraft[0], icao24: (0xbb0000 + i).toString(16), latitude: 47.8 + (i % 32) * .045, longitude: 1 + Math.floor(i / 32) * .075 })) : [];
+    const extra = wide ? Array.from({ length: 1000 }, (_, i) => ({ ...aircraft[0], icao24: (0xbb0000 + i).toString(16), latitude: 47.3 + (i % 32) * .09, longitude: -.1 + Math.floor(i / 32) * .15 })) : [];
     return route.fulfill({ json: { time: now, states: [...known, ...extra], count: known.length + extra.length } });
   });
   await page.goto('/?at=48.46,2.2,10');
