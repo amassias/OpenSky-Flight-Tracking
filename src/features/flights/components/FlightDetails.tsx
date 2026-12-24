@@ -269,25 +269,31 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
   const mobile = useMediaQuery("(max-width: 900px)");
   const sheetDrag = useDragControls();
   const sheetDragged = useRef(false);
-  // The drag only moves the sheet. Its end is read from the pointer itself, so a flick
-  // shorter than an animation frame still counts.
-  const startSheetDrag = (event: PointerEvent) => {
+  const sheetGesture = useRef<{ pointerId: number; clientY: number; timeStamp: number } | null>(null);
+  const startSheetDrag = (event: PointerEvent<HTMLDivElement>) => {
+    if (!mobile || !event.isPrimary || event.button !== 0) return;
     sheetDragged.current = false;
+    const { pointerId, clientY, timeStamp } = event;
+    if (event.target instanceof Element) event.target.setPointerCapture(pointerId);
+    sheetGesture.current = { pointerId, clientY, timeStamp };
     sheetDrag.start(event);
-    const { clientY, timeStamp, pointerId } = event;
-    const finish = (end: globalThis.PointerEvent) => {
-      if (end.pointerId !== pointerId) return;
-      window.removeEventListener("pointerup", finish);
-      window.removeEventListener("pointercancel", finish);
-      const offset = end.clientY - clientY;
-      sheetDragged.current = Math.abs(offset) > 6;
-      const speed = (offset / Math.max(end.timeStamp - timeStamp, 16)) * 1000;
-      const pull = offset + speed * 0.15;
-      if (end.type === "pointercancel" || Math.abs(offset) < 24 || Math.abs(pull) < 60) return;
-      if (pull < 0) { if (!expanded) onToggleExpanded?.(); } else if (expanded) onToggleExpanded?.(); else onClose();
-    };
-    window.addEventListener("pointerup", finish);
-    window.addEventListener("pointercancel", finish);
+  };
+  const finishSheetDrag = (event: PointerEvent<HTMLDivElement>) => {
+    const start = sheetGesture.current;
+    if (!start || start.pointerId !== event.pointerId) return;
+    sheetGesture.current = null;
+    const offset = event.clientY - start.clientY;
+    sheetDragged.current = Math.abs(offset) > 6;
+    const speed = (offset / Math.max(event.timeStamp - start.timeStamp, 16)) * 1000;
+    const pull = offset + speed * 0.15;
+    if (event.type === "pointercancel" || Math.abs(offset) < 24 || Math.abs(pull) < 60) return;
+    if (pull < 0) {
+      if (!expanded) onToggleExpanded?.();
+    } else if (expanded) {
+      onToggleExpanded?.();
+    } else {
+      onClose();
+    }
   };
 
   const photoFigure = <AircraftPhotoFigure flight={flight} photo={photo} loading={photoLoading} error={photoError} />;
@@ -304,13 +310,16 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
       // On a phone the sheet follows the finger, then goes to its next stop or springs back.
       drag={mobile ? "y" : false}
       dragListener={false}
+      dragMomentum={false}
       dragControls={sheetDrag}
       dragConstraints={{ top: 0, bottom: 0 }}
       dragElastic={{ top: 0.12, bottom: 0.7 }}
     >
       <div className="dock-content" id="selected-flight-content" key={flight.icao24}>
       <div className="mobile-sheet-toolbar"
-        onPointerDown={event => { if (mobile) startSheetDrag(event); }}
+        onPointerDown={startSheetDrag}
+        onPointerUp={finishSheetDrag}
+        onPointerCancel={finishSheetDrag}
         // A drag that ends on a button is not a press of that button.
         onClickCapture={event => { if (sheetDragged.current) { event.preventDefault(); event.stopPropagation(); } sheetDragged.current = false; }}>
         <button type="button" className="mobile-back text-button" onClick={onBack ?? onClose}>{backLabel}</button>

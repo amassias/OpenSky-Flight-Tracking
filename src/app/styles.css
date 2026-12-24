@@ -974,7 +974,7 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
 
 @media (max-width: 900px) {
   .mobile-sheet-toolbar { position: sticky; top: -14px; z-index: 3; padding: 4px 0; background: var(--panel-solid); }
-  .mobile-sheet-toolbar { touch-action: none; }
+  .mobile-sheet-toolbar { touch-action: none; user-select: none; }
   .mobile-sheet-toolbar::before { content: ""; position: absolute; top: 2px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--fill-strong); }
   .workspace.has-dock .weather-card { display: none; }
   .details-drawer .details-heading { top: 38px; }

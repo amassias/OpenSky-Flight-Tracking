@@ -164,8 +164,13 @@ test("a flick on the flight sheet's handle expands it, collapses it, then closes
   }));
   const drag = async (by: number) => {
     await settled();
-    const handle = (await sheet.locator(".mobile-sheet-toolbar").boundingBox())!;
-    const x = handle.x + handle.width / 2, y = handle.y + handle.height / 2;
+    const handle = sheet.locator(".mobile-sheet-toolbar");
+    await expect.poll(() => handle.evaluate(element => {
+      const { x, y, width } = element.getBoundingClientRect();
+      return element.contains(document.elementFromPoint(x + width / 2, y + 6));
+    })).toBe(true);
+    const rect = (await handle.boundingBox())!;
+    const x = rect.x + rect.width / 2, y = rect.y + 6;
     await page.mouse.move(x, y);
     await page.mouse.down();
     await page.mouse.move(x, y + by, { steps: 8 });
