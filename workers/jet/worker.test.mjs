@@ -75,3 +75,8 @@ test("accepts a richer context but still caps the body", async () => {
   assert.equal((await send(4500)).status, 200);
   assert.equal((await send(5200)).status, 400);
 });
+test("lets general aviation questions be answered without screen data", async () => {
+  const system = await prompt("Combien de places dans un A380 ?");
+  assert.match(system, /general aviation knowledge/);
+  assert.doesNotMatch(system, /If the observations and the SkyTrace facts do not answer/);
+});
