@@ -1,4 +1,4 @@
-/* Jet's scenes. They loop on purpose while Jet is busy or waiting: docs/adr/0017-jet-scenes.md. */
+/* Jet's scenes. They loop on purpose while Jet is busy or waiting; arriving, the barrel roll and the landing play once: docs/adr/0017-jet-scenes.md. */
 .jet-scene {
   display: grid;
   justify-items: center;
@@ -29,9 +29,9 @@
 @keyframes jsc-blink { 0%, 91%, 97%, 100% { transform: scaleY(1); } 94% { transform: scaleY(.08); } }
 
 /* hello: swoops in, then waves */
-.jet-scene .s-hello .jsc-all { animation: jsc-swoop 3.4s cubic-bezier(.3,1.4,.5,1) infinite; }
-.jet-scene .s-hello .jsc-hr { animation: jsc-wave 3.4s ease-in-out infinite; transform-origin: 176px 130px; }
-@keyframes jsc-swoop { 0% { transform: translate(-150px, 50px) rotate(-35deg) scale(.6); } 22%, 88% { transform: none; } 100% { transform: translate(160px, -60px) rotate(30deg) scale(.6); } }
+.jet-scene .s-hello .jsc-all { animation: jsc-arrive 1.1s cubic-bezier(.3,1.4,.5,1) both; }
+.jet-scene .s-hello .jsc-hr { animation: jsc-wave 3.4s .4s ease-in-out; transform-origin: 176px 130px; }
+@keyframes jsc-arrive { from { transform: translate(-150px, 50px) rotate(-35deg) scale(.6); } }
 @keyframes jsc-wave { 0%, 25% { transform: none; } 32%, 46%, 60% { transform: translate(14px,-46px) rotate(-30deg); } 39%, 53%, 67% { transform: translate(14px,-46px) rotate(30deg); } 78%, 100% { transform: none; } }
 
 /* listen: headset on, leans in, nods, sound arcs */
@@ -84,17 +84,17 @@
 @keyframes jsc-watch { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(6deg); } 75% { transform: rotate(-6deg); } }
 
 /* found: barrel roll, confetti */
-.jet-scene .s-found .jsc-all { animation: jsc-roll 2.8s cubic-bezier(.6,-.2,.3,1.3) infinite; }
-.jet-scene .s-found .jsc-fx path { transform-origin: 120px 112px; animation: jsc-burst 2.8s ease-out infinite; }
+.jet-scene .s-found .jsc-all { animation: jsc-roll 2.8s cubic-bezier(.6,-.2,.3,1.3); }
+.jet-scene .s-found .jsc-fx path { transform-origin: 120px 112px; animation: jsc-burst 2.8s ease-out both; }
 @keyframes jsc-roll { 0%, 10% { transform: translateY(8px) scale(1.08,.9); } 30% { transform: translateY(-30px) rotate(0) scale(.95,1.05); } 55% { transform: translateY(-30px) rotate(360deg); } 68% { transform: translateY(10px) rotate(360deg) scale(1.1,.88); } 80%, 100% { transform: rotate(360deg); } }
 @keyframes jsc-burst { 0%, 42% { transform: scale(.3); opacity: 0; } 50% { opacity: 1; } 85%, 100% { transform: scale(1.25) translateY(14px); opacity: 0; } }
 
 /* landing: gear down, glides to the runway, small bounce */
-.jet-scene .s-landing .jsc-all { animation: jsc-land 4s ease-in-out infinite; }
-.jet-scene .s-landing .jsc-run { animation: jsc-run .5s linear infinite; }
-.jet-scene .s-landing .jsc-shadow { animation: jsc-shadow-land 4s ease-in-out infinite; }
-@keyframes jsc-land { 0% { transform: translate(-30px,-46px) rotate(14deg); } 55% { transform: translateY(12px) rotate(-7deg); } 63% { transform: translateY(-2px) rotate(-3deg); } 72%, 90% { transform: translateY(13px); } 100% { transform: translate(-30px,-46px) rotate(14deg); } }
-@keyframes jsc-shadow-land { 0%, 100% { transform: scale(.4); opacity: .3; } 55%, 90% { transform: scale(1.1); } }
+.jet-scene .s-landing .jsc-all { animation: jsc-touchdown 2.4s ease-out both; }
+.jet-scene .s-landing .jsc-run { animation: jsc-run .5s linear 5; }
+.jet-scene .s-landing .jsc-shadow { animation: jsc-touchdown-shadow 2.4s ease-out both; }
+@keyframes jsc-touchdown { 0% { transform: translate(-30px,-46px) rotate(14deg); } 75% { transform: translateY(12px) rotate(-7deg); } 86% { transform: translateY(-2px) rotate(-3deg); } 100% { transform: translateY(13px); } }
+@keyframes jsc-touchdown-shadow { from { transform: scale(.4); opacity: .3; } }
 @keyframes jsc-run { to { stroke-dashoffset: -28; } }
 
 /* coffee: idle, sips, sighs happily */
@@ -115,18 +115,6 @@
 @keyframes jsc-doze { 0% { transform: none; } 55% { transform: rotate(14deg) translateY(12px); } 75% { transform: rotate(17deg) translateY(15px); } 79% { transform: rotate(-6deg) translateY(-9px); } 90%, 100% { transform: none; } }
 @keyframes jsc-zzz { 0% { transform: translate(0,10px) scale(.5); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(22px,-44px) scale(1.2); opacity: 0; } }
 
-
-/* Arriving, the looping and the landing happen once and stay put. */
-.jet-scene .s-hello .jsc-all { animation: jsc-arrive 1.1s cubic-bezier(.3,1.4,.5,1) both; }
-.jet-scene .s-hello .jsc-hr { animation: jsc-wave 3.4s 0.4s ease-in-out; }
-.jet-scene .s-found .jsc-all { animation-iteration-count: 1; }
-.jet-scene .s-found .jsc-fx path { animation-iteration-count: 1; animation-fill-mode: both; }
-.jet-scene .s-landing .jsc-all, .jet-scene .s-landing .jsc-shadow { animation: jsc-touchdown 2.4s ease-out both; }
-.jet-scene .s-landing .jsc-shadow { animation-name: jsc-touchdown-shadow; }
-.jet-scene .s-landing .jsc-run { animation-iteration-count: 5; }
-@keyframes jsc-arrive { from { transform: translate(-150px, 50px) rotate(-35deg) scale(.6); } }
-@keyframes jsc-touchdown { 0% { transform: translate(-30px,-46px) rotate(14deg); } 75% { transform: translateY(12px) rotate(-7deg); } 86% { transform: translateY(-2px) rotate(-3deg); } 100% { transform: translateY(13px); } }
-@keyframes jsc-touchdown-shadow { from { transform: scale(.4); opacity: .3; } }
 @media (prefers-reduced-motion: reduce) {
   .jet-scene svg * { animation: none !important; }
 }

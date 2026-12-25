@@ -51,7 +51,7 @@ test("Jet filters traffic, explains a flight and falls back without repeated req
   await expect(panel.locator("p")).toContainText("descending");
   expect(calls).toBe(0);
   await ask("What is a winglet?");
-  await expect(panel.locator("p")).toContainText("Local mode");
+  await expect(panel.locator("p")).toContainText("Online AI is unavailable");
   await ask("What is a contrail?");
   await expect(panel).toHaveAttribute("data-scene", "sleep");
   expect(calls).toBe(1);
@@ -72,4 +72,42 @@ test("Jet opens compactly, reacts to typing and exposes cloud settings on demand
   await panel.getByRole("button", { name: "AI settings" }).click();
   await panel.getByRole("checkbox").uncheck();
   await expect(panel.getByRole("checkbox")).not.toBeChecked();
+});
+
+test("Jet keeps the question in sight, shows that it is thinking and reads the airport it names", async ({ page }) => {
+  await stubBasemap(page);
+  const nice = { icao: "LFMN", iata: "NCE", name: "Nice Cote d'Azur Airport", city: "Nice", latitude: 43.66, longitude: 7.2, match: "name" };
+  await page.route("**/api/**", (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith("search-airports"))
+      return route.fulfill({ json: url.searchParams.get("q") === "nice" ? [nice] : [] });
+    if (url.pathname.endsWith("airport-conditions"))
+      return route.fulfill({ json: { success: true, weather: { temperature_c: 14, wind_kt: 6, clouds: [] }, favoured_runways: ["04L"], delays: null } });
+    return route.fulfill({ json: url.pathname.includes("airports") ? [] : { states: [], count: 0, time: 1 } });
+  });
+  let sent: { context: { airport?: { code: string; weather: { temperatureC: number } } } } | undefined;
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route("https://skytrace-jet.arthur-massias.workers.dev/ask", async (route) => {
+    sent = route.request().postDataJSON();
+    await held;
+    await route.fulfill({ json: { answer: "14 degrees in Nice." } });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Jet", exact: true }).click();
+  const panel = page.locator(".jet-panel");
+  const box = panel.getByRole("textbox");
+  await box.fill("What is the weather in Nice?");
+  await box.press("Enter");
+  await expect(panel.locator(".jet-thinking")).toContainText("Thinking");
+  await expect(panel).toHaveAttribute("data-scene", "think");
+  await expect(panel.locator(".jet-asked")).toHaveText("What is the weather in Nice?");
+  release();
+  await expect(panel.locator("p")).toHaveText("14 degrees in Nice.");
+  await expect(panel.locator(".jet-thinking")).toHaveCount(0);
+  expect(sent?.context.airport).toMatchObject({ code: "NCE", weather: { temperatureC: 14 } });
+  await expect(panel.getByRole("button", { name: "Open NCE" })).toBeVisible();
+  await box.fill("Show A380s");
+  await box.press("Enter");
+  await expect(panel.locator("p")).toContainText("left the map as it was");
 });

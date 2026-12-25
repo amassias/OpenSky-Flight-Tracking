@@ -77,3 +77,12 @@ it("matches an operator group across local and world feed formats", () => {
   expect(matchesFilters({ icao24: "abc123", callsign: "AFR23" }, { ...NO_FILTERS, group })).toBe(true);
   expect(matchesFilters({ icao24: "abc123", callsign: "AFR23", registration: "AF-R23" }, { ...NO_FILTERS, group })).toBe(false);
 });
+
+it("accepts several aircraft types separated by commas, and never a hex code", () => {
+  const plane = (icao24: string, aircraft_type: string) => ({ icao24, callsign: "X", aircraft_type });
+  const traffic = [plane("a", "A320"), plane("b", "A20N"), plane("a33f10", "B738")];
+  const types = (aircraftType: string) => filterAircraft(traffic, { ...NO_FILTERS, aircraftType }).map((item) => item.aircraft_type);
+  expect(types("A320, A20N")).toEqual(["A320", "A20N"]);
+  expect(types("A33")).toEqual([]);
+  expect(types(" , ")).toHaveLength(3);
+});

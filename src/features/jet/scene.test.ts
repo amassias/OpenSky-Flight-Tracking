@@ -8,6 +8,7 @@ it("shows what Jet is doing before anything else", () => {
   expect(pickScene({ ...calm, typing: true })).toBe("listen");
   expect(pickScene({ ...calm, typing: true, acting: "search" })).toBe("search");
   expect(pickScene({ ...calm, asleep: true })).toBe("sleep");
+  expect(pickScene({ ...calm, asleep: true, settled: "landing" })).toBe("landing");
   expect(pickScene({ ...calm, asleep: true, typing: true })).toBe("listen");
   expect(pickScene({ ...calm, idle: true })).toBe("coffee");
   expect(pickScene({ ...calm, idle: true, asleep: true })).toBe("sleep");

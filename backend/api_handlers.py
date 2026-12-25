@@ -99,8 +99,8 @@ class ApiHandlersMixin:
         if not query:
             return self.handle_get_popular_airports()[: min(limit, 12)]
 
-        results = search_airports(query, limit=limit)
-        return [self._airport_payload(icao) for icao, _ in results]
+        results = search_airports(query, limit=limit, popular=POPULAR_AIRPORTS)
+        return [{**self._airport_payload(icao), "match": match} for icao, match in results]
 
     def handle_get_popular_airports(self):
         return [self._airport_payload(icao) for icao in POPULAR_AIRPORTS if icao in ALL_AIRPORTS]

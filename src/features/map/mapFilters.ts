@@ -25,6 +25,7 @@ export interface MapFilters {
   /** Free text matched against callsign, airline, registration and type. */
   query: string;
   airline?: string;
+  /** One or several types, separated by commas. */
   aircraftType?: string;
   group?: AircraftGroup;
 }
@@ -48,7 +49,7 @@ interface CompiledQuery {
   /** Callsign forms of each term when it is a ticket flight number. */
   flightNumbers: string[][];
   airline: string;
-  aircraftType: string;
+  aircraftTypes: string[];
 }
 
 function compileQuery(filters: MapFilters): CompiledQuery {
@@ -57,7 +58,7 @@ function compileQuery(filters: MapFilters): CompiledQuery {
     terms,
     flightNumbers: terms.map(callsignsForFlightNumber),
     airline: filters.airline?.trim().toLowerCase() ?? "",
-    aircraftType: filters.aircraftType?.trim().toLowerCase() ?? "",
+    aircraftTypes: (filters.aircraftType ?? "").toLowerCase().split(",").map((type) => type.trim()).filter(Boolean),
   };
 }
 
@@ -80,11 +81,11 @@ export function matchesFilters(aircraft: Flight, filters: MapFilters, query: Com
     const matchesLegacyName = kind === "airline" && actualKey && aircraft.airline_name?.trim().toUpperCase() === key;
     if (actualKey !== key && !matchesLegacyName) return false;
   }
-  const { terms, flightNumbers, airline, aircraftType } = query;
+  const { terms, flightNumbers, airline, aircraftTypes } = query;
   if (airline && ![aircraft.airline_name, aircraft.airline_code, brandingOperator(aircraft)]
     .some(value => value?.toLowerCase().includes(airline))) return false;
-  if (aircraftType && ![aircraft.aircraft_type, aircraft.aircraft_description]
-    .some(value => value?.toLowerCase().includes(aircraftType))) return false;
+  if (aircraftTypes.length && ![aircraft.aircraft_type, aircraft.aircraft_description]
+    .some(value => aircraftTypes.some((type) => value?.toLowerCase().includes(type)))) return false;
   if (terms.length) {
     const haystack = [aircraft.callsign, aircraft.airline_name, aircraft.airline_code, aircraft.registration, aircraft.aircraft_type, aircraft.aircraft_description, aircraft.icao24]
       .filter(Boolean).join(" ").toLowerCase();

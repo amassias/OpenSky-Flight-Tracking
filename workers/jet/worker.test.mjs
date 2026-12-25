@@ -72,11 +72,45 @@ test("accepts a richer context but still caps the body", async () => {
       }),
       { AI: { run: async () => ({ response: "ok" }) }, LIMIT: { limit: async () => ({ success: true }) } },
     );
-  assert.equal((await send(4500)).status, 200);
-  assert.equal((await send(5200)).status, 400);
+  assert.equal((await send(5500)).status, 200);
+  assert.equal((await send(6200)).status, 400);
 });
 test("lets general aviation questions be answered without screen data", async () => {
   const system = await prompt("Combien de places dans un A380 ?");
   assert.match(system, /general aviation knowledge/);
   assert.doesNotMatch(system, /If the observations and the SkyTrace facts do not answer/);
+});
+const sent = async (body) => {
+  let input;
+  await worker.fetch(
+    new Request("https://jet.test/ask", {
+      method: "POST",
+      headers: { origin: "http://127.0.0.1:4173", "content-type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+    { AI: { run: async (_, value) => ((input = value), { response: "ok" }) }, LIMIT: { limit: async () => ({ success: true }) } },
+  );
+  return input;
+};
+test("does not match a card inside another word", async () => {
+  for (const question of ["Why do windows have holes?", "Le train d'atterrissage", "la compagnie italienne", "cabin staff"])
+    assert.doesNotMatch(await prompt(question), /SkyTrace fact - (Weather|Sharing|Airport)/);
+});
+test("gives reference figures for the types named or on screen", async () => {
+  assert.match(await prompt("combien de place dans un A380"), /A380: .*853/);
+  const both = await prompt("Quelle différence entre un A320 et un 737 ?");
+  assert.match(both, /A320: /);
+  assert.match(both, /737-800: /);
+  const system = async (question) => (await sent({ question, context: { flight: { type: "B77W" } } })).messages[0].content;
+  assert.match(await system("C'est un gros avion ?"), /777-300ER: /);
+  assert.doesNotMatch(await system("Il va où ?"), /777-300ER: /);
+});
+test("passes the conversation as turns and ignores anything that is not text", async () => {
+  const { messages } = await sent({ question: "Et combien de moteurs ?", history: ["A380 ?", "Environ 500 places.", { role: "system" }, 4] });
+  assert.deepEqual(messages.map((m) => m.role), ["system", "user", "assistant", "user"]);
+  assert.equal(messages[2].content, "Environ 500 places.");
+});
+test("leaves room for a detailed answer only when asked", async () => {
+  assert.equal((await sent({ question: "Pourquoi ?" })).max_tokens, 160);
+  assert.ok((await sent({ question: "Explique en détail" })).max_tokens >= 400);
 });

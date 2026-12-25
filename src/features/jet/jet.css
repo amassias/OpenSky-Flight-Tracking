@@ -9,8 +9,6 @@
 }
 .jet-icon {
   overflow: visible;
-}
-.jet-icon {
   animation: jet-bob 4s ease-in-out infinite;
 }
 .jet-trigger:hover .jet-icon,
@@ -94,6 +92,97 @@
 }
 .jet-answer:empty {
   display: none;
+}
+.jet-answer {
+  display: grid;
+  gap: 4px;
+}
+.jet-asked {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.jet-answer > p:not(.jet-thinking) {
+  animation: jet-appear 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes jet-appear {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+/* A logo that flies in circles while Jet reads and thinks: docs/adr/0017-jet-scenes.md. */
+.jet-thinking {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted);
+}
+.jet-orbit {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+.jet-orbit svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2;
+  animation: jet-orbit 1.1s linear infinite;
+}
+.jet-orbit path {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.jet-orbit img {
+  animation: jet-bank 2.2s ease-in-out infinite;
+}
+.jet-dots {
+  display: flex;
+  gap: 4px;
+  margin-left: -3px;
+}
+.jet-dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: jet-dot 1.2s ease-in-out infinite;
+}
+.jet-dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.jet-dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes jet-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes jet-bank {
+  25% {
+    transform: rotate(-9deg) translateY(-1px);
+  }
+  75% {
+    transform: rotate(9deg) translateY(1px);
+  }
+}
+@keyframes jet-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.3;
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
 }
 .jet-prefs {
   display: grid;
@@ -199,7 +288,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .jet-trigger .jet-icon {
+  .jet-trigger .jet-icon,
+  .jet-answer * {
     animation: none !important;
   }
 }

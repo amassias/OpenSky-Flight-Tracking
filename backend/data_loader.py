@@ -8,7 +8,8 @@ import json
 import os
 import re
 import sys
-from typing import Dict, List, Optional, Tuple
+import unicodedata
+from typing import Dict, List, Optional, Sequence, Tuple
 
 # Cache pour éviter de recharger les fichiers à chaque fois
 _airports_cache = None
@@ -149,28 +150,73 @@ def get_airline_name(icao_code: str) -> str:
     return airlines.get(icao_code, icao_code)
 
 
-def search_airports(query: str, limit: int = 50) -> List[Tuple[str, str]]:
-    """
-    Recherche d'aéroports par nom, code ICAO, IATA ou pays
-    Retourne une liste de tuples (icao, display_name)
-    """
-    airports = load_airports()
-    query_lower = query.lower()
-    results = []
-    
-    for icao, data in airports.items():
-        # Recherche dans tous les champs pertinents
-        if (query_lower in data['display_name'].lower() or
-            query_lower in icao.lower() or
-            query_lower in data['iata'].lower() or
-            query_lower in data['country'].lower() or
-            query_lower in data['region'].lower()):
-            results.append((icao, data['display_name']))
-            
-            if len(results) >= limit:
-                break
-    
-    return results
+# French names of cities the catalogue only knows in English.
+CITY_ALIASES = {
+    "londres": "london", "geneve": "geneva", "bruxelles": "brussels", "barcelone": "barcelona", "lisbonne": "lisbon",
+    "francfort": "frankfurt", "venise": "venice", "athenes": "athens",
+    "vienne": "vienna", "varsovie": "warsaw", "copenhague": "copenhagen", "moscou": "moscow", "le caire": "cairo",
+    "singapour": "singapore", "pekin": "beijing", "bale": "basel", "edimbourg": "edinburgh",
+    "alger": "algiers", "la havane": "havana",
+    "mexico": "mexico city", "nouvelle orleans": "new orleans", "philadelphie": "philadelphia", "le cap": "cape town",
+}
+# The airport people mean when a city has several large ones and none is in the popular list.
+MAIN_AIRPORTS = ("LIMC", "KORD", "KIAH", "UUEE", "RJBB", "ZSPD", "SBGR", "SAEZ", "VTBS", "CYYZ", "KDFW", "KSFO")
+AIRPORT_SIZES = ("large_airport", "medium_airport", "small_airport")
+_search_index = None
+
+
+def _fold(text) -> str:
+    """Lower case, no accents, single spaces between words."""
+    plain = "".join(c for c in unicodedata.normalize("NFD", text or "") if not unicodedata.combining(c))
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", plain.lower()).split())
+
+
+def _airport_search_index():
+    global _search_index
+    if _search_index is None:
+        _search_index = [
+            (icao, _fold(icao), _fold(data["iata"]), _fold(data.get("city")), _fold(data["name"]),
+             _fold(f"{data['display_name']} {data['country']} {data['region']} {data.get('city') or ''}"), data)
+            for icao, data in load_airports().items()
+        ]
+    return _search_index
+
+
+def search_airports(query: str, limit: int = 50, popular: Sequence[str] = ()) -> List[Tuple[str, str]]:
+    """(ICAO, "code" | "name" | "partial") of the airports matching a code, name, city, region or country, best first."""
+    wanted = _fold(query)
+    wanted = CITY_ALIASES.get(wanted, wanted)
+    if not wanted:
+        return []
+    words = wanted.split()
+    preferred = [*popular, *MAIN_AIRPORTS]
+    found = []
+    for icao, icao_key, iata_key, city, name, everything, data in _airport_search_index():
+        named = f" {city} {name} "
+        if wanted in (icao_key, iata_key):
+            tier = 0
+        elif f"{city} ".startswith(wanted + " ") or f"{name} ".startswith(wanted + " "):
+            tier = 1
+        elif all(f" {word} " in named for word in words):
+            tier = 2
+        elif f" {wanted}" in named:
+            tier = 3
+        elif wanted in everything or wanted in icao_key or wanted in iata_key:
+            tier = 4
+        else:
+            continue
+        size = data.get("airport_type")
+        found.append((
+            tier,
+            AIRPORT_SIZES.index(size) if size in AIRPORT_SIZES else len(AIRPORT_SIZES),
+            preferred.index(icao) if icao in preferred else len(preferred),
+            not data.get("scheduled_service"),
+            not data["iata"],
+            len(found),
+            (icao, "code" if tier == 0 else "name" if tier <= 2 else "partial"),
+        ))
+    found.sort()
+    return [row[-1] for row in found[:limit]]
 
 
 if __name__ == "__main__":

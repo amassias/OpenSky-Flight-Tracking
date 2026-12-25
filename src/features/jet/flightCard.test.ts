@@ -14,15 +14,15 @@ const flight = {
 
 it("sums up route, phase and time left", () => {
   const card = flightCard(flight, airports, now);
-  expect(card).toMatchObject({ from: "PMI", to: "DTM", phase: "level", altitudeFt: 37999, late: false, usual: false, emergency: null });
+  expect(card).toMatchObject({ from: "PMI", to: "DTM", phase: "level", altitudeM: 11582, late: false, unconfirmed: false, emergency: null });
   expect(card.etaSeconds).toBeGreaterThan(600);
   expect(card.etaSeconds).toBeLessThan(1800);
 });
 
 it("gives no time left for a usual route, a late position or a grounded aircraft", () => {
-  expect(flightCard({ ...flight, route_source: "callsign" }, airports, now)).toMatchObject({ usual: true, etaSeconds: null });
+  expect(flightCard({ ...flight, route_source: "callsign" }, airports, now)).toMatchObject({ unconfirmed: true, etaSeconds: null });
   expect(flightCard({ ...flight, time_position: now - 600 }, airports, now)).toMatchObject({ late: true, etaSeconds: null });
-  expect(flightCard({ ...flight, on_ground: true }, airports, now)).toMatchObject({ phase: "ground", etaSeconds: null, altitudeFt: null });
+  expect(flightCard({ ...flight, on_ground: true }, airports, now)).toMatchObject({ phase: "ground", etaSeconds: null, altitudeM: null });
 });
 
 it("surfaces a declared emergency and an unknown route", () => {

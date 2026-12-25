@@ -1,16 +1,32 @@
-import type { Airport, AirportBoardResponse, AirportConditionsResponse, BoardFlight, Flight, TrackPoint } from "../../shared/types";
+import type {
+  Airport, AirportBoardResponse, AirportConditionsResponse, AirportScheduleResponse, BoardFlight, Flight, FlightAwareDetails, FlightMode,
+  MetarReport, TrackPoint,
+} from "../../shared/types";
 import { emergencyInfo, flightNumberForCallsign } from "../../shared/utils";
-import type { flightCard } from "./flightCard";
+import { positionObservation } from "../flights/flightTelemetry";
+import { routeConfirmed, type flightCard } from "./flightCard";
 import { profile } from "./jet";
+import { airportLabel, normalize } from "./places";
 
 /** The Worker refuses a body over 5,000 characters; the question and history take the rest. */
 const LIMIT = 2800;
 
 /** Which of the open airport's feeds a question is worth a request for. */
 export function wanted(question: string) {
+  const q = normalize(question).replace(/combien de temps|temps de vol|en meme temps/g, "");
+  const late = /\bretards?\b|\bdelay/.test(q);
   return {
-    conditions: /m[eé]t[eé]o|\btemps\b|\bvent\b|piste|pluie|brouillard|weather|\bwind\b|runway|\brain\b|\bfog\b|retard|delay/i.test(question),
-    board: /d[eé]part|arriv|\bvols?\b|departure|\bflights?\b|prochain|\bnext\b|\bboard\b|tableau|retard|delay/i.test(question),
+    conditions:
+      late ||
+      /\bmeteo\b|\btemps\b|\btemperature|\bvent|\bpistes?\b|\bpluie|\bpleut\b|\bbrouillard|\bneige|\borage|\bil fait\b|\bweather\b|\bwind|\brunways?\b|\brain|\bfog|\bsnow|\bstorm|\bvisibilit/.test(q),
+    /** The directions of the board the question is about. */
+    board: ([
+      ["departure", /\bdeparts?\b|\bpart(?:ent)?\b|\bdecoll|\bdepart(?:ure|ing)|\btaking off\b/],
+      ["arrival", /\barriv|\batterri|\blanding\b/],
+    ] as [FlightMode, RegExp][]).filter(([, words], _, all) =>
+      words.test(q) || (!all.some(([, other]) => other.test(q)) &&
+        (late || /\bvols\b|\bflights\b|\bprochaine?s?\b|\bnext\b|\bboard\b|\btableau\b/.test(q))),
+    ).map(([direction]) => direction),
   };
 }
 
@@ -27,12 +43,44 @@ function movement(row: BoardFlight, direction: "from" | "to", now: number) {
     .join(" ") + `, ${row.phase}${eta}`;
 }
 
+/** The next rows of the timetable, in the airport's own time. */
+function timetable(schedule: AirportScheduleResponse | null | undefined, direction: FlightMode, timeZone?: string) {
+  if (!schedule?.available || !schedule.flights.length) return undefined;
+  const leaving = direction === "departure";
+  const clock = (time?: string | null) =>
+    time ? new Date(time).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: timeZone || "UTC" }) : undefined;
+  const row = (item: FlightAwareDetails) => {
+    const planned = clock(leaving ? item.scheduled_out : item.scheduled_in);
+    const expected = clock(leaving ? item.estimated_out : item.estimated_in) ?? planned;
+    const terminal = leaving ? item.terminal_orig : item.terminal_dest;
+    const gate = leaving ? item.gate_orig : item.gate_dest;
+    const other = leaving ? item.destination : item.origin;
+    return [
+      [item.ident_iata || item.ident, short(item.airline_name), other && `${leaving ? "to" : "from"} ${short(other.city || other.name)}`,
+        expected && `at ${expected}`, planned && expected !== planned && `instead of ${planned}`].filter(Boolean).join(" "),
+      item.cancelled ? "cancelled" : [terminal && `terminal ${terminal}`, gate && `gate ${gate}`].filter(Boolean).join(", "),
+    ].filter(Boolean).join(", ");
+  };
+  return schedule.flights.filter((item) => !(leaving ? item.actual_out : item.actual_in)).slice(0, 5).map(row);
+}
+
+const COVER: Record<string, string> = {
+  CAVOK: "clear", SKC: "clear", CLR: "clear", NSC: "clear", NCD: "clear",
+  FEW: "a few clouds", SCT: "scattered clouds", BKN: "mostly cloudy", OVC: "overcast", OVX: "sky hidden",
+};
+/** The flight category alone says nothing about the sky, so the model gets the cover too. */
+function clouds({ cover, clouds: layers }: MetarReport) {
+  const words = COVER[cover ?? layers?.at(-1)?.cover ?? ""];
+  const bases = (layers ?? []).flatMap((layer) => layer.base_ft ?? []);
+  return words && (bases.length ? `${words}, lowest at ${Math.min(...bases)} ft` : words);
+}
+
 function best(traffic: readonly Flight[], field: "baro_altitude" | "velocity") {
   return traffic.reduce<Flight | null>((a, b) => ((b[field] ?? -Infinity) > (a?.[field] ?? -Infinity) ? b : a), null);
 }
 
 /** Everything the model may state about this screen, each value marked for what it is. */
-export function buildContext({ flight, card, path, airport, airports, traffic, conditions, board, now }: {
+export function buildContext({ flight, card, path, airport, airports, traffic, conditions, board, schedules, now }: {
   flight?: Flight | null;
   card?: ReturnType<typeof flightCard> | null;
   path?: readonly TrackPoint[];
@@ -40,19 +88,22 @@ export function buildContext({ flight, card, path, airport, airports, traffic, c
   airports?: ReadonlyMap<string, Airport>;
   traffic: readonly Flight[];
   conditions?: AirportConditionsResponse | null;
+  /** Live movements, for an airport without a timetable. */
   board?: AirportBoardResponse | null;
+  schedules?: Partial<Record<FlightMode, AirportScheduleResponse | null>>;
   now: number;
 }) {
-  const place = (icao?: string | null, name?: string | null) => {
-    if (!icao) return undefined;
-    const known = airports?.get(icao);
-    return `${short(known?.city || name || known?.name) ?? icao} (${known?.iata || icao})`;
-  };
+  const place = (icao?: string | null, name?: string | null) => airportLabel(icao, name, airports);
+  const label = (item: Flight) => item.callsign || item.registration || item.icao24;
+  // A schedule or a record has no live position, so nothing is said about its age.
+  const seen = flight && positionObservation(flight, now);
   const counts = new Map<string, number>();
   for (const item of traffic) if (item.airline_name) counts.set(item.airline_name, (counts.get(item.airline_name) ?? 0) + 1);
   const highest = best(traffic, "baro_altitude");
   const fastest = best(traffic, "velocity");
   const weather = conditions?.weather;
+  const departures = timetable(schedules?.departure, "departure", airport?.timezone);
+  const arrivals = timetable(schedules?.arrival, "arrival", airport?.timezone);
   const context = {
     flight: flight
       ? {
@@ -64,7 +115,9 @@ export function buildContext({ flight, card, path, airport, airports, traffic, c
           registration: flight.registration ?? undefined,
           from: place(flight.departure_airport, flight.departure_airport_name),
           to: place(flight.arrival_airport, flight.arrival_airport_name),
-          route: flight.route_source === "callsign" ? "usual, unconfirmed" : card?.usual ? "unconfirmed" : "confirmed",
+          route: !flight.departure_airport && !flight.arrival_airport
+            ? "unknown"
+            : routeConfirmed(flight) ? "confirmed" : flight.route_source === "callsign" ? "usual, unconfirmed" : "unconfirmed",
           routeKm: card?.routeKm ?? undefined,
           phase: card?.phase ?? undefined,
           altitudeFt: flight.on_ground || flight.baro_altitude == null ? undefined : feet(flight.baro_altitude),
@@ -72,7 +125,7 @@ export function buildContext({ flight, card, path, airport, airports, traffic, c
           verticalMps: flight.vertical_rate ?? undefined,
           minutesLeft: card?.etaSeconds == null ? undefined : Math.round(card.etaSeconds / 60),
           emergency: card?.emergency?.label,
-          position: card?.late ? "last known, late" : "current",
+          position: seen ? { recent: "current", delayed: "last known, late", unknown: "of unknown age" }[seen.state] : undefined,
           altitudeProfileUnixM: path?.length ? profile(path) : undefined,
         }
       : undefined,
@@ -89,6 +142,7 @@ export function buildContext({ flight, card, path, airport, airports, traffic, c
                 windKt: weather.wind_kt ?? undefined,
                 gustKt: weather.gust_kt ?? undefined,
                 ceilingFt: weather.ceiling_ft ?? undefined,
+                clouds: clouds(weather),
                 sky: short(weather.weather),
                 minutesAgo: weather.observed_at ? Math.round((now - weather.observed_at) / 60) : undefined,
                 stationKm: weather.station_distance_km ?? undefined,
@@ -96,19 +150,23 @@ export function buildContext({ flight, card, path, airport, airports, traffic, c
             : undefined,
           runways: conditions?.favoured_runways,
           usDelays: conditions?.delays?.slice(0, 3).map((delay) => short(`${delay.category} ${delay.reason ?? ""}`)),
-          boardNote: board ? "live ADS-B observations, not a timetable" : undefined,
+          boardNote: [
+            (departures || arrivals) && `FlightAware timetable, ${airport?.timezone ? "airport local time" : "UTC"}`,
+            board && `${departures ? "arrivals: " : arrivals ? "departures: " : ""}live ADS-B observations, not a timetable`,
+          ].filter(Boolean).join("; ") || undefined,
           // The live board also hears airport vehicles: keep rows that look like a flight.
-          departures: board?.departures.filter((row) => row.airline_name || row.destination).slice(0, 5).map((row) => movement(row, "to", now)),
-          arrivals: board?.arrivals.slice(0, 5).map((row) => movement(row, "from", now)),
+          departures: departures ?? board?.departures.filter((row) => row.airline_name || row.destination).slice(0, 5).map((row) => movement(row, "to", now)),
+          arrivals: arrivals ?? board?.arrivals.slice(0, 5).map((row) => movement(row, "from", now)),
         }
       : undefined,
+    // The latest signal of each aircraft, some of them minutes old.
     map: {
       aircraft: traffic.length,
-      highest: highest?.baro_altitude == null ? undefined : `${highest.callsign} ${feet(highest.baro_altitude)} ft`,
-      fastest: fastest?.velocity == null ? undefined : `${fastest.callsign} ${kmh(fastest.velocity)} km/h`,
+      highest: highest?.baro_altitude == null ? undefined : `${label(highest)} ${feet(highest.baro_altitude)} ft`,
+      fastest: fastest?.velocity == null ? undefined : `${label(fastest)} ${kmh(fastest.velocity)} km/h`,
       airlines: [...counts].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name, n]) => `${short(name)} ${n}`),
-      emergencies: traffic.filter((item) => emergencyInfo(item)).slice(0, 3)
-        .map((item) => `${item.callsign} ${emergencyInfo(item)!.label}`),
+      emergenciesInView: traffic.filter((item) => emergencyInfo(item)).slice(0, 3)
+        .map((item) => `${label(item)} ${emergencyInfo(item)!.label}`),
     },
   };
   // Drop the bulkiest extras first; the flight and the weather matter most.

@@ -15,7 +15,8 @@ export function pickScene(state: {
 }): Scene {
   if (state.acting) return state.acting;
   if (state.typing) return "listen";
-  if (state.asleep) return "sleep";
+  // A local answer still gets its own pose while online answers are off.
+  if (state.asleep && ["hello", "rest", "found"].includes(state.settled)) return "sleep";
   return state.idle ? "coffee" : state.settled;
 }
 

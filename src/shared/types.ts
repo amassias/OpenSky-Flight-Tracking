@@ -78,6 +78,8 @@ export interface Airport {
   website?: string;
   latitude: number | null;
   longitude: number | null;
+  /** Search results only: how the query matched. */
+  match?: "code" | "name" | "partial";
 }
 
 export interface HealthResponse {

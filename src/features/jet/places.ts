@@ -1,0 +1,49 @@
+import type { Airport } from "../../shared/types";
+
+/** Lower case, straight apostrophes, no accents. */
+export const normalize = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/’/g, "'")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+
+/** The search ranks its hits. A partial one is a guess, and Jet does not fly the map to a guess. */
+export function pickAirport(hits: readonly Airport[]): Airport | undefined {
+  return hits.find((airport) => airport.match !== "partial");
+}
+
+const NOT_PLACES =
+  /^(?:ici|here|des|du|les|retards|cet|cette|ce|this|the|that|un|une|son|sa|ma|mon|my|avion|vol|vols|flight|flights|plane|planes|route|general|moment|temps|vent|pluie|retard|monde|france|piste|depart|arrivee|departure|arrival|destination)\b/;
+
+/** Places a question about weather or movements may name, the last one first. */
+export function placeAsked(question: string): string[] {
+  const q = normalize(question)
+    .replace(/[?.!,]+/g, " ")
+    .replace(/\b(?:il )?y a(?:[- ]t[- ]il)?\b/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/ (?:demain|aujourd'hui|maintenant|ce soir|en ce moment|now|today|tomorrow|tonight|right now|stp|please)\b.*$/, "")
+    .trim();
+  const bare = q.match(/^(?:la )?(?:meteo|weather)(?: a| au| de| in| at)? ([a-z][a-z' -]+)$/);
+  if (bare && !NOT_PLACES.test(bare[1])) return [bare[1]];
+  const found = q
+    .replace(/\b(?:l'|the )?(?:aeroport|airport) (?:de |d'|of )?/g, "")
+    .split(/\b(?:(?:a|au|aux|de|sur|pour|vers|in|at|for|from|to|near|over) |d'|l')/)
+    .slice(1)
+    .map((part) => part.trim())
+    .filter((part) => /^[a-z][a-z' -]{2,30}$/.test(part) && part.split(" ").length <= 4 && !NOT_PLACES.test(part));
+  return found.reverse().slice(0, 2);
+}
+
+/** "Lyon-Saint-Exupery, Colombier-Saugnieu (LYS)": the name people use, with its city when the name lacks it. */
+export function airportLabel(icao?: string | null, name?: string | null, airports?: ReadonlyMap<string, Airport>) {
+  if (!icao) return undefined;
+  const known = airports?.get(icao);
+  const code = known?.iata || icao;
+  const label = (known?.name || name)?.replace(/ (?:International )?Airport\b.*$/, (tail) => (tail.includes("International") ? " International" : ""));
+  if (!label) return code;
+  const city = known?.city?.split(/[,(/]/)[0].trim();
+  const full = city && !normalize(label).includes(normalize(city)) ? `${label}, ${city}` : label;
+  return `${full.slice(0, 80)} (${code})`;
+}

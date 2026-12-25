@@ -18,7 +18,7 @@ Open work is tracked only in GitHub Issues. [docs/FEATURE_BACKLOG.md](docs/FEATU
 | Alerts and watchlist | `src/features/alerts/` |
 | Page assembly, URL state, traffic panel | `src/app/` |
 | An API endpoint | `backend/api_handlers.py`, then `API_ROUTES` in `backend/server.py`, a route in `api/index.py` and a rewrite in `vercel.json` |
-| Visible text | `src/shared/i18n.ts` and `src/shared/i18n.fr.ts` (the compiler requires both) |
+| Visible text | `src/shared/i18n.ts` and `src/shared/i18n.fr.ts` (the compiler requires both). Jet's own text is in `src/features/jet/text.ts`, loaded with its panel |
 
 ## Feedback loop (run before every commit)
 
