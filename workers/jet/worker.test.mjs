@@ -114,3 +114,33 @@ test("leaves room for a detailed answer only when asked", async () => {
   assert.equal((await sent({ question: "Pourquoi ?" })).max_tokens, 160);
   assert.ok((await sent({ question: "Explique en détail" })).max_tokens >= 400);
 });
+const ask = async (question, answer, can = "act") => {
+  let system;
+  const response = await worker.fetch(
+    new Request("https://jet.test/ask", {
+      method: "POST",
+      headers: { origin: "http://127.0.0.1:4173", "content-type": "application/json" },
+      body: JSON.stringify({ question, can }),
+    }),
+    {
+      AI: { run: async (_, input) => ((system = input.messages[0].content), { response: answer }) },
+      LIMIT: { limit: async () => ({ success: true }) },
+    },
+  );
+  return { system, body: await response.json() };
+};
+test("passes on a proposed action to a page that can carry it out", async () => {
+  const { system, body } = await ask("Je voudrais voir la pluie", 'ACTION {"do":"weather","layers":["radar"],"on":true}');
+  assert.match(system, /reply with nothing but the word ACTION/);
+  assert.deepEqual(body, { action: { do: "weather", layers: ["radar"], on: true } });
+});
+test("offers no action to an older page, or for a how-to question", async () => {
+  for (const [question, can] of [["Montre la pluie", undefined], ["Comment voir la pluie ?", "act"]]) {
+    const { system, body } = await ask(question, "Ouvre Météo.", can ?? "");
+    assert.match(system, /You cannot act on the map/);
+    assert.deepEqual(body, { answer: "Ouvre Météo." });
+  }
+});
+test("never shows a broken action as an answer", async () => {
+  assert.equal((await ask("Montre la pluie", "ACTION {oops")).body.reason, "unavailable");
+});

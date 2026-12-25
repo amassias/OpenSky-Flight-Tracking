@@ -1,18 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import { usePersistentState } from "../../shared/hooks/usePersistentState";
 import { api } from "../../shared/api";
-import { useLanguage } from "../../shared/i18n";
+import { useLanguage, useT } from "../../shared/i18n";
+import { setWeatherEnabled, useWeatherEnabled } from "../weather/weatherState";
+import { WEATHER_SECTIONS } from "../weather/weatherCatalogue";
 import { useNow } from "../../shared/hooks/useNow";
 import { altitudeText, useUnits } from "../../shared/units";
-import { formatDuration } from "../../shared/utils";
+import { callsignsForFlightNumber, formatDuration } from "../../shared/utils";
 import { buildContext, wanted } from "./context";
 import { flightCard } from "./flightCard";
 import { JetScene } from "./JetScene";
 import { pickScene, topicScene, type Scene } from "./scene";
 import type { Airport, Flight, TrackPoint } from "../../shared/types";
 import { NO_FILTERS, filterAircraft, type MapFilters } from "../map/mapFilters";
+import { fromModel } from "./actions";
 import { askModel, paused } from "./askModel";
-import { local } from "./jet";
+import { local, type Result } from "./jet";
 import { JetThinking } from "./JetThinking";
 import { pickAirport, placeAsked } from "./places";
 import { useJetText } from "./text";
@@ -50,6 +53,8 @@ export default function JetPanel({
   menu,
 }: Props) {
   const t = useJetText();
+  const title = useT();
+  const weatherOn = useWeatherEnabled();
   const fr = useLanguage() === "fr";
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
@@ -61,7 +66,7 @@ export default function JetPanel({
   const [reading, setReading] = useState<string | null>(null);
   /** The airport the last answer was about, when it is not the open one. */
   const [about, setAbout] = useState<Airport | null>(null);
-  const [undo, setUndo] = useState<MapFilters | null>(null);
+  const [undo, setUndo] = useState<(() => void) | null>(null);
   const pending = useRef<AbortController | null>(null);
   useEffect(() => () => pending.current?.abort(), []);
   const selected = flight?.callsign || flight?.registration || airport?.iata || airport?.icao;
@@ -162,68 +167,127 @@ export default function JetPanel({
     };
     const respond = (answer: string, notice?: boolean) => setTurns([...turns.slice(-2), { question, answer, notice }]);
     const find = async (place: string) => pickAirport(await api.searchAirports(place, signal));
+    const screen = () => ({
+      flight, fr, path, airports, etaSeconds: card?.etaSeconds, traffic: filterAircraft(traffic, filters),
+    });
+    // What closes the panel clears it first, so an older answer does not flash by.
+    const leave = () => setTurns([]);
     const open = async (target: Airport) => {
       await show("airport");
-      if (!signal.aborted) openAirport(target);
+      if (signal.aborted) return;
+      leave();
+      openAirport(target);
     };
-    try {
-      const result = local(question, {
-        flight, fr, path, airports, etaSeconds: card?.etaSeconds, traffic: filterAircraft(traffic, filters),
-      });
-      if (result?.menu) {
+    /** Carries out a command. False: it was only a guess, so the question goes to the model. */
+    async function act(result: Result): Promise<boolean> {
+      if (result.menu) {
         if (result.menu === "Weather" || result.menu === "Filters")
           await show(result.menu === "Weather" ? "weather" : "filter");
         if (!signal.aborted) menu(result.menu);
-        return;
+        return true;
       }
-      if (result?.flight) {
+      if (result.weather) {
+        const { layers, on } = result.weather;
+        const all = WEATHER_SECTIONS.map(({ id }) => id);
+        const changed = (layers.length ? layers : all).filter((id) => weatherOn(id) !== on);
+        changed.forEach((id) => setWeatherEnabled(id, on));
+        if (changed.length) setUndo(() => () => changed.forEach((id) => setWeatherEnabled(id, !on)));
+        setSettled("weather");
+        const names = layers.map((id) => title(`weather.${id}.title`)).join(", ");
+        respond(names ? t(on ? "weatherOn" : "weatherOff", { layers: names }) : t("weatherCleared"));
+        return true;
+      }
+      let target = result.flight;
+      if (!target && result.callsign) {
+        setActing("search");
+        const code = result.callsign.toUpperCase();
+        for (const callsign of [...new Set([...callsignsForFlightNumber(result.callsign), code])].slice(0, 2)) {
+          const found = await api.callsignLookup(callsign.toUpperCase(), signal);
+          target = found.aircraft ?? undefined;
+          if (signal.aborted) return true;
+          if (target) break;
+        }
+        if (!target) {
+          respond(t("noFlight", { code }), true);
+          return true;
+        }
+      }
+      if (target) {
         await show("search");
-        if (!signal.aborted) openFlight(result.flight);
-        return;
+        if (signal.aborted) return true;
+        leave();
+        openFlight(target);
+        return true;
       }
-      if (result?.text) {
+      if (result.text) {
         setSettled(topicScene(question));
-        return respond(result.text);
+        respond(result.text);
+        return true;
       }
-      if (result?.place) setActing(result.soft ? "think" : "airport");
+      if (result.place) setActing(result.soft ? "think" : "airport");
       // A guess must not cost the visitor an answer when the search is down.
-      const focus = result?.place
+      const focus = result.place
         ? await find(result.place).catch((error) => {
             if (result.soft) return undefined;
             throw error;
           })
         : undefined;
-      if (signal.aborted) return;
-      if (result?.place && !focus && !result.soft) return respond(t("noAirport"), true);
-      if (result && (result.query || result.type || result.military || result.reset || result.ground !== undefined)) {
+      if (signal.aborted) return true;
+      if (result.place && !focus && !result.soft) {
+        respond(t("noAirport"), true);
+        return true;
+      }
+      const window = result.minFt != null || result.maxFt != null;
+      if (result.query || result.type || result.military || result.reset || result.ground !== undefined || window) {
+        const chosen = !!(result.query || result.type || result.military);
         const next: MapFilters = result.reset
           ? NO_FILTERS
-          : result.ground !== undefined
-            ? { ...filters, hideGround: result.ground }
-            : { ...NO_FILTERS, query: result.query ?? "", aircraftType: result.type, militaryOnly: !!result.military };
+          : {
+              // An altitude or ground request narrows what is shown; a new search replaces it.
+              ...(chosen ? { ...NO_FILTERS, query: result.query ?? "", aircraftType: result.type, militaryOnly: !!result.military } : filters),
+              ...(result.ground !== undefined ? { hideGround: result.ground } : {}),
+              ...(window ? { minAltitudeFt: result.minFt ?? null, maxAltitudeFt: result.maxFt ?? null } : {}),
+            };
         const found = filterAircraft(traffic, next).length;
         // An empty map helps nobody: keep it as it was, unless Jet is about to fly somewhere else.
         if (!found && !focus && !result.reset) {
           const place = result.query && !result.type ? await find(result.query) : undefined;
-          if (signal.aborted) return;
-          return place ? await open(place) : respond(t("none"), true);
+          if (signal.aborted) return true;
+          if (place) await open(place);
+          else respond(t("none"), true);
+          return true;
         }
-        setUndo(filters);
+        const before = filters;
+        setUndo(() => () => setFilters(before));
         setFilters(next);
         setSettled("filter");
         respond(t("count", { n: found }));
       }
-      if (focus) return await open(focus);
-      if (result && !result.soft) return;
+      if (focus) {
+        await open(focus);
+        return true;
+      }
+      return !result.soft;
+    }
+    try {
+      const result = local(question, screen());
+      if (result && (await act(result))) return;
+      if (signal.aborted) return;
       setActing("think");
       const context = online && !paused() ? await gather(question, signal) : null;
       if (signal.aborted) return;
       const said = turns.filter((turn) => !turn.notice).flatMap((turn) => [turn.question, turn.answer]);
-      const answer = context && (await askModel(question, context, said, signal));
+      const reply = context && (await askModel(question, context, said, signal));
       if (signal.aborted) return;
-      setFailed(!answer);
-      if (answer) setSettled("found");
-      respond(answer || t(online ? "offline" : "off"), !answer);
+      if (reply && "action" in reply) {
+        setFailed(false);
+        const asked = fromModel(reply.action, filterAircraft(traffic, filters));
+        if (!asked || !(await act(asked))) respond(t("cannot"), true);
+        return;
+      }
+      setFailed(!reply);
+      if (reply) setSettled("found");
+      respond(reply ? reply.answer : t(online ? "offline" : "off"), !reply);
     } catch {
       if (!signal.aborted) respond(t("failed"), true);
     } finally {
@@ -302,7 +366,7 @@ export default function JetPanel({
           className="jet-undo"
           disabled={busy}
           onClick={() => {
-            setFilters(undo);
+            undo();
             setUndo(null);
             setTurns([]);
           }}

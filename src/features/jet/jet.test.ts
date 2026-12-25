@@ -38,7 +38,7 @@ it("stays local after daily exhaustion and recovers at UTC midnight", async () =
     await ask();
     expect(fetcher).toHaveBeenCalledTimes(1);
     vi.advanceTimersByTime(86400000);
-    expect(await ask()).toBe("ok");
+    expect(await ask()).toEqual({ answer: "ok" });
   } finally {
     vi.useRealTimers();
     vi.unstubAllGlobals();
@@ -247,7 +247,7 @@ it("does not pause online answers after one refused question", async () => {
   try {
     const ask = () => askModel("Q", {}, [], new AbortController().signal);
     await expect(ask()).rejects.toThrow();
-    expect(await ask()).toBe("ok");
+    expect(await ask()).toEqual({ answer: "ok" });
   } finally {
     vi.useRealTimers();
     vi.unstubAllGlobals();

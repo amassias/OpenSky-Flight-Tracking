@@ -1,6 +1,8 @@
 import type { Airport, Flight, TrackPoint } from "../../shared/types";
 import { callsignsForFlightNumber, formatDuration } from "../../shared/utils";
+import type { WeatherLayerId } from "../weather/weatherCatalogue";
 import { positionObservation } from "../flights/flightTelemetry";
+import { altitudeCommand, families, pickFlight, weatherCommand } from "./actions";
 import { routeConfirmed } from "./flightCard";
 import { airportLabel, normalize } from "./places";
 
@@ -13,6 +15,13 @@ export type Result = {
   military?: boolean;
   ground?: boolean;
   reset?: boolean;
+  /** Altitude window, in feet. */
+  minFt?: number;
+  maxFt?: number;
+  /** Weather layers to show or hide; none named with `on` false hides them all. */
+  weather?: { layers: WeatherLayerId[]; on: boolean };
+  /** A flight that is not in view, to look up. */
+  callsign?: string;
   /** An airport to look up, by name or code. */
   place?: string;
   /** The place is only a guess: when nothing matches, the question goes to the model. */
@@ -43,24 +52,6 @@ const inboundCodes: Record<string, string[]> = {
   singapour: ["SIN", "WSSS"],
   singapore: ["SIN", "WSSS"],
 };
-// The ICAO type codes, or their common start, each family is filed under.
-const families: Record<string, string> = {
-  a220: "BCS",
-  a319: "A319, A19N",
-  a320: "A320, A20N",
-  a321: "A321, A21N",
-  a330: "A33",
-  a340: "A34",
-  a350: "A35",
-  a380: "A388",
-  b737: "B73, B37M, B38M, B39M",
-  b747: "B74",
-  b757: "B75",
-  b767: "B76",
-  b777: "B77",
-  b787: "B78",
-};
-
 // A question is only answered from the card when the whole sentence asks about the open flight.
 const it = "(?:it|this (?:plane|flight)|the (?:plane|flight))";
 const lands = "(?:arrive|atterrit)";
@@ -84,7 +75,7 @@ const rank =
 
 // "va a" and "take me to" always name a place; the others may name a flight, a type or an airline.
 const GO = "va (?:a|sur|vers)|aller (?:a|sur|vers)|emmene[- ]moi (?:a|vers)|je veux (?:voir|aller a)|go to|take me to|fly to";
-const OPEN = "ouvre|ouvrir|centre|centrer|zoome?|open|focus";
+const OPEN = "ouvre|ouvrir|centre|centrer|zoome?|open|focus|suis|suivre|suit|follow|track";
 const SHOW = "affiche|afficher|montre|montrer|cherche|chercher|trouve|trouver|filtre|filtrer|show|find|search|filter";
 const verb = new RegExp(`^(${GO}|${OPEN}|${SHOW})(?:[- ]moi| me)?(?: (?:sur|on))? `);
 const goes = new RegExp(`^(?:${GO})$`);
@@ -115,7 +106,9 @@ export function local(input: string, { flight: f, traffic, fr, path, etaSeconds,
     .replace(/[?.!]+$/, "")
     .trim()
     .replace(/^(?:jet[, ]+)?(?:(?:est[- ]ce que )?(?:tu peux|peux[- ]tu|pourrais[- ]tu|can you|could you|please)(?: me | m'| )|s'il te plait,? )?/, "")
-    .replace(/,? (?:stp|svp|s'il (?:te|vous) plait|please)$/, "");
+    .replace(/,? (?:stp|svp|s'il (?:te|vous) plait|please)$/, "")
+    // "Mets un filtre sur Air France" asks the same as "filtre Air France".
+    .replace(/^(?:mets|met|mettre|ajoute|applique|active|add|apply|set)(?:[- ]moi| me)? (?:(?:un|le|a|the) )?(?:filtre|filter)(?: (?:sur|pour|on|for))?(?= )/, "filtre");
   const say = (a: string, b: string) => ({ text: fr ? a : b });
   const number = (n: number) => Math.round(n).toLocaleString(fr ? "fr-FR" : "en-US");
   const said = q.match(verb)?.[1];
@@ -128,7 +121,7 @@ export function local(input: string, { flight: f, traffic, fr, path, etaSeconds,
       "I filter the map, open a flight or an airport and answer aviation questions. Try “Show A380s”, “Open Nice” or “What’s the weather in Lyon?”.",
     );
   if (
-    /^(?:reset(?: filters)?|(?:clear|remove) (?:the )?filters|(?:reinitialise|efface|enleve|retire|supprime) (?:les |tous les )?filtres|tout afficher|show all|(?:affiche|montre|show)(?:[- ]moi| me)? (?:tous les |all (?:the )?)(?:avions|vols|planes|aircraft|flights))$/.test(q)
+    /^(?:reset(?: filters)?|(?:clear|remove) (?:the )?filters?|(?:reinitialise|efface|enleve|retire|supprime) (?:les |le |tous les )?filtres??|tout afficher|show all|(?:affiche|montre|show)(?:[- ]moi| me)? (?:tous les |all (?:the )?)(?:avions|vols|planes|aircraft|flights))$/.test(q)
   )
     return { reset: true };
   if (
@@ -137,8 +130,13 @@ export function local(input: string, { flight: f, traffic, fr, path, etaSeconds,
     )
   )
     return { ground: /^(masque|cache|hide)/.test(q) };
+  const layers = weatherCommand(q) ?? altitudeCommand(q);
+  if (layers) return layers;
+  if (/^(?:mets|met|ajoute|change|changer|applique|add|set)(?: (?:un|les|des|a|the))? (?:filtres?|filters?)$/.test(q)) return { menu: "Filters" };
   if (said) {
-    if (/\b(meteo|weather|radar)\b/.test(q)) return { menu: "Weather" };
+    // A weather sentence that names a place is a question, not a panel to open.
+    if (/^\S+(?:[- ]moi| me)? (?:(?:la|the) )?(?:carte )?(?:meteo|weather)(?: (?:map|sur la carte))?$/.test(q)) return { menu: "Weather" };
+    if (/\b(meteo|weather)\b/.test(q)) return null;
     if (/\b(filtres|filters)\b/.test(q)) return { menu: "Filters" };
     if (/\bwidgets\b/.test(q)) return { menu: "Widgets" };
     if (/\b(reglages|parametres|settings)\b/.test(q)) return { menu: "Settings" };
@@ -184,6 +182,10 @@ export function local(input: string, { flight: f, traffic, fr, path, etaSeconds,
     if (bound) return { place: bound };
     const airport = term.match(/^(?:l')?aeroport (?:de |d')?(.+)$|^airport (?:of )?(.+)$|^(.+) airport$/);
     if (airport) return { place: airport[1] ?? airport[2] ?? airport[3] };
+    if (opens.test(said ?? "") && /^(?:(?:un|une|any|an?) )?(?:avion|vol|plane|flight|aircraft)?(?: au hasard| random)?$/.test(q.replace(verb, "")) && /avion|vol|plane|flight|aircraft/.test(q)) {
+      const one = pickFlight(traffic, "any");
+      return one ? { flight: one } : say("Je ne vois aucun avion dans cette vue.", "I can’t see any aircraft in this view.");
+    }
     const [subject, around] = term.split(/ (?:pres de|autour de|au-dessus de|a|near|around|at|over) /);
     const code = term.match(/\b(?:([ab]\d{3})|(7[0-8]7)|(b7\d[a-z]|a35k|a[12]\dn|b3[789]m))s?\b/);
     if (code) {
@@ -207,6 +209,11 @@ export function local(input: string, { flight: f, traffic, fr, path, etaSeconds,
         );
       }
       const airline = subject.replace(code[0], "").replace(/^(?:de |d')|\s+$/g, "").trim();
+      // "Ouvre un A380" wants one aircraft; "montre les A380" wants them all.
+      if (opens.test(said ?? "") && !goes.test(said ?? "") && !around && / (?:un|une|a|an|le|the) [^ ]*(?:$| )/.test(q) && !code[0].endsWith("s")) {
+        const one = pickFlight(traffic, "any", type, airline && flies(traffic, airline) ? airline : undefined);
+        if (one) return { flight: one };
+      }
       return {
         type,
         ...(airline && flies(traffic, airline) ? { query: airline } : {}),
@@ -221,6 +228,9 @@ export function local(input: string, { flight: f, traffic, fr, path, etaSeconds,
       [item.callsign, item.registration, item.icao24].some((x) => x && ids.includes(normalize(x))),
     );
     if (flight) return { flight };
+    // A flight number that is not on the map can still be found.
+    const number = term.replace(/^(?:le |the )?(?:vol |flight )/, "");
+    if ((!said || opens.test(said) || number !== term) && /^[a-z]{2,3}\d{1,4}[a-z]{0,2}$|^[a-z]\d\d{2,4}$/.test(number)) return { callsign: number };
     if (said && /^[a-z0-9' -]{2,32}$/.test(term)) {
       // "Ouvre Lyon" means a place; "cherche Air France" means a filter.
       if (opens.test(said) && !/\d/.test(term))
@@ -256,11 +266,6 @@ export function local(input: string, { flight: f, traffic, fr, path, etaSeconds,
     return say(
       "L’onglet Alertes, à côté de la liste des avions, montre les codes 7500, 7600 et 7700 du monde entier.",
       "The Alerts tab, next to the aircraft list, shows 7500, 7600 and 7700 codes worldwide.",
-    );
-  if (/^(?:ou (?:pleut[- ]il|(?:est[- ]ce qu')?il pleut)|il pleut ou|(?:le )?radar(?: de)? pluie|where is it raining|rain radar)$/.test(q))
-    return say(
-      "Dans Météo, ouvre Radar mondial pour voir où il pleut.",
-      "Open Weather and choose the global radar to see rainfall.",
     );
   const count = q.match(
     /^(?:il y a |y a[- ]t[- ]il )?(?:combien (?:il y a )?d'avions|how many (?:planes|aircraft)(?: are)?(?: there)?)(?: (?:il )?y a[- ]t[- ]il)?(?: (?:de |d')?(.+?))??(?: (?:ici|here|visibles?|en vue|in view|dans (?:cette|la) vue|sur la carte|on the map))?$/,

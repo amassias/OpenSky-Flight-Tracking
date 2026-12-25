@@ -46,6 +46,11 @@ const en = {
   arrivalsAsk: "What are the next arrivals?",
   arrivals: "Arrivals",
   open: "Open {code}",
+  weatherOn: "Shown on the map: {layers}.",
+  weatherOff: "Hidden from the map: {layers}.",
+  weatherCleared: "I removed the weather layers.",
+  noFlight: "I can’t find flight {code} live right now.",
+  cannot: "I couldn’t do that on the map. Try “Show rain”, “Show A380s” or “Open AF1234”.",
 };
 const fr: Record<keyof typeof en, string> = {
   intro: "Carte",
@@ -92,6 +97,11 @@ const fr: Record<keyof typeof en, string> = {
   arrivalsAsk: "Quelles sont les prochaines arrivées ?",
   arrivals: "Arrivées",
   open: "Ouvre {code}",
+  weatherOn: "Affiché sur la carte : {layers}.",
+  weatherOff: "Retiré de la carte : {layers}.",
+  weatherCleared: "J’ai retiré les couches météo.",
+  noFlight: "Je ne trouve pas le vol {code} en direct pour le moment.",
+  cannot: "Je n’ai pas réussi à le faire sur la carte. Essaie « Montre la pluie », « Montre les A380 » ou « Ouvre AF1234 ».",
 };
 
 export function useJetText() {

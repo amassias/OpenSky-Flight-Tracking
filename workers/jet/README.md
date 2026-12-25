@@ -1,6 +1,6 @@
 # Jet on Workers Free
 
-SkyTrace runs the map commands in the browser. The browser only calls this Worker for a question it could not answer locally, when the visitor allows online AI. The app displays the response as plain text. The model cannot trigger an action.
+SkyTrace runs the map commands in the browser. The browser only calls this Worker for a question it could not answer locally, when the visitor allows online AI. The app displays the response as plain text. The model never acts by itself: see the last paragraph.
 
 ## Deploying a copy
 
@@ -20,3 +20,5 @@ The [free allocation](https://developers.cloudflare.com/workers-ai/platform/pric
 The client sends a question of at most 600 characters, up to two previous exchanges and what is on screen: the selected flight, a summary of the visible aircraft and, for a question about the open airport, its weather and next scheduled or observed movements. A chart contributes at most twelve time and altitude pairs. The airport is the open one, or the one the question names. The Worker adds at most two facts about SkyTrace and two aircraft from knowledge.mjs, chosen by keyword; update them when a feature changes. A longer prompt uses more of the free allowance per question. Jet does not append GPS coordinates or a screenshot. Visitors can still type sensitive information, so avoid personal data. No conversation is saved by SkyTrace after closing the panel. The browser remembers the cloud preference. See [Cloudflare data usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/).
 
 On a recognized daily quota response the current tab stops calling until midnight UTC. A refused question costs only itself; other failures cause a one-minute pause. Local commands remain available. Disable the Worker to stop remote inference for everyone. No paid fallback is configured.
+
+A page that sends `can: "act"` may receive `{ action }` instead of `{ answer }`. The page validates it (`src/features/jet/actions.ts`) before changing anything.

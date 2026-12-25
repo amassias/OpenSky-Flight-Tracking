@@ -24,7 +24,7 @@ Coverage depends on the data providers. Unknown routes and delayed feeds are lab
 
 ## Jet
 
-Open the little plane in the map toolbar. Try “Show A380s”, “Open Lyon”, “Which plane is fastest?” or “What’s the weather in Nice?”. With a flight selected, Jet shows its route, altitude and the time left when it can be estimated, and you can ask when it lands or what the chart shows. Jet changes pose and props with the task, and stays still if your system asks for reduced motion. A search uses the current traffic feed. It cannot confirm every flight worldwide.
+Open the little plane in the map toolbar. Try “Show A380s”, “Show the rain”, “Planes above 30000 ft”, “Open flight AF1234” or “What’s the weather in Nice?”. Jet carries out the request and offers Undo for filters and weather layers. With a flight selected, Jet shows its route, altitude and the time left when it can be estimated, and you can ask when it lands or what the chart shows. Jet changes pose and props with the task, and stays still if your system asks for reduced motion. A search uses the current traffic feed. It cannot confirm every flight worldwide.
 
 Jet handles map commands and common questions in the browser. For other questions it can send your question, recent messages and what is on screen (the selected flight, a summary of the visible aircraft and the airport you ask about) to Cloudflare. It answers about aviation and SkyTrace only. Jet tries Mistral first and can switch to Llama if Mistral is unavailable. Open AI settings and turn off online AI to keep the conversation local. When the [free allowance runs out](workers/jet/README.md), the local tools still work. Check generated answers against the flight card.
 

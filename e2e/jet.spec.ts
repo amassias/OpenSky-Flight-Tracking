@@ -111,3 +111,35 @@ test("Jet keeps the question in sight, shows that it is thinking and reads the a
   await box.press("Enter");
   await expect(panel.locator("p")).toContainText("left the map as it was");
 });
+
+test("Jet changes the weather, the filters and the open flight when asked", async ({ page }) => {
+  await stubBasemap(page);
+  await page.route("**/api/**", (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith("callsign-lookup"))
+      return route.fulfill({ json: { success: true, found: true, aircraft: { icao24: "39abcd", callsign: "AFR1234", latitude: 48, longitude: 2, on_ground: false, origin_country: "France" } } });
+    return route.fulfill({ json: url.pathname.includes("airports") || url.pathname.includes("search") ? [] : { states: [], count: 0, time: 1 } });
+  });
+  await page.route("https://skytrace-jet.arthur-massias.workers.dev/ask", (route) =>
+    route.fulfill({ json: { action: { do: "weather", layers: ["clouds"], on: true } } }));
+  await page.goto("/");
+  const jet = page.getByRole("button", { name: "Jet", exact: true });
+  await jet.click();
+  const panel = page.locator(".jet-panel");
+  const box = panel.getByRole("textbox");
+  const say = async (text: string) => { await box.fill(text); await box.press("Enter"); };
+  const stored = () => page.evaluate(() => localStorage.getItem("skytrace-weather") ?? "");
+  await say("affiche la foudre");
+  await expect(panel.locator(".jet-answer p")).toContainText("Lightning");
+  await expect.poll(stored).toContain('"lightning":true');
+  await panel.getByRole("button", { name: "Undo" }).click();
+  await expect.poll(stored).toContain('"lightning":false');
+  // A free phrasing goes to the model, which proposes the action the page then carries out.
+  await say("it would be nice to see where the sky is covered");
+  await expect(panel.locator(".jet-answer p")).toContainText("Clouds");
+  await say("show planes above 30000 ft");
+  await expect(panel.locator(".jet-answer p")).toContainText("left the map");
+  await say("open flight AF1234");
+  await expect(panel).toBeHidden();
+  await expect(page.getByText("AFR1234").first()).toBeVisible();
+});

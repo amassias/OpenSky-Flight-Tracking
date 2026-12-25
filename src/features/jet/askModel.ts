@@ -23,8 +23,11 @@ export function paused() {
   return Date.now() < resumeAt;
 }
 
+/** Words, or a change to the map that the model proposes: see actions.ts. */
+export type Reply = { answer: string } | { action: object };
+
 /** Null means online answers are off for a while; a refused question throws and only costs itself. */
-export async function askModel(question: string, context: object, history: string[], signal: AbortSignal): Promise<string | null> {
+export async function askModel(question: string, context: object, history: string[], signal: AbortSignal): Promise<Reply | null> {
   if (paused()) return null;
   let refused = false;
   try {
@@ -33,11 +36,13 @@ export async function askModel(question: string, context: object, history: strin
       headers: { "Content-Type": "application/json" },
       credentials: "omit",
       referrerPolicy: "no-referrer",
-      body: JSON.stringify({ question, context, history: history.slice(-4).map((s) => s.slice(0, 320)) }),
+      // `can` tells the Worker that this page knows how to carry out an action.
+      body: JSON.stringify({ question, context, history: history.slice(-4).map((s) => s.slice(0, 320)), can: "act" }),
       signal: AbortSignal.any([signal, AbortSignal.timeout(18000)]),
     });
     const data = await response.json();
-    if (response.ok && typeof data.answer === "string") return brief(data.answer, question);
+    if (response.ok && typeof data.answer === "string") return { answer: brief(data.answer, question) };
+    if (response.ok && data.action && typeof data.action === "object") return { action: data.action };
     if (response.status === 429 && data.reason === "quota") {
       resumeAt = (Math.floor(Date.now() / 86400000) + 1) * 86400000;
       return null;
