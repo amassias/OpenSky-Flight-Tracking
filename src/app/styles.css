@@ -974,7 +974,7 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
 
 @media (max-width: 900px) {
   .mobile-sheet-toolbar { position: sticky; top: -14px; z-index: 3; padding: 4px 0; background: var(--panel-solid); }
-  .mobile-sheet-toolbar { touch-action: none; user-select: none; }
+  .mobile-sheet-toolbar { touch-action: none; -webkit-user-select: none; user-select: none; }
   .mobile-sheet-toolbar::before { content: ""; position: absolute; top: 2px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--fill-strong); }
   .workspace.has-dock .weather-card { display: none; }
   .details-drawer .details-heading { top: 38px; }
@@ -1122,7 +1122,11 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
 }
 
 /* Bottom dock ------------------------------------------------------------ */
-.map-dock { position: absolute; z-index: 800; left: var(--inset-left); right: var(--inset-right); bottom: var(--dock-bottom); display: flex; justify-content: center; pointer-events: none; transition: left .3s var(--ease-out), right .3s var(--ease-out); }
+/* The widgets only fill the top left corner: the bar stays centred under the map, and only the
+   full-height flight and traffic panels push it aside. */
+.map-dock, .weather-card { --dock-left: var(--edge); }
+.workspace.has-dock :is(.map-dock, .weather-card) { --dock-left: var(--inset-left); }
+.map-dock { position: absolute; z-index: 800; left: var(--dock-left); right: var(--inset-right); bottom: var(--dock-bottom); display: flex; justify-content: center; pointer-events: none; transition: left .3s var(--ease-out), right .3s var(--ease-out); }
 @media (901px <= width <= 1320px) {
   .app:not(.map-expanded) .workspace.has-dock.traffic-open .map-controls { bottom: calc(var(--dock-bottom) + 60px); }
 }
@@ -1148,7 +1152,7 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
 .weather-scale i { height: 6px; }
 .weather-scale span:first-child i { border-radius: 3px 0 0 3px; }
 .weather-scale span:last-child i { border-radius: 0 3px 3px 0; }
-.weather-card { position: absolute; z-index: 700; left: var(--inset-left); right: var(--inset-right); bottom: calc(var(--dock-bottom) + 60px); display: grid; gap: 14px; width: 340px; max-width: calc(100vw - 2 * var(--edge)); max-height: 50%; margin-inline: auto; padding: 16px 18px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel-solid); box-shadow: var(--shadow-float); }
+.weather-card { position: absolute; z-index: 700; left: var(--dock-left); right: var(--inset-right); bottom: calc(var(--dock-bottom) + 60px); display: grid; gap: 14px; width: 340px; max-width: calc(100vw - 2 * var(--edge)); max-height: 50%; margin-inline: auto; padding: 16px 18px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel-solid); box-shadow: var(--shadow-float); }
 .weather-card > .icon-button { position: absolute; top: 8px; right: 8px; }
 .weather-card article { display: grid; gap: 6px; }
 .weather-card h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0 30px 0 0; font: 700 1.0625rem/1.25 var(--display); }
@@ -1159,7 +1163,7 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
 .weather-card dd { margin: 2px 0 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* Widgets ---------------------------------------------------------------- */
-.widget-column { position: absolute; z-index: 600; top: var(--edge); bottom: var(--edge); left: var(--edge); display: flex; flex-direction: column; gap: 10px; width: var(--widget-width); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; pointer-events: none; }
+.widget-column { position: absolute; z-index: 600; top: var(--edge); bottom: calc(var(--dock-bottom) + 60px); left: var(--edge); display: flex; flex-direction: column; gap: 10px; width: var(--widget-width); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; pointer-events: none; }
 .widget { flex: 0 0 auto; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel-solid); box-shadow: var(--shadow-float); pointer-events: auto; }
 .widget summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 16px; list-style: none; font-size: .875rem; font-weight: 700; cursor: pointer; }
 .widget summary::-webkit-details-marker { display: none; }

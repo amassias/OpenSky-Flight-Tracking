@@ -320,6 +320,8 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
         onPointerDown={startSheetDrag}
         onPointerUp={finishSheetDrag}
         onPointerCancel={finishSheetDrag}
+        // Text selected by an earlier swipe would otherwise start a native drag, which takes the pointer away.
+        onDragStart={event => event.preventDefault()}
         // A drag that ends on a button is not a press of that button.
         onClickCapture={event => { if (sheetDragged.current) { event.preventDefault(); event.stopPropagation(); } sheetDragged.current = false; }}>
         <button type="button" className="mobile-back text-button" onClick={onBack ?? onClose}>{backLabel}</button>
