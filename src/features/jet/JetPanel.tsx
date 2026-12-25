@@ -4,12 +4,13 @@ import { api } from "../../shared/api";
 import { useLanguage, useT } from "../../shared/i18n";
 import { useNow } from "../../shared/hooks/useNow";
 import { formatDuration } from "../../shared/utils";
+import { buildContext, wanted } from "./context";
 import { flightCard } from "./flightCard";
 import { JetScene } from "./JetScene";
 import { pickScene, topicScene, type Scene } from "./scene";
 import type { Airport, Flight, TrackPoint } from "../../shared/types";
 import { NO_FILTERS, filterAircraft, type MapFilters } from "../map/mapFilters";
-import { askModel, local, paused, pickAirport, profile } from "./jet";
+import { askModel, local, paused, pickAirport } from "./jet";
 
 interface Props {
   flight: Flight | null;
@@ -117,13 +118,13 @@ export default function JetPanel({
         return respond(result.text);
       }
       let focus: Airport | undefined;
-      const wanted = result?.airport ?? result?.airportName;
-      if (wanted) {
+      const place = result?.airport ?? result?.airportName;
+      if (place) {
         await show("airport");
         if (signal.aborted) return;
-        const hits = await api.searchAirports(wanted, signal);
+        const hits = await api.searchAirports(place, signal);
         if (signal.aborted) return;
-        focus = pickAirport(hits, wanted);
+        focus = pickAirport(hits, place);
         if (!focus) return respond(t("jet.noAirport"));
       }
       if (result?.query || result?.reset || result?.ground !== undefined) {
@@ -141,25 +142,19 @@ export default function JetPanel({
       }
       if (focus) openAirport(focus);
       if (result) return;
-      const context = {
-        airport: airport?.icao,
-        visible: filterAircraft(traffic, filters).length,
-        flight: flight && {
-          callsign: flight.callsign,
-          type: flight.aircraft_type,
-          from: flight.departure_airport,
-          to: flight.arrival_airport,
-          routeSource: flight.route_source,
-          routeKm: card?.routeKm,
-          altitudeM: flight.baro_altitude,
-          speedMps: flight.velocity,
-          verticalMps: flight.vertical_rate,
-          observedUnix: flight.time_position,
-          altitudeProfileUnixM: profile(path),
-          source: flight.data_source,
-        },
-      };
       setActing("think");
+      // The open airport's feeds are only asked for when the question is about them.
+      const needs = online && !paused() && airport ? wanted(question) : null;
+      const [conditions, board] = await Promise.all([
+        needs?.conditions ? api.airportConditions(airport!.icao, signal).catch(() => null) : null,
+        needs?.board ? api.airportBoard(airport!.icao, signal).catch(() => null) : null,
+      ]);
+      if (signal.aborted) return;
+      const context = buildContext({
+        flight, card, path, airport, airports, conditions, board,
+        traffic: filterAircraft(traffic, filters),
+        now: Date.now() / 1000,
+      });
       const answer = online ? await askModel(question, context, history, signal) : null;
       if (!signal.aborted) {
         setFailed(!answer);

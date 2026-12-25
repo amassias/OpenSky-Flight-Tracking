@@ -47,3 +47,31 @@ test("never retries shared quota, throttling or content blocks", async () => {
     assert.ok(!r.ok);
   }
 });
+const prompt = async (question) => {
+  let system;
+  await call(async (_, input) => {
+    system = input.messages[0].content;
+    return { response: "ok" };
+  }, undefined, question);
+  return system;
+};
+test("adds at most two SkyTrace cards that match the question", async () => {
+  assert.match(await prompt("Comment je revois la trajectoire d'un avion ?"), /Replay:/);
+  assert.match(await prompt("What does squawk 7700 mean on this site?"), /Emergencies:/);
+  const many = await prompt("filtres, météo, replay, squawk, share, above me");
+  assert.equal(many.split("SkyTrace fact - ").length - 1, 2);
+  assert.doesNotMatch(await prompt("Why is the sky blue at altitude?"), /SkyTrace fact - /);
+});
+test("accepts a richer context but still caps the body", async () => {
+  const send = (size) =>
+    worker.fetch(
+      new Request("https://jet.test/ask", {
+        method: "POST",
+        headers: { origin: "http://127.0.0.1:4173", "content-type": "application/json" },
+        body: JSON.stringify({ question: "Hi", context: "x".repeat(size) }),
+      }),
+      { AI: { run: async () => ({ response: "ok" }) }, LIMIT: { limit: async () => ({ success: true }) } },
+    );
+  assert.equal((await send(4500)).status, 200);
+  assert.equal((await send(5200)).status, 400);
+});
