@@ -63,3 +63,83 @@ it("does not mistake proximity for an arrival or select an unrelated aircraft", 
 it("handles common French thousands separators", () => {
   expect(local("35 000 pieds", null, [], true)?.text).toContain("10 668");
 });
+
+const cruising = { icao24: "3c0000", callsign: "EWG2MV", velocity: 232, baro_altitude: 11582, vertical_rate: 0, departure_airport: "LEPA", arrival_airport: "EDLW" };
+
+it.each([
+  "Hide the ground speed",
+  "affiche les avions au sol seulement",
+  "What causes wake turbulence on the highest aircraft?",
+  "Is the A350 the fastest airliner?",
+  "Why do planes fly at 35000 ft?",
+  "Explain IFR flight plans for AF1234",
+  "Where does fuel come from",
+  "how fast is a 747",
+  "Speed of sound?",
+  "How high can a 747 fly?",
+  "Altitude sickness?",
+  "Show me how lift works",
+  "open the door",
+  "zoom out",
+])("leaves %s to the model", (question) => {
+  expect(local(question, cruising, [cruising], false)).toBeNull();
+});
+
+it.each([
+  ["quelle est sa vitesse ?", "km/h"],
+  ["il est à quelle altitude ?", "ft"],
+  ["où va-t-il ?", "EDLW"],
+  ["d’où vient cet avion", "LEPA"],
+  ["what's its speed", "km/h"],
+  ["where is it going?", "EDLW"],
+])("answers %s from the card", (question, expected) => {
+  expect(local(question, cruising, [], true)?.text).toContain(expected);
+});
+
+it("filters aircraft families by their ICAO type prefix", () => {
+  expect(local("Show A350", null, [], false)?.query).toBe("A35");
+  expect(local("Montre les B787", null, [], true)?.query).toBe("B78");
+  expect(local("Show A330", null, [], false)?.query).toBe("A33");
+});
+
+it("searches an airport by name when asked to open a place", () => {
+  expect(local("Ouvre Lyon", null, [], true)).toEqual({ airportName: "lyon" });
+  expect(local("Open Nice airport", null, [], false)).toEqual({ airportName: "nice" });
+  expect(local("ouvre l’aéroport de Marseille", null, [], true)).toEqual({ airportName: "marseille" });
+});
+
+it("keeps the airline when a place is named too", () => {
+  expect(local("cherche Air France à Paris", null, [], true)).toMatchObject({ query: "air france", airport: "CDG" });
+});
+
+it("never presents an unconfirmed route or a late position as current", () => {
+  const unsure = { ...cruising, route_source: "mixed" as const };
+  expect(local("Il va où ?", unsure, [], true)?.text).toContain("non confirmé");
+  expect(local("D'où vient-il ?", unsure, [], true)?.text).toContain("non confirmé");
+  const late = { ...cruising, latitude: 49, longitude: 3, time_position: Date.now() / 1000 - 600 };
+  expect(local("vitesse", late, [], true)?.text).toContain("Dernière position connue");
+});
+
+it("says when the flight should land, only when it can be estimated", () => {
+  expect(local("Il atterrit quand ?", cruising, [], true, undefined, 1740)?.text).toContain("29 min");
+  expect(local("When does it land?", cruising, [], false)?.text).toContain("can’t estimate");
+});
+
+it("keeps a model answer short unless detail was asked", async () => {
+  const { brief } = await import("./jet");
+  const long = "Il est en croisière. C'est là que l'air est le moins dense et que les réacteurs consomment le moins de carburant possible sur ce trajet. Le reste dépend du contrôle aérien. Et de la météo.";
+  expect(brief(long, "Pourquoi si haut ?")).toBe("Il est en croisière. C'est là que l'air est le moins dense et que les réacteurs consomment le moins de carburant possible sur ce trajet.");
+  expect(brief(long, "Explique en détail")).toBe(long);
+  expect(brief("Environ 11.5 km. Rien d'anormal.", "Hauteur ?")).toBe("Environ 11.5 km. Rien d'anormal.");
+});
+
+it("picks the main airport of a city, or the exact code", async () => {
+  const { pickAirport } = await import("./jet");
+  const make = (icao: string, iata: string, city: string, airport_type: string) =>
+    ({ icao, iata, city, name: city + " field", display_name: city, airport_type }) as never;
+  const bron = make("LFLY", "LYN", "Lyon", "medium_airport");
+  const main = make("LFLL", "LYS", "Lyon", "large_airport");
+  expect(pickAirport([bron, main], "lyon")).toBe(main);
+  expect(pickAirport([bron, main], "lfly")).toBe(bron);
+  expect(pickAirport([main], "door")).toBeUndefined();
+});

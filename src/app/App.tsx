@@ -616,7 +616,7 @@ export function App() {
     onSelectFlight={selectFlight} onSelectAirport={openAirport} onOpenWatched={openWatched} onShowAlerts={() => { setMapMenu(null); setTrafficOpen(true); setTab("alerts"); }} />;
   const dockItems: DockItem[] = [
     { id: "Jet", label: "Jet", icon: JetIcon, panel: <JetPanel key={detailsFlight?.icao24 ?? request?.airport.icao} flight={detailsFlight} path={currentTrack?.track.path} traffic={liveStates}
-      airport={request?.airport} filters={filters} setFilters={setFilters} openAirport={openAirport}
+      airport={request?.airport} airports={detailAirports} filters={filters} setFilters={setFilters} openAirport={openAirport}
       openFlight={flight => selectFlight(liveAircraftToFlight({ ...flight, origin_country: flight.origin_country ?? undefined }))} menu={setMapMenu} /> },
     { id: "Settings", label: t("dock.settings"), icon: Sliders, panel: <SettingsPanel labels={{ value: labelsEnabled, onChange: setLabelsEnabled }} trails={{ value: trailsEnabled, onChange: setTrailsEnabled }}
       airports={{ value: airportPinsEnabled, onChange: setAirportPinsEnabled }} favoritesOnly={{ value: favoriteAirportsOnly, onChange: setFavoriteAirportsOnly }} favoriteCount={favorites.length} /> },

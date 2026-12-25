@@ -1,22 +1,27 @@
-import face from "./jet.svg?no-inline";
 import { useEffect, useRef, useState } from "react";
 import { usePersistentState } from "../../shared/hooks/usePersistentState";
 import { api } from "../../shared/api";
 import { useLanguage, useT } from "../../shared/i18n";
+import { useNow } from "../../shared/hooks/useNow";
+import { formatDuration } from "../../shared/utils";
+import { flightCard } from "./flightCard";
+import { JetScene } from "./JetScene";
+import { pickScene, topicScene, type Scene } from "./scene";
 import type { Airport, Flight, TrackPoint } from "../../shared/types";
 import { NO_FILTERS, filterAircraft, type MapFilters } from "../map/mapFilters";
-import { askModel, local, paused, profile } from "./jet";
+import { askModel, local, paused, pickAirport, profile } from "./jet";
 
 interface Props {
   flight: Flight | null;
   path?: readonly TrackPoint[];
   traffic: readonly Flight[];
   airport?: Airport;
+  airports?: ReadonlyMap<string, Airport>;
   filters: MapFilters;
   setFilters: (next: MapFilters) => void;
   openFlight: (flight: Flight) => void;
   openAirport: (airport: Airport) => void;
-  menu: (id: "Weather" | "Filters" | "Widgets") => void;
+  menu: (id: "Weather" | "Filters" | "Widgets" | "Settings") => void;
 }
 
 export default function JetPanel({
@@ -24,6 +29,7 @@ export default function JetPanel({
   path,
   traffic,
   airport,
+  airports,
   filters,
   setFilters,
   openFlight,
@@ -42,19 +48,28 @@ export default function JetPanel({
   const selected = flight?.callsign || flight?.registration || airport?.iata || airport?.icao;
   const [settings, setSettings] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [turn, setTurn] = useState(0);
-  const [fact] = useState(() => Math.random() < 0.15);
-  const mood = busy
-    ? "thinking"
-    : query.trim()
-      ? "listening"
-      : failed
-        ? "puzzled"
-        : history.length
-          ? "happy"
-          : "hello";
+  const [acting, setActing] = useState<Scene | null>(null);
+  const [settled, setSettled] = useState<Scene>("hello");
+  const [idle, setIdle] = useState(false);
+  const scene = pickScene({ acting, typing: !!query.trim(), asleep: failed || paused(), idle, settled });
+  // Left alone for a while, Jet takes a break.
+  useEffect(() => {
+    setIdle(false);
+    if (acting || query) return;
+    const timer = setTimeout(() => setIdle(true), 15_000);
+    return () => clearTimeout(timer);
+  }, [acting, query, history]);
+  const now = useNow(10_000) / 1000;
+  const card = flight ? flightCard(flight, airports, now) : null;
+  const left = formatDuration(card?.etaSeconds);
+  const status = card && [
+    card.phase ? t(`jet.phase.${card.phase}`) : null,
+    card.altitudeFt == null ? null : `${card.altitudeFt.toLocaleString(t("format.locale"))} ft`,
+    left ? t("jet.left", { time: left }) : null,
+  ].filter(Boolean).join(" · ");
   const choices = flight
     ? [
+        ...(left ? [[t("jet.when"), t("jet.landing")]] : []),
         [t("jet.explain"), t("jet.explain")],
         [t("jet.where"), t("jet.destination")],
         [t("jet.speed"), "km/h"],
@@ -74,20 +89,41 @@ export default function JetPanel({
     const { signal } = controller;
     setBusy(true);
     setFailed(false);
-    setTurn((n) => n + 1);
+    setSettled("rest");
+    setIdle(false);
+    // A command closes the panel, so Jet is seen doing it first.
+    const show = async (next: Scene) => {
+      setActing(next);
+      if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+      await new Promise((done) => setTimeout(done, 1100));
+    };
     setQuery("");
     const respond = (answer: string) => setHistory([...history.slice(-4), question, answer]);
     try {
-      const result = local(question, flight, filterAircraft(traffic, filters), fr, path);
-      if (result?.menu) return menu(result.menu);
-      if (result?.flight) return openFlight(result.flight);
-      if (result?.text) return respond(result.text);
+      const result = local(question, flight, filterAircraft(traffic, filters), fr, path, card?.etaSeconds);
+      if (result?.menu) {
+        if (result.menu === "Weather" || result.menu === "Filters")
+          await show(result.menu === "Weather" ? "weather" : "filter");
+        if (!signal.aborted) menu(result.menu);
+        return;
+      }
+      if (result?.flight) {
+        await show("search");
+        if (!signal.aborted) openFlight(result.flight);
+        return;
+      }
+      if (result?.text) {
+        setSettled(topicScene(question));
+        return respond(result.text);
+      }
       let focus: Airport | undefined;
-      if (result?.airport) {
-        const code = result.airport;
-        const hits = await api.searchAirports(code, signal);
+      const wanted = result?.airport ?? result?.airportName;
+      if (wanted) {
+        await show("airport");
         if (signal.aborted) return;
-        focus = hits.find((a) => a.iata === code || a.icao === code);
+        const hits = await api.searchAirports(wanted, signal);
+        if (signal.aborted) return;
+        focus = pickAirport(hits, wanted);
         if (!focus) return respond(t("jet.noAirport"));
       }
       if (result?.query || result?.reset || result?.ground !== undefined) {
@@ -97,7 +133,10 @@ export default function JetPanel({
             ? { ...NO_FILTERS, query: result.query }
             : { ...filters, hideGround: !!result.ground };
         setUndo(filters);
+        await show("filter");
+        if (signal.aborted) return;
         setFilters(next);
+        setSettled("filter");
         respond(t("jet.count", { n: filterAircraft(traffic, next).length }));
       }
       if (focus) openAirport(focus);
@@ -111,6 +150,7 @@ export default function JetPanel({
           from: flight.departure_airport,
           to: flight.arrival_airport,
           routeSource: flight.route_source,
+          routeKm: card?.routeKm,
           altitudeM: flight.baro_altitude,
           speedMps: flight.velocity,
           verticalMps: flight.vertical_rate,
@@ -119,9 +159,11 @@ export default function JetPanel({
           source: flight.data_source,
         },
       };
+      setActing("think");
       const answer = online ? await askModel(question, context, history, signal) : null;
       if (!signal.aborted) {
         setFailed(!answer);
+        if (answer) setSettled("found");
         respond(answer ?? t("jet.offline"));
       }
     } catch {
@@ -130,13 +172,15 @@ export default function JetPanel({
         respond(t("jet.failed"));
       }
     } finally {
-      if (!signal.aborted) setBusy(false);
+      if (!signal.aborted) {
+        setBusy(false);
+        setActing(null);
+      }
     }
   }
   return (
-    <div className="jet-panel" data-mood={mood}>
+    <div className="jet-panel" data-scene={scene}>
       <div className="jet-title">
-        <img key={turn} className="jet-face" src={face + "#" + mood} alt="" width="56" height="48" />
         <strong>Jet</strong>
         <span>{contextLabel}</span>
         <button
@@ -163,6 +207,16 @@ export default function JetPanel({
           </svg>
         </button>
       </div>
+      <JetScene scene={scene} fr={fr} />
+      {card && (
+        <div className="jet-card">
+          <strong>{card.from || card.to ? `${card.from ?? "?"} → ${card.to ?? "?"}` : t("jet.noRoute")}</strong>
+          {status && <span>{status}</span>}
+          {card.emergency && <span className="jet-alert">{card.emergency.code} · {card.emergency.label}</span>}
+          {card.late && <small>{t("jet.late")}</small>}
+          {card.usual && (card.from || card.to) && <small>{t("jet.usual")}</small>}
+        </div>
+      )}
       {settings && (
         <div className="jet-prefs">
           <label>
@@ -182,7 +236,7 @@ export default function JetPanel({
         </div>
       )}
       <div className="jet-answer" aria-live="polite">
-        {busy ? <p>{t("jet.wait")}</p> : history.length > 0 ? <p>{history.at(-1)}</p> : null}
+        {acting === "think" ? <p>{t("jet.wait")}</p> : history.length > 0 ? <p>{history.at(-1)}</p> : null}
       </div>
       {undo && (
         <button
@@ -214,11 +268,6 @@ export default function JetPanel({
               {label}
             </button>
           ))}
-        {fact && !flight && history.length > 0 && history.at(-2) !== t("jet.fact") && (
-          <button type="button" className="jet-choice" onClick={() => send(t("jet.fact"))}>
-            {t("jet.fact")}
-          </button>
-        )}
       </div>
       <form
         onSubmit={(event) => {

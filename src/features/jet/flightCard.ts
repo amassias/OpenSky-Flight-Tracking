@@ -1,0 +1,29 @@
+import { positionObservation } from "../flights/flightTelemetry";
+import type { Airport, Flight } from "../../shared/types";
+import { emergencyInfo, routeProgress, verticalTrend } from "../../shared/utils";
+
+/** What Jet shows as soon as a flight is open, from the data already on screen. */
+export function flightCard(flight: Flight, airports: ReadonlyMap<string, Airport> | undefined, nowSeconds: number) {
+  const origin = airports?.get(flight.departure_airport ?? "");
+  const destination = airports?.get(flight.arrival_airport ?? "");
+  const usual = flight.route_source !== undefined && !["flightaware", "opensky"].includes(flight.route_source);
+  const late = positionObservation(flight, nowSeconds)?.state === "delayed";
+  const ground = flight.on_ground === true;
+  const geometry = routeProgress(
+    origin ?? { latitude: flight.departure_latitude, longitude: flight.departure_longitude },
+    destination ?? { latitude: flight.arrival_latitude, longitude: flight.arrival_longitude },
+    flight,
+  );
+  return {
+    from: origin?.iata || flight.departure_airport || null,
+    to: destination?.iata || flight.arrival_airport || null,
+    phase: ground ? ("ground" as const) : verticalTrend(flight.vertical_rate),
+    /** Lets the model tell a short hop from a long haul instead of guessing. */
+    routeKm: geometry ? Math.round(geometry.flownKm + geometry.remainingKm) : null,
+    altitudeFt: ground || flight.baro_altitude == null ? null : Math.round(flight.baro_altitude * 3.28084),
+    etaSeconds: usual || late || ground ? null : (geometry?.etaSeconds ?? null),
+    usual,
+    late,
+    emergency: emergencyInfo(flight),
+  };
+}

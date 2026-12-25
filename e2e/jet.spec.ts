@@ -53,7 +53,7 @@ test("Jet filters traffic, explains a flight and falls back without repeated req
   await ask("What is a winglet?");
   await expect(panel.locator("p")).toContainText("Local mode");
   await ask("What is a contrail?");
-  await expect(panel).toHaveAttribute("data-mood", "puzzled");
+  await expect(panel).toHaveAttribute("data-scene", "sleep");
   expect(calls).toBe(1);
   await panel.getByRole("button", { name: "Speed in km/h" }).click();
   await expect(panel.locator("p")).toContainText("720");
@@ -68,7 +68,7 @@ test("Jet opens compactly, reacts to typing and exposes cloud settings on demand
   await expect(panel.locator(".jet-choice")).toHaveCount(3);
   await expect(panel.getByRole("checkbox")).toBeHidden();
   await panel.getByRole("textbox").fill("Why");
-  await expect(panel).toHaveAttribute("data-mood", "listening");
+  await expect(panel).toHaveAttribute("data-scene", "listen");
   await panel.getByRole("button", { name: "AI settings" }).click();
   await panel.getByRole("checkbox").uncheck();
   await expect(panel.getByRole("checkbox")).not.toBeChecked();

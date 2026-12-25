@@ -80,49 +80,17 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.jet-face {
-  margin-left: -5px;
-  flex-shrink: 0;
-  animation: jet-hello 0.65s ease-out;
+.jet-card {
+  display: grid;
+  gap: 2px;
+  padding: 10px;
+  background: var(--fill);
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
 }
-.jet-panel[data-mood="listening"] .jet-face {
-  transform: rotate(7deg) translateY(2px);
-  animation: none;
-}
-.jet-panel[data-mood="thinking"] .jet-face {
-  animation: jet-think 1.2s ease-in-out infinite;
-}
-.jet-panel[data-mood="happy"] .jet-face {
-  animation: jet-nod 0.65s ease-out;
-}
-.jet-panel[data-mood="puzzled"] .jet-face {
-  animation: jet-tilt 0.6s ease-out forwards;
-}
-@keyframes jet-hello {
-  0% {
-    transform: translateY(4px) rotate(-12deg);
-  }
-  55% {
-    transform: translateY(-3px) rotate(9deg);
-  }
-}
-@keyframes jet-nod {
-  30% {
-    transform: translateY(-5px) rotate(-6deg);
-  }
-  60% {
-    transform: translateY(2px) rotate(3deg);
-  }
-}
-@keyframes jet-think {
-  50% {
-    transform: translateY(-4px) rotate(-8deg);
-  }
-}
-@keyframes jet-tilt {
-  to {
-    transform: rotate(-12deg);
-  }
+.jet-alert {
+  color: var(--danger);
+  font-weight: 600;
 }
 .jet-answer:empty {
   display: none;
@@ -171,12 +139,6 @@
 }
 .jet-panel form input:focus-visible {
   outline: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .jet-panel .jet-face {
-    animation: none !important;
-    transform: none !important;
-  }
 }
 .jet-choice:hover,
 .jet-panel .jet-undo {

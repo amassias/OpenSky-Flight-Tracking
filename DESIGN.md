@@ -225,7 +225,7 @@ Motion is quiet, eased with `cubic-bezier(0.22, 1, 0.36, 1)`, and always respect
 - Do keep the map grayscale; colour on the map must mean data.
 - Don't use glows, gradients, coloured left borders or uppercase monospace labels.
 - Don't use orange for normal states; `warn` is for degraded feeds only.
-- Don't animate on a loop, apart from an emergency ring and a helicopter rotor.
+- Don't animate on a loop, apart from an emergency ring, a helicopter rotor and Jet (docs/adr/0017-jet-scenes.md).
 - Don't add a status dot beside a word that already gives the status.
 
 ## Layout (desktop)
