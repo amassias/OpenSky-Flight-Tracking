@@ -1,0 +1,243 @@
+.dock-bar button.jet-trigger {
+  padding: 0 7px;
+}
+.jet-trigger > span:not(.dock-thumb) {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  overflow: hidden;
+}
+.jet-icon {
+  overflow: visible;
+}
+.jet-icon {
+  animation: jet-bob 4s ease-in-out infinite;
+}
+.jet-trigger:hover .jet-icon,
+.has-dock .jet-icon {
+  animation:
+    jet-wave 0.7s ease-out,
+    jet-bob 4s 0.7s infinite;
+}
+@keyframes jet-wave {
+  45% {
+    transform: translateY(-8px) rotate(12deg);
+  }
+}
+@keyframes jet-bob {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+.jet-panel {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.jet-panel p {
+  margin: 0;
+}
+.jet-panel small {
+  font-size: 0.77rem;
+  color: var(--muted);
+}
+.jet-panel button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 9px 0;
+  text-align: left;
+}
+.dock-popover:has(.jet-panel) .map-menu-header {
+  position: absolute;
+  right: 9px;
+  top: 14px;
+  padding: 0;
+  z-index: 1;
+}
+.dock-popover:has(.jet-panel) .map-menu-header strong {
+  display: none;
+}
+.jet-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 35px 0 0;
+  min-height: 54px;
+}
+.jet-title strong {
+  font-size: 1.04rem;
+}
+.jet-title span {
+  font-size: 0.8rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.jet-face {
+  margin-left: -5px;
+  flex-shrink: 0;
+  animation: jet-hello 0.65s ease-out;
+}
+.jet-panel[data-mood="listening"] .jet-face {
+  transform: rotate(7deg) translateY(2px);
+  animation: none;
+}
+.jet-panel[data-mood="thinking"] .jet-face {
+  animation: jet-think 1.2s ease-in-out infinite;
+}
+.jet-panel[data-mood="happy"] .jet-face {
+  animation: jet-nod 0.65s ease-out;
+}
+.jet-panel[data-mood="puzzled"] .jet-face {
+  animation: jet-tilt 0.6s ease-out forwards;
+}
+@keyframes jet-hello {
+  0% {
+    transform: translateY(4px) rotate(-12deg);
+  }
+  55% {
+    transform: translateY(-3px) rotate(9deg);
+  }
+}
+@keyframes jet-nod {
+  30% {
+    transform: translateY(-5px) rotate(-6deg);
+  }
+  60% {
+    transform: translateY(2px) rotate(3deg);
+  }
+}
+@keyframes jet-think {
+  50% {
+    transform: translateY(-4px) rotate(-8deg);
+  }
+}
+@keyframes jet-tilt {
+  to {
+    transform: rotate(-12deg);
+  }
+}
+.jet-answer:empty {
+  display: none;
+}
+.jet-prefs {
+  display: grid;
+  gap: 5px;
+  padding: 10px;
+  background: var(--fill);
+  border-radius: 12px;
+}
+.jet-panel .jet-settings {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 0.76rem;
+  padding: 8px;
+  border-radius: 12px;
+}
+.jet-settings:is(:hover, [aria-expanded="true"]) {
+  background: var(--fill);
+  color: var(--text);
+}
+.jet-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.jet-panel .jet-choice {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 7px 10px;
+  font-size: 0.81rem;
+  line-height: 1.25;
+  background: var(--fill);
+}
+.jet-panel .jet-choice:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.jet-panel form:focus-within {
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.jet-panel form input:focus-visible {
+  outline: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jet-panel .jet-face {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+.jet-choice:hover,
+.jet-panel .jet-undo {
+  color: var(--accent);
+}
+.jet-panel form {
+  display: flex;
+  background: var(--fill);
+  padding: 5px;
+  border-radius: 14px;
+  align-items: center;
+}
+.jet-panel input {
+  min-width: 0;
+  width: 100%;
+  background: transparent;
+  color: inherit;
+  padding: 7px;
+  border: 0;
+  font-size: 1rem;
+}
+.jet-panel form button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--accent);
+  color: var(--bg);
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 20px;
+}
+.jet-panel button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.jet-panel label {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.jet-panel input[type="checkbox"] {
+  width: auto;
+  vertical-align: middle;
+  accent-color: var(--accent);
+}
+@media (max-width: 900px) {
+  .dock-bar button.jet-trigger {
+    padding: 0;
+  }
+  .jet-icon {
+    width: min(42px, 11vw);
+  }
+}
+@media (max-width: 365px) {
+  .dock-bar:has(.jet-trigger) button {
+    font-size: 0.61rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jet-trigger .jet-icon {
+    animation: none !important;
+  }
+}

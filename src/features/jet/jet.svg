@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="jet-icon" viewBox="0 0 120 102" width="46" height="40" aria-hidden="true">
+<style>
+.jet-body, .jet-eyes { transform-box: fill-box; transform-origin: center; }
+.jet-eyes { animation: jet-blink 5s infinite; }
+.jet-fan { animation: jet-spin 3s linear infinite; }
+@keyframes jet-spin { to { transform: rotate(360deg); } }
+@keyframes jet-blink { 90%,98% { transform: scaleY(1); } 94% { transform: scaleY(.1); } }
+@media (prefers-reduced-motion: reduce) { .jet-icon g { animation: none !important; } }
+#listening:target ~ .jet-body .jet-eyes {translate: 2px 3px}
+#thinking:target ~ .jet-body .jet-eyes {translate: -3px -3px}
+#thinking:target ~ .jet-body .jet-fan {animation-duration:.42s}
+#puzzled:target ~ .jet-body .jet-eyes {translate:-2px 0}
+#happy:target ~ .jet-body .jet-eyes {animation:smile .85s ease-in-out}
+@keyframes smile {35%,65% {transform:scaleY(.28)}}
+</style>
+<g id="listening"/><g id="thinking"/><g id="happy"/><g id="puzzled"/>
+<defs>
+<linearGradient id="jet-shell" x2="0.22" y2="1">
+<stop stop-color="#fff">
+</stop>
+<stop offset="1" stop-color="#b0c6df">
+</stop>
+</linearGradient>
+<linearGradient id="jet-window" x2="0.22" y2="1">
+<stop stop-color="#35506f">
+</stop>
+<stop offset="1" stop-color="#0a1227">
+</stop>
+</linearGradient>
+</defs>
+<g class="jet-body">
+<path fill="url(#jet-shell)" d="M43 58L8 47L3 38L4 57L39 75ZM77 58L112 47L117 38L116 57L81 75Z">
+</path>
+<g transform="translate(18 70)">
+<circle r="13" fill="#dbeaff">
+</circle>
+<circle r="10" fill="#13243a">
+</circle>
+<g class="jet-fan">
+<path transform="rotate(0)" d="M0 0Q-5 -3 -2 -8Q0 -7 0 0" fill="#91a9c5">
+</path>
+<path transform="rotate(40)" d="M0 0Q-5 -3 -2 -8Q0 -7 0 0" fill="#91a9c5">
+</path>
+<path transform="rotate(80)" d="M0 0Q-5 -3 -2 -8Q0 -7 0 0" fill="#91a9c5">
+</path>
+<path transform="rotate(120)" d="M0 0Q-5 -3 -2 -8Q0 -7 0 0" fill="#91a9c5">
+</path>
+<path transform="rotate(160)" d="M0 0Q-5 -3 -2 -8Q0 -7 0 0" fill="#91a9c5">
+</path>
+<path transform="rotate(200)" d="M0 0Q-5 -3 -2 -8Q0 -7 0 0" fill="#91a9c5">
+</path>
+<path transform="rotate(240)" d="M0 0Q-5 -3 -2 -8Q0 -7 0 0" fill="#91a9c5">
+</path>
+<path transform="rotate(280)" d="M0 0Q-5 -3 -2 -8Q0 -7 0 0" fill="#91a9c5">
+</path>
+<path transform="rotate(320)" d="M0 0Q-5 -3 -2 -8Q0 -7 0 0" fill="#91a9c5">
+</path>
+</g>
+<circle r="2.4" fill="#dbeaff">
+</circle>
+</g>
+<g transform="translate(102 70)">
+<circle r="13" fill="#dbeaff">
+</circle>
+<circle r="10" fill="#13243a">
+</circle>
+<g class="jet-fan">
+<path transform="rotate(0)" d="M0 0Q-5 -3 -2 -8Q0 -7 0 0" fill="#91a9c5">
+</path>
+<path transform="rotate(40)" d="M0 0Q-5 -3 -2 -8Q0 -7 0 0" fill="#91a9c5">
+</path>
+<path transform="rotate(80)" d="M0 0Q-5 -3 -2 -8Q0 -7 0 0" fill="#91a9c5">
+</path>
+<path transform="rotate(120)" d="M0 0Q-5 -3 -2 -8Q0 -7 0 0" fill="#91a9c5">
+</path>
+<path transform="rotate(160)" d="M0 0Q-5 -3 -2 -8Q0 -7 0 0" fill="#91a9c5">
+</path>
+<path transform="rotate(200)" d="M0 0Q-5 -3 -2 -8Q0 -7 0 0" fill="#91a9c5">
+</path>
+<path transform="rotate(240)" d="M0 0Q-5 -3 -2 -8Q0 -7 0 0" fill="#91a9c5">
+</path>
+<path transform="rotate(280)" d="M0 0Q-5 -3 -2 -8Q0 -7 0 0" fill="#91a9c5">
+</path>
+<path transform="rotate(320)" d="M0 0Q-5 -3 -2 -8Q0 -7 0 0" fill="#91a9c5">
+</path>
+</g>
+<circle r="2.4" fill="#dbeaff">
+</circle>
+</g>
+<path fill="#429aff" d="M50 32L56 8Q60 3 64 8L70 32">
+</path>
+<ellipse cx="60" cy="58" rx="32" ry="36" fill="url(#jet-shell)">
+</ellipse>
+<rect x="32" y="36" width="56" height="36" rx="18" fill="url(#jet-window)">
+</rect>
+<g class="jet-eyes">
+<g>
+<ellipse cx="48" cy="52" rx="4.2" ry="6.1" fill="#a1faff">
+</ellipse>
+<circle cx="47" cy="49.5" r="1.5" fill="white">
+</circle>
+</g>
+<g>
+<ellipse cx="72" cy="52" rx="4.2" ry="6.1" fill="#a1faff">
+</ellipse>
+<circle cx="71" cy="49.5" r="1.5" fill="white">
+</circle>
+</g>
+</g>
+<ellipse cx="41" cy="59" rx="4.6" ry="2.4" fill="#5374ab">
+</ellipse>
+<ellipse cx="79" cy="59" rx="4.6" ry="2.4" fill="#5374ab">
+</ellipse>
+<path d="M56 58q4 5 8 0" fill="none" stroke="#a1faff" stroke-width="2.3" stroke-linecap="round">
+</path>
+<path fill="#429aff" d="M37 78Q60 87 83 78Q60 106 37 78">
+</path>
+</g>
+</svg>

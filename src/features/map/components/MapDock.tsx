@@ -6,7 +6,7 @@ import type { IconProps } from "../../../shared/components/Icon";
 import { useT } from "../../../shared/i18n";
 import { LEAVE, POPOVER_SPRING, THUMB_SPRING } from "../../../shared/springs";
 
-export type DockMenu = "Settings" | "Weather" | "Filters" | "Widgets";
+export type DockMenu = "Jet" | "Settings" | "Weather" | "Filters" | "Widgets";
 /** One map menu is open at a time, the nearby-airports list included. */
 export type MapMenu = DockMenu | "Nearby" | null;
 
@@ -69,7 +69,7 @@ export function MapDock({ items, menu, onMenuChange }: MapDockProps) {
           const active = "panel" in item ? item.id === menu : item.pressed;
           const state = "panel" in item ? { "aria-expanded": active, "aria-controls": active ? panelId : undefined } : { "aria-pressed": active };
           return (
-            <button key={item.id} type="button" className={active ? "active" : ""} {...state}
+            <button key={item.id} type="button" className={[(active ? "active" : ""), item.id === "Jet" ? "jet-trigger" : ""].join(" ").trim()} {...state}
               onClick={(event) => {
                 if ("panel" in item) {
                   keyboardOpen.current = !active && event.detail === 0;

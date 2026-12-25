@@ -22,6 +22,12 @@ A live flight tracker. See the aircraft above you, follow a flight on the map, o
 
 Coverage depends on the data providers. Unknown routes and delayed feeds are labelled as such. [docs/BEHAVIOUR.md](docs/BEHAVIOUR.md) has the details and the limits.
 
+## Jet
+
+Open the little plane in the map toolbar. Try “Show A380s”, “Open CDG” or “Which plane is fastest?”. Select a flight to ask about its destination or altitude chart. A search uses the current traffic feed. It cannot confirm every flight worldwide.
+
+Jet handles map commands and common questions in the browser. For other questions it can send your question, recent messages and flight context to Cloudflare. Jet tries Mistral first and can switch to Llama if Mistral is unavailable. Open AI settings and turn off online AI to keep the conversation local. When the [free allowance runs out](workers/jet/README.md), the local tools still work. Check generated answers against the flight card.
+
 ## Where the data comes from
 
 Worldwide traffic comes from OpenSky through a GitHub Actions publisher that targets a snapshot refresh every two to three minutes (about 15 minutes in anonymous mode). At close zoom the map also reads adsb.fi, with adsb.lol as a fallback, and keeps the newest fix for each aircraft. For current-flight traces on Vercel, the API tries TheAirTraffic first. If configured, the Cloudflare relay retries refusals and non-JSON answers. The API then falls back to OpenSky and the published position history, which keeps 75 minutes of fixes. Local development tries OpenSky first. An hourly check opens a "Service en panne" issue after two failed probes, or after three consecutive runs with an empty squawk feed while the world snapshot shows emergencies. It closes the issue when the check reports recovery.

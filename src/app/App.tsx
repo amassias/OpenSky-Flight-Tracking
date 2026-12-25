@@ -16,6 +16,7 @@ import { useWatchAlerts } from "../features/alerts/useWatchAlerts";
 import { translate } from "../shared/i18n";
 import { WATCHLIST_LIMIT, isWatched, toggleWatch, watchEntryFor, type WatchEntry } from "../features/alerts/watchlist";
 import { FlightMap } from "../features/map/components/FlightMap";
+import { JetIcon } from "../features/jet/JetIcon";
 import { MapDock, type DockItem, type MapMenu } from "../features/map/components/MapDock";
 import { shownWidgets, type WidgetPreferences } from "../features/widgets/widgetCatalogue";
 import { replayBounds, replayPoints, startReplay, stopReplay, useReplay } from "../features/flights/replay";
@@ -54,6 +55,7 @@ const Onboarding = lazy(() => import("./components/Onboarding").then(module => (
 const WatchList = lazy(() => import("../features/alerts/components/WatchList").then(module => ({ default: module.WatchList })));
 const GlobalAlerts = lazy(() => import("../features/alerts/components/GlobalAlerts").then(module => ({ default: module.GlobalAlerts })));
 const FiltersPanel = lazy(() => import("../features/map/components/FiltersPanel").then(module => ({ default: module.FiltersPanel })));
+const JetPanel = lazy(() => import("../features/jet/JetPanel"));
 const SettingsPanel = lazy(() => import("../features/map/components/SettingsPanel").then(module => ({ default: module.SettingsPanel })));
 const Widgets = lazy(() => import("../features/widgets/Widgets").then(module => ({ default: module.Widgets })));
 const WidgetsPanel = lazy(() => import("../features/widgets/WidgetsPanel").then(module => ({ default: module.WidgetsPanel })));
@@ -613,6 +615,9 @@ export function App() {
   const widgets = <Widgets shown={visibleWidgets} aircraft={filteredLive} watchlist={watchlist} airports={favorites.length ? favorites : homeAirport ? [homeAirport] : []}
     onSelectFlight={selectFlight} onSelectAirport={openAirport} onOpenWatched={openWatched} onShowAlerts={() => { setMapMenu(null); setTrafficOpen(true); setTab("alerts"); }} />;
   const dockItems: DockItem[] = [
+    { id: "Jet", label: "Jet", icon: JetIcon, panel: <JetPanel key={detailsFlight?.icao24 ?? request?.airport.icao} flight={detailsFlight} path={currentTrack?.track.path} traffic={liveStates}
+      airport={request?.airport} filters={filters} setFilters={setFilters} openAirport={openAirport}
+      openFlight={flight => selectFlight(liveAircraftToFlight({ ...flight, origin_country: flight.origin_country ?? undefined }))} menu={setMapMenu} /> },
     { id: "Settings", label: t("dock.settings"), icon: Sliders, panel: <SettingsPanel labels={{ value: labelsEnabled, onChange: setLabelsEnabled }} trails={{ value: trailsEnabled, onChange: setTrailsEnabled }}
       airports={{ value: airportPinsEnabled, onChange: setAirportPinsEnabled }} favoritesOnly={{ value: favoriteAirportsOnly, onChange: setFavoriteAirportsOnly }} favoriteCount={favorites.length} /> },
     { id: "Weather", label: t("dock.weather"), icon: CloudRain, count: weatherCount, panel: <WeatherPanel /> },

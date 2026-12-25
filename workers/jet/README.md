@@ -1,0 +1,22 @@
+# Jet on Workers Free
+
+SkyTrace runs the map commands in the browser. The browser only calls this Worker for a question it could not answer locally, when the visitor allows online AI. The app displays the response as plain text. The model cannot trigger an action.
+
+## Deploying a copy
+
+1. Check the Cloudflare account's subscriptions. Use Workers Free only. Workers Paid bills overages. Do not deploy on an unknown plan or upgrade the account while this Worker is enabled.
+2. Set the exact browser origins in worker.mjs. The development ports are 4173, 5173 and 5187. Preview URLs and other hosts run locally without model access.
+3. Run `node --test worker.test.mjs` from this folder. With an authenticated Wrangler installation, run `wrangler deploy`. The AI binding uses no client key.
+4. If the hostname changes, update the URL in src/features/jet/jet.ts, the connect-src entry in vercel.json and the mocked endpoint in e2e/jet.spec.ts. Test a free-form question and a local filter separately.
+
+## Model availability
+
+Jet tries Mistral Small 3.1, then Llama 3.3 70B, then Llama 4 Scout. An unavailable model, an empty reply or a five-second timeout triggers the next attempt. An earlier timed-out job may still consume neurons. No retry follows a known quota, throttle, billing or safety refusal. All three models use the same free Cloudflare allowance. A Cloudflare outage leaves only local commands available.
+
+## Quotas and data
+
+The [free allocation](https://developers.cloudflare.com/workers-ai/platform/pricing/) is shared across the account. Request capacity depends on token counts. The Worker limits a client IP to six requests per minute per Cloudflare location. The origin check limits browser access, not direct HTTP clients. Neither measure guarantees quota availability.
+
+The client sends a question of at most 600 characters, up to two previous exchanges, a visible count, airport code and selected flight details. A chart contributes at most twelve time and altitude pairs. Jet does not append GPS coordinates or a screenshot. Visitors can still type sensitive information, so avoid personal data. No conversation is saved by SkyTrace after closing the panel. The browser remembers the cloud preference. See [Cloudflare data usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/).
+
+On a recognized daily quota response the current tab stops calling until midnight UTC. Other failures cause a one-minute pause. Local commands remain available. Disable the Worker to stop remote inference for everyone. No paid fallback is configured.

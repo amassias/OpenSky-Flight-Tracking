@@ -1,0 +1,49 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker from "./worker.mjs";
+const call = (run, origin = "http://127.0.0.1:4173", question = "Explain a holding pattern") =>
+  worker.fetch(
+    new Request("https://jet.test/ask", {
+      method: "POST",
+      headers: { origin, "content-type": "application/json" },
+      body: JSON.stringify({ question }),
+    }),
+    { AI: { run }, LIMIT: { limit: async () => ({ success: true }) } },
+  );
+test("rejects unknown origins and long inputs", async () => {
+  assert.equal((await call(null, "https://other.invalid")).status, 403);
+  assert.equal((await call(null, undefined, "?".repeat(700))).status, 400);
+});
+test("returns only text and stops on quota", async () => {
+  assert.deepEqual(await (await call(async () => ({ response: "Hello" }))).json(), { answer: "Hello" });
+  const result = await call(async () => {
+    throw Error("daily free allocation exceeded");
+  });
+  assert.equal(result.status, 429);
+  assert.equal((await result.json()).reason, "quota");
+});
+test("uses both backups in order for model errors and empty replies", async () => {
+  const tried = [];
+  const response = await call(async (model) => {
+    tried.push(model);
+    if (tried.length === 1) throw Error("model unavailable");
+    if (tried.length === 2) return { response: " " };
+    return { choices: [{ message: { content: "Hello" } }] };
+  });
+  assert.equal((await response.json()).answer, "Hello");
+  assert.deepEqual(
+    tried.map((m) => m.split("/").pop()),
+    ["mistral-small-3.1-24b-instruct", "llama-3.3-70b-instruct-fp8-fast", "llama-4-scout-17b-16e-instruct"],
+  );
+});
+test("never retries shared quota, throttling or content blocks", async () => {
+  for (const error of ["free allocation exceeded", "429 Too Many Requests", "content policy violation"]) {
+    let calls = 0;
+    const r = await call(async () => {
+      calls++;
+      throw Error(error);
+    });
+    assert.equal(calls, 1);
+    assert.ok(!r.ok);
+  }
+});
