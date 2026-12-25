@@ -21,16 +21,22 @@ ACTION {"do":"reset"} - removes every aircraft filter and shows all aircraft aga
 ACTION {"do":"flight","callsign":"AFR1234"} or ACTION {"do":"flight","pick":"any","airline":"easyjet","types":"A320"} - pick is "fastest", "highest" or "any".
 ACTION {"do":"airport","place":"Nice"}
 Any other question is not a request to change the map: answer it in words. When no action fits, say so in one sentence.`;
-const CAN_SEARCH = `To find, count, compare or show aircraft of the visible map, never answer from the observations, which only hold a summary. Reply with nothing but:
+/** A page that can search gets one way to select aircraft, not two that compete. */
+const CAN_ACT_AND_SEARCH = CAN_ACT.replace(/^ACTION \{"do":"filter".*$/m, 'ACTION {"do":"filter","hideGround":true} - hides aircraft on the ground, false shows them.');
+const CAN_SEARCH = `To find, count, compare, filter or show aircraft of the visible map ("how many", "the biggest", "any..."), never answer in words from the observations, which only hold a summary. Reply with nothing but:
 ACTION {"do":"search","mode":"find", ...only the fields asked for}
 Fields: "country":"FR" (ISO code of the airline's country, several as "FR,DE"), "airline":"Delta", "type":"A320" (or a maker such as "airbus"), "military":true, "minFt":30000, "maxFt":10000, "to":"Nice", "from":"Paris", "moving":"climbing" or "descending", "sort":"largest", "smallest", "highest", "lowest", "fastest" or "slowest".
-"mode":"filter" only when asked to show or filter several aircraft on the map. The page runs the search on live data and writes the answer. Use the conversation to complete a follow-up.
+"mode":"filter" only when asked to show or filter several aircraft on the map. The page runs the search on live data and writes the answer. Use the conversation to complete a follow-up. Never add a field, such as a type, that the visitor did not ask for. Altitudes in metres go in "minM" or "maxM", as given: never convert them.
 Q: y aurait pas un truc norvégien qui passe ? A: ACTION {"do":"search","mode":"find","country":"NO"}
 Q: c'est quoi le plus gros bestiau en vue ? A: ACTION {"do":"search","mode":"find","sort":"largest"}
+Q: combien de Vueling en ce moment ? A: ACTION {"do":"search","mode":"find","airline":"Vueling"}
+Q: laisse que les KLM au-dessus de 8000 m A: ACTION {"do":"search","mode":"filter","airline":"KLM","minM":8000}
 Q: qui se pose à Orly là ? A: ACTION {"do":"search","mode":"find","to":"Orly"}
 A country is never the registration or the departure country: when asked about those, say that SkyTrace cannot search on it. There is no destination filter on the map.`;
 /** "How do I filter?" asks for an explanation, not for the filter. */
 const EXPLAIN = /^\s*(?:comment|pourquoi|c.est quoi|qu.est|how|why|what is|what's)\b/i;
+/** "C'est quoi le plus gros ?" may still be about the aircraft in view; how and why never are. */
+const HOW_OR_WHY = /^\s*(?:comment|pourquoi|how(?! many)|why)\b/i;
 const WANTS_DETAIL = /d[eé]tail|d[eé]veloppe|en savoir plus|longuement|more about|in depth/i;
 const models = [
   "@cf/mistralai/mistral-small-3.1-24b-instruct",
@@ -99,12 +105,12 @@ export default {
         .slice(-4)
         .map((content, index) => ({ role: index % 2 ? "assistant" : "user", content: content.slice(0, 320) }));
       const mayAct = (body.can === "act") && !EXPLAIN.test(body.question);
-      const maySearch = mayAct && body.search === true;
+      const maySearch = body.can === "act" && body.search === true && !HOW_OR_WHY.test(body.question);
       const input = {
         max_tokens: WANTS_DETAIL.test(body.question) ? 450 : 160,
         temperature: 0.2,
         messages: [
-          { role: "system", content: [instructions, mayAct ? CAN_ACT : CANNOT_ACT,
+          { role: "system", content: [instructions, !mayAct ? CANNOT_ACT : maySearch ? CAN_ACT_AND_SEARCH : CAN_ACT,
             ...(maySearch ? [CAN_SEARCH] : []), ...factsFor(body.question, body.context?.flight?.type)].join("\n") },
           ...history,
           { role: "user", content: `observations: ${JSON.stringify(body.context ?? {})}\n\nquestion: ${body.question}` },
@@ -119,7 +125,7 @@ export default {
           const action = readAction(answer);
           // Only a page that announced it can search knows what to do with one.
           if (action?.do === "search" && !maySearch) continue;
-          if (mayAct && action) return reply({ action });
+          if (action && (mayAct || action.do === "search")) return reply({ action });
         } catch (error) {
           const message = String(error);
           if (/daily|free allocation|neurons|quota|free tier/i.test(message))

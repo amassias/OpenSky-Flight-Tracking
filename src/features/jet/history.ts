@@ -28,6 +28,9 @@ export interface Turn {
 /** The most recent turn that has a result, or a search to carry on from. */
 export const lastWith = (turns: readonly Turn[], field: "result" | "criteria") => [...turns].reverse().find((turn) => turn[field]);
 
+/** What the model reads of a past exchange. A search is told as a search: given the sentence, it copies it with made-up figures. */
+export const recall = ({ answer, criteria }: Turn) => (criteria ? `ACTION ${JSON.stringify({ do: "search", ...criteria })}` : answer);
+
 export type Thread = { id: string; turns: Turn[] };
 type State = { threads: Thread[]; active: string; ready: boolean; temporary: boolean };
 

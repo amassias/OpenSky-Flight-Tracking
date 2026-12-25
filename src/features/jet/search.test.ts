@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Flight } from "../../shared/types";
 import { filterAircraft, NO_FILTERS } from "../map/mapFilters";
 import { fromProposal, isAgain, opensLast, parse, type Criteria } from "./criteria";
+import { recall } from "./history";
 import { isFrench } from "./language";
 import { countryFilter, search } from "./search";
 
@@ -42,6 +43,7 @@ describe("understanding a search", () => {
     ["Show me a German flight", find({ country: "DE" })],
     ["Find a British Airways flight", find({ airline: "British Airways" })],
     ["combien de vols allemands ici ?", find({ country: "DE" })],
+    ["garde seulement ce qui vole au dessus de 10000 mètres", filter({ minFt: 32808 })],
     ["Quels avions descendent ici ?", find({ moving: "descending" })],
   ])("%s", (question, expected) => expect(parse(question, traffic)).toEqual(expected));
 
@@ -65,6 +67,7 @@ describe("understanding a search", () => {
     const previous: Criteria = { country: "FR", type: "A320, A20N", mode: "find" };
     expect(parse("Et les allemandes ?", traffic, previous)).toEqual({ country: "DE", type: "A320, A20N", mode: "find" });
     expect(parse("Et les compagnies allemandes ?", traffic, { country: "FR", mode: "filter" })).toEqual(filter({ country: "DE" }));
+    expect(parse("Et chez les Allemands ça donne quoi ?", traffic, { country: "FR", mode: "find" })).toEqual(find({ country: "DE" }));
     expect(parse("et en A380 ?", traffic, { country: "FR", mode: "find" })).toEqual(find({ country: "FR", type: "A388" }));
     expect(parse("And Lufthansa?", traffic, { country: "FR", mode: "find" })).toEqual(find({ airline: "Lufthansa" }));
     expect(parse("Et la météo suisse ?", traffic, previous)).toBeUndefined();
@@ -111,10 +114,16 @@ describe("searching what is on the map", () => {
   });
 });
 
+it("tells the model about a search without a figure to copy", () => {
+  const turn = { question: "", answer: "J’en vois 167.", date: 0, fr: true };
+  expect(recall({ ...turn, criteria: { country: "US", mode: "find" } })).toBe('ACTION {"do":"search","country":"US","mode":"find"}');
+  expect(recall(turn)).toBe(turn.answer);
+});
+
 describe("a search proposed by the model", () => {
   it("accepts known fields only", () => {
     expect(fromProposal({ do: "search", country: "no", mode: "find" }, "Y a-t-il un vol norvégien ?")).toEqual(find({ country: "NO" }));
-    expect(fromProposal({ do: "search", airline: "Delta", type: "a350", sort: "largest", mode: "find" }, "x")).toEqual(find({ airline: "Delta", type: "A35", sort: "largest" }));
+    expect(fromProposal({ do: "search", airline: "Delta", type: "a350", sort: "largest", mode: "find" }, "the biggest Delta A350")).toEqual(find({ airline: "Delta", type: "A35", sort: "largest" }));
     for (const bad of [
       { do: "search", mode: "find" },
       { do: "search", country: "ZZ", mode: "find" },
@@ -124,6 +133,18 @@ describe("a search proposed by the model", () => {
       { do: "filter", country: "FR" },
     ])
       expect(fromProposal(bad, "montre")).toBeUndefined();
+  });
+  it("drops a type nobody asked for", () => {
+    const proposal = { do: "search", mode: "filter", airline: "Ryanair", type: "B738" };
+    expect(fromProposal(proposal, "montre que les coucous de Ryanair")).toEqual(filter({ airline: "Ryanair" }));
+    expect(fromProposal(proposal, "et chez Ryanair ?", find({ type: "B738" }) as Criteria)?.type).toBe("B738");
+    expect(fromProposal({ ...proposal, type: "747" }, "any jumbos around?")?.type).toBe("B74");
+  });
+  it("never takes metres for feet", () => {
+    const min = (question: string, slots: object) => fromProposal({ do: "search", mode: "filter", ...slots }, question)?.minFt;
+    expect(min("laisse que ceux au-dessus de 10 000 mètres", { minFt: 10000 })).toBe(32808);
+    expect(min("laisse que ceux au-dessus de 10 000 m", { minM: 10000 })).toBe(32808);
+    expect(min("laisse que ceux au-dessus de 10 000 ft", { minFt: 10000 })).toBe(10000);
   });
   it("does not filter the map when nobody asked for it", () => {
     expect(fromProposal({ do: "search", country: "FR", mode: "filter" }, "Y en a des français ?")?.mode).toBe("find");

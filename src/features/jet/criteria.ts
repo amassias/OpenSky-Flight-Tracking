@@ -75,14 +75,14 @@ function nationality(word: string) {
 
 /** Words that carry no criterion of their own. Anything else is something this parser did not understand. */
 const KNOWN_WORDS = new Set(
-  `trouve trouver trouves cherche chercher recherche montre montrer montres affiche afficher filtre filtrer donne donner vois voir voudrais veux veut aimerais existe
+  `trouve trouver trouves cherche chercher recherche garde garder laisse keep montre montrer montres affiche afficher filtre filtrer donne donner vois voir voudrais veux veut aimerais existe
  moi me nous toi tu te peux pourrais peut je j ai as a t y il elle ils en est ce que qu quoi c qui quel quels quelle quelles lequel laquelle
  un une des du de la le les l d s au aux ou sur dans et avec par pour plus tres pas aussi bien alors seulement uniquement juste tous toutes tout toute
  vol vols avion avions appareil appareils compagnie compagnies aerienne aeriennes aerien ligne lignes
  ici la vue ecran carte zone coin moment actuellement maintenant cette cet mon ma visible visibles autour proche stp svp plait s te vous
  volent vole volant passe passent circulent va vont
  find search show me filter give get list display see look for want would like can could you please i there is are any some the an of in on at my this view map screen area right now here currently
- and which what who one ones only just all flight flights plane planes aircraft airplane airplanes airline airlines carrier carriers company companies flying being s that jet`
+ and chez ca which what who one ones only just all flight flights plane planes aircraft airplane airplanes airline airlines carrier carriers company companies flying being s that jet`
     .split(/\s+/),
 );
 const FLIGHT_WORDS = ["compagnie", "compagnies", "aerienne", "aeriennes", "avions", "appareil", "aircraft", "airline", "airlines", "carrier", "company", "flights", "planes"];
@@ -212,7 +212,7 @@ export function parse(question: string, traffic: readonly Flight[], previous?: C
   if (followUp) return merge(previous!, slots);
 
   const opens = /\b(?:ouvre|ouvrir|open|suis|follow)\b/.test(asked);
-  const verb = /\b(?:trouve[rs]?|(?:re)?cherche[r]?|montre[rs]?|affiche[r]?|filtre[r]?|donne[r]?|voir|vois|veux|voudrais|find|search|show|filter|give|display|see|want|list)\b/.test(asked);
+  const verb = /\b(?:trouve[rs]?|(?:re)?cherche[r]?|montre[rs]?|affiche[r]?|filtre[r]?|donne[r]?|voir|vois|veux|voudrais|garde[r]?|laisse[r]?|keep|find|search|show|filter|give|display|see|want|list)\b/.test(asked);
   const about = /\b(?:vols?|avions?|appareils?|compagnies?|comapgnies?|flights?|planes?|aircraft|airlines?|carriers?)\b/.test(asked);
   if (opens || (!verb && !about && !HERE.test(asked))) return;
   // The biggest aircraft there is, or the biggest one here? Without a hint, that is general knowledge.
@@ -234,11 +234,17 @@ function merge(previous: Criteria, slots: Slots): Criteria {
 }
 
 const SORT_NAMES = new Set<unknown>(SORTS.map(([, sort]) => sort));
-const FIELDS = new Set(["do", "mode", "country", "airline", "type", "military", "minFt", "maxFt", "to", "from", "moving", "sort"]);
+const FIELDS = new Set(["do", "mode", "country", "airline", "type", "military", "minFt", "maxFt", "minM", "maxM", "to", "from", "moving", "sort"]);
+/** "10 000 m", but not "10 000 ft": the model tends to copy the number and drop the unit. */
+const inMetres = (question: string, value: number) =>
+  [...normalize(question).replace(/(\d)[ \u00a0\u202f.,](?=\d{3}\b)/g, "$1").matchAll(/(\d+) ?m(?:etres?|eters?)?\b/g)].some((match) => +match[1] === value);
 const COUNTRIES = new Set(Object.values(OPERATORS).map(([country]) => country));
 
+/** The question names a type or a maker. The model likes to add the most common one in view. */
+const NAMES_A_TYPE = /\d{3}|\b(?:airbus|boeings?|embraer|bombardier|cessna|dassault|gulfstream|pilatus|atr|crj|dash|falcon|global|learjet|beech\w*|piper|cirrus|jumbos?|dreamliners?|superjumbos?|concorde|antonov|c ?1[37]0?)\b/;
+
 /** Checks a search proposed by the model. One unexpected field and all of it is refused. */
-export function fromProposal(input: unknown, question: string): Criteria | undefined {
+export function fromProposal(input: unknown, question: string, previous?: Criteria): Criteria | undefined {
   if (!input || typeof input !== "object") return;
   const a = input as Record<string, unknown>;
   if (a.do !== "search" || Object.keys(a).some((key) => !FIELDS.has(key))) return;
@@ -257,7 +263,7 @@ export function fromProposal(input: unknown, question: string): Criteria | undef
     if (!value) return;
     slots[key] = key === "airline" ? value : normalize(value);
   }
-  if (given(a.type)) {
+  if (given(a.type) && (previous?.type || NAMES_A_TYPE.test(normalize(question)))) {
     const name = words(a.type)?.toLowerCase();
     if (!name || !/^[a-z0-9, -]{2,24}$/.test(name)) return;
     slots.type = families[name] ?? families["b" + name] ?? name.toUpperCase();
@@ -268,9 +274,15 @@ export function fromProposal(input: unknown, question: string): Criteria | undef
   }
   for (const key of ["minFt", "maxFt"] as const) {
     if (!given(a[key])) continue;
-    const value = feet(a[key]);
+    const value = feet(inMetres(question, a[key] as number) ? (a[key] as number) * 3.28084 : a[key]);
     if (value === undefined) return;
     slots[key] = value;
+  }
+  for (const [key, field] of [["minM", "minFt"], ["maxM", "maxFt"]] as const) {
+    if (!given(a[key])) continue;
+    const value = typeof a[key] === "number" ? feet(a[key] * 3.28084) : undefined;
+    if (value === undefined) return;
+    slots[field] = value;
   }
   if (given(a.moving)) {
     if (a.moving !== "climbing" && a.moving !== "descending") return;
@@ -282,6 +294,6 @@ export function fromProposal(input: unknown, question: string): Criteria | undef
   }
   if (!Object.keys(slots).length) return;
   // The map only changes when the visitor asked to see it change.
-  const shows = /\b(?:filtr\w*|filter|affich\w*|montr\w*|voir|garde|only|show|display|see|keep)\b/i.test(normalize(question));
+  const shows = /\b(?:filtr\w*|filter|affich\w*|montr\w*|voir|gard\w*|laiss\w*|only|show|display|see|keep)\b/i.test(normalize(question));
   return { ...slots, mode: a.mode === "filter" && shows && filterable(slots) ? "filter" : "find" };
 }

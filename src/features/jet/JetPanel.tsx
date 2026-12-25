@@ -15,7 +15,7 @@ import { Conversation } from "./Conversation";
 import { fromProposal, isAgain, opensLast, parse, type Criteria } from "./criteria";
 import { boardOf } from "./destinations";
 import { flightCard } from "./flightCard";
-import { lastWith, useHistory, type Turn } from "./history";
+import { lastWith, recall, useHistory, type Turn } from "./history";
 import { HistoryView } from "./HistoryView";
 import { local, type Result } from "./jet";
 import { JetScene } from "./JetScene";
@@ -449,15 +449,15 @@ export default function JetPanel({
       const context = online && !paused() ? await gather(question, subject, signal) : null;
       if (signal.aborted) return;
       const said = turns
-        .filter((turn) => !turn.notice && Date.now() - turn.date < 30 * 60_000)
+        .filter((turn) => (!turn.notice || turn.criteria) && Date.now() - turn.date < 30 * 60_000)
         .slice(-2)
-        .flatMap((turn) => [turn.question, turn.answer]);
+        .flatMap((turn) => [turn.question, recall(turn)]);
       const reply = context && (await askModel(question, context, said, signal));
       if (signal.aborted) return;
       if (reply && "action" in reply) {
         // An action was meant for the map as it was; an answer in words still holds.
         if (!unchanged()) return;
-        const search = fromProposal(reply.action, question);
+        const search = fromProposal(reply.action, question, lastWith(turns, "criteria")?.criteria);
         if (search) {
           await run(search);
           return;

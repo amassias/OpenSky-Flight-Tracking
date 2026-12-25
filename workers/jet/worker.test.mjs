@@ -154,6 +154,15 @@ test("offers the search only to a page that can run it", async () => {
   assert.doesNotMatch(older.system, /"do":"search"/);
   assert.equal(older.body.action, undefined);
 });
+test("searches for what is in view, even when asked what it is or how many", async () => {
+  const search = 'ACTION {"do":"search","mode":"find","sort":"largest"}';
+  for (const question of ["C'est quoi le plus gros avion en vue ?", "What's the biggest one here?", "How many easyJet planes?"]) {
+    const { body, system } = await ask(question, search, "act", { search: true });
+    assert.equal(body.action.do, "search");
+    // One way to select aircraft, not two that compete.
+    assert.doesNotMatch(system, /"do":"filter","airline"/);
+  }
+});
 test("never searches for a how-to question", async () => {
   assert.doesNotMatch((await ask("Comment chercher un vol ?", "Avec la barre.", "act", { search: true })).system, /"do":"search"/);
 });
