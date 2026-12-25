@@ -1,0 +1,88 @@
+import { useEffect, useLayoutEffect, useRef } from "react";
+import type { Airport, Flight } from "../../shared/types";
+import { lastWith, type Turn } from "./history";
+import { JetThinking } from "./JetThinking";
+import { ResultCard } from "./ResultCard";
+import { jetText, useJetText } from "./text";
+
+interface Props {
+  turns: readonly Turn[];
+  asked: string;
+  reading: string | null;
+  busy: boolean;
+  traffic: readonly Flight[];
+  airports?: ReadonlyMap<string, Airport>;
+  view: (turn: Turn) => void;
+  /** Takes back the last change to the map, as long as it can be. */
+  undo?: () => void;
+}
+
+export function Conversation({ turns, asked, reading, busy, traffic, airports, view, undo }: Props) {
+  const t = useJetText();
+  const log = useRef<HTMLDivElement>(null);
+  const following = useRef(true);
+  /** Shows the end, or the start of the last exchange when it is taller than the panel. */
+  const follow = () => {
+    const box = log.current;
+    const last = box?.lastElementChild;
+    if (!box || !last || !following.current) return;
+    const top = last.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+    box.scrollTop = Math.min(top, box.scrollHeight - box.clientHeight);
+  };
+  useLayoutEffect(() => {
+    following.current = true;
+    follow();
+  }, [turns, asked, reading]);
+  // A route or a logo that arrives later makes the last card grow.
+  useEffect(() => {
+    const last = log.current?.lastElementChild;
+    if (!last || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(follow);
+    observer.observe(last);
+    return () => observer.disconnect();
+  }, [turns, asked]);
+  const latestResult = lastWith(turns, "result");
+  return (
+    <div
+      ref={log}
+      className="jet-answer"
+      role="log"
+      aria-live="polite"
+      onWheel={() => (following.current = false)}
+      onTouchMove={() => (following.current = false)}
+    >
+      {turns.map((turn, i) => {
+        const { result } = turn;
+        return (
+          <article key={i}>
+            <span className="jet-asked">{turn.question}</span>
+            <p>
+              {turn.answer}{" "}
+              {undo && i === turns.length - 1 && !asked && (
+                <button type="button" className="jet-undo" disabled={busy} onClick={undo}>
+                  {jetText(turn.fr)("undo")}
+                </button>
+              )}
+            </p>
+            {result && (
+              <ResultCard
+                turn={turn}
+                live={traffic.find((flight) => flight.icao24 === result.icao24)}
+                airports={airports}
+                full={turn === latestResult}
+                disabled={busy}
+                open={() => view(turn)}
+              />
+            )}
+          </article>
+        );
+      })}
+      {asked && (
+        <article>
+          <span className="jet-asked">{asked}</span>
+          <JetThinking label={reading ? t("reading", { place: reading }) : t("wait")} />
+        </article>
+      )}
+    </div>
+  );
+}

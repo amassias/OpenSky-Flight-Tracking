@@ -1,0 +1,662 @@
+{
+ "AAR": {
+  "country": "KR"
+ },
+ "ABL": {
+  "country": "KR",
+  "name": "Air Busan"
+ },
+ "ABR": {
+  "country": "IE"
+ },
+ "ABS": {
+  "country": "GA"
+ },
+ "ACI": {
+  "country": "NC"
+ },
+ "ADY": {
+  "country": "AE",
+  "name": "Air Arabia Abu Dhabi"
+ },
+ "AEZ": {
+  "country": "IT"
+ },
+ "AFL": {
+  "country": "RU"
+ },
+ "AFW": {
+  "country": "GH"
+ },
+ "AIA": {
+  "country": "FR"
+ },
+ "AIH": {
+  "country": "KR"
+ },
+ "AKJ": {
+  "country": "IN"
+ },
+ "ANA": {
+  "country": "JP"
+ },
+ "ANS": {
+  "country": "AR",
+  "name": "Andes Lineas Aereas"
+ },
+ "APF": {
+  "country": "SE"
+ },
+ "APG": {
+  "country": "PH"
+ },
+ "APJ": {
+  "country": "JP",
+  "name": "Peach"
+ },
+ "APK": {
+  "country": "NG"
+ },
+ "APZ": {
+  "country": "KR"
+ },
+ "ARE": {
+  "country": "CO"
+ },
+ "ASA": {
+  "country": "US"
+ },
+ "ASL": {
+  "country": "RS"
+ },
+ "AUL": {
+  "country": "RU"
+ },
+ "AVA": {
+  "country": "CO"
+ },
+ "AWA": {
+  "country": "BD"
+ },
+ "AYN": {
+  "country": "KZ"
+ },
+ "AZG": {
+  "country": "AZ"
+ },
+ "AZP": {
+  "country": "PY"
+ },
+ "BAV": {
+  "country": "VN"
+ },
+ "BBG": {
+  "country": "GR"
+ },
+ "BBL": {
+  "country": "ID"
+ },
+ "BBT": {
+  "country": "TR"
+ },
+ "BCS": {
+  "country": "DE"
+ },
+ "BOV": {
+  "country": "BO"
+ },
+ "BOX": {
+  "country": "DE",
+  "name": "AeroLogic"
+ },
+ "BTK": {
+  "country": "ID"
+ },
+ "CAI": {
+  "country": "TR"
+ },
+ "CAO": {
+  "country": "CN",
+  "name": "Air China Cargo"
+ },
+ "CBG": {
+  "country": "CN"
+ },
+ "CBJ": {
+  "country": "CN"
+ },
+ "CCM": {
+  "country": "FR"
+ },
+ "CDC": {
+  "country": "CN"
+ },
+ "CGH": {
+  "country": "CN"
+ },
+ "CKS": {
+  "country": "US",
+  "name": "Kalitta Air"
+ },
+ "CPA": {
+  "country": "HK"
+ },
+ "CRC": {
+  "country": "CM"
+ },
+ "CRK": {
+  "country": "HK"
+ },
+ "CRL": {
+  "country": "FR"
+ },
+ "CSS": {
+  "country": "CN"
+ },
+ "CSW": {
+  "country": "CH"
+ },
+ "CTV": {
+  "country": "ID"
+ },
+ "CUH": {
+  "country": "CN"
+ },
+ "CYF": {
+  "country": "CY"
+ },
+ "DHK": {
+  "country": "GB",
+  "name": "DHL Air UK"
+ },
+ "DJT": {
+  "country": "FR"
+ },
+ "DNA": {
+  "country": "RO"
+ },
+ "DRK": {
+  "country": "BT"
+ },
+ "DTH": {
+  "country": "DZ"
+ },
+ "DWI": {
+  "country": "DO"
+ },
+ "EAF": {
+  "country": "BG"
+ },
+ "EDV": {
+  "country": "US",
+  "name": "Endeavor Air"
+ },
+ "EFY": {
+  "country": "CO"
+ },
+ "EJM": {
+  "country": "US",
+  "name": "Executive Jet Management"
+ },
+ "EOK": {
+  "country": "KR",
+  "name": "Aero K"
+ },
+ "EVE": {
+  "country": "ES"
+ },
+ "FAD": {
+  "country": "SA"
+ },
+ "FBA": {
+  "country": "IQ"
+ },
+ "FBU": {
+  "country": "FR"
+ },
+ "FCM": {
+  "country": "FI"
+ },
+ "FDB": {
+  "country": "AE"
+ },
+ "FDX": {
+  "country": "US"
+ },
+ "FHY": {
+  "country": "TR"
+ },
+ "FIA": {
+  "country": "MD"
+ },
+ "FJI": {
+  "country": "FJ"
+ },
+ "FJW": {
+  "country": "ZW"
+ },
+ "FLN": {
+  "country": "NA"
+ },
+ "FPO": {
+  "country": "FR"
+ },
+ "FZA": {
+  "country": "CN"
+ },
+ "GAP": {
+  "country": "PH"
+ },
+ "GEL": {
+  "country": "GE"
+ },
+ "GJM": {
+  "country": "MT"
+ },
+ "GLG": {
+  "country": "EC"
+ },
+ "GXA": {
+  "country": "US"
+ },
+ "HGB": {
+  "country": "HK"
+ },
+ "HIM": {
+  "country": "NP"
+ },
+ "HKC": {
+  "country": "HK"
+ },
+ "HKE": {
+  "country": "HK"
+ },
+ "HOP": {
+  "country": "FR",
+  "name": "HOP!"
+ },
+ "HYT": {
+  "country": "CN"
+ },
+ "IAN": {
+  "country": "NG"
+ },
+ "ICL": {
+  "country": "IL"
+ },
+ "IRB": {
+  "country": "IR"
+ },
+ "ITY": {
+  "country": "IT"
+ },
+ "JAP": {
+  "country": "PE"
+ },
+ "JAT": {
+  "country": "CL"
+ },
+ "JDL": {
+  "country": "CN"
+ },
+ "JEC": {
+  "country": "CO"
+ },
+ "JES": {
+  "country": "AR"
+ },
+ "JIA": {
+  "country": "US",
+  "name": "PSA Airlines"
+ },
+ "JJA": {
+  "country": "KR"
+ },
+ "JJP": {
+  "country": "JP",
+  "name": "Jetstar Japan"
+ },
+ "JRE": {
+  "country": "US",
+  "name": "flyExclusive"
+ },
+ "JSX": {
+  "country": "US",
+  "name": "JSX"
+ },
+ "JTL": {
+  "country": "US",
+  "name": "Jet Linx"
+ },
+ "KAL": {
+  "country": "KR"
+ },
+ "KAR": {
+  "country": "RU"
+ },
+ "KEM": {
+  "country": "ZA"
+ },
+ "KFS": {
+  "country": "US",
+  "name": "Kalitta Charters"
+ },
+ "KHV": {
+  "country": "KH"
+ },
+ "KMI": {
+  "country": "TH",
+  "name": "K-Mile Air"
+ },
+ "KMM": {
+  "country": "MT"
+ },
+ "KNA": {
+  "country": "CN"
+ },
+ "KNE": {
+  "country": "SA"
+ },
+ "KOW": {
+  "country": "US",
+  "name": "Baker Aviation"
+ },
+ "LAM": {
+  "country": "MZ"
+ },
+ "LAN": {
+  "country": "CL"
+ },
+ "LAO": {
+  "country": "LA"
+ },
+ "LAP": {
+  "country": "PY"
+ },
+ "LBT": {
+  "country": "TN"
+ },
+ "LCO": {
+  "country": "CL"
+ },
+ "LHX": {
+  "country": "DE"
+ },
+ "LNE": {
+  "country": "EC"
+ },
+ "LOG": {
+  "country": "GB"
+ },
+ "LRC": {
+  "country": "CR"
+ },
+ "LRS": {
+  "country": "CR",
+  "name": "SANSA"
+ },
+ "LTG": {
+  "country": "BR"
+ },
+ "LXJ": {
+  "country": "US",
+  "name": "Flexjet"
+ },
+ "MEA": {
+  "country": "LB"
+ },
+ "MGH": {
+  "country": "TR"
+ },
+ "MGY": {
+  "country": "MG"
+ },
+ "MLH": {
+  "country": "MT"
+ },
+ "MMA": {
+  "country": "MM"
+ },
+ "MNB": {
+  "country": "TR"
+ },
+ "MNE": {
+  "country": "ME"
+ },
+ "MSA": {
+  "country": "IT"
+ },
+ "MTO": {
+  "country": "GR"
+ },
+ "MXD": {
+  "country": "MY"
+ },
+ "MXY": {
+  "country": "US",
+  "name": "Breeze Airways"
+ },
+ "NJE": {
+  "country": "PT",
+  "name": "NetJets Europe"
+ },
+ "NOZ": {
+  "country": "NO",
+  "name": "Norwegian Air Shuttle"
+ },
+ "NSZ": {
+  "country": "SE",
+  "name": "Norwegian Air Sweden"
+ },
+ "NUA": {
+  "country": "NG"
+ },
+ "NVD": {
+  "country": "LT"
+ },
+ "NWS": {
+  "country": "RU"
+ },
+ "OBS": {
+  "country": "PT"
+ },
+ "OCN": {
+  "country": "DE"
+ },
+ "OMS": {
+  "country": "OM"
+ },
+ "PFZ": {
+  "country": "ZM"
+ },
+ "PGT": {
+  "country": "TR"
+ },
+ "PLM": {
+  "country": "ES"
+ },
+ "PUE": {
+  "country": "ES"
+ },
+ "PVL": {
+  "country": "CA",
+  "name": "PAL Airlines"
+ },
+ "QAZ": {
+  "country": "KZ"
+ },
+ "QDA": {
+  "country": "CN"
+ },
+ "QLK": {
+  "country": "AU",
+  "name": "QantasLink"
+ },
+ "RBA": {
+  "country": "BN"
+ },
+ "RLH": {
+  "country": "CN"
+ },
+ "RLU": {
+  "country": "RU"
+ },
+ "ROJ": {
+  "country": "AE",
+  "name": "Royal Jet"
+ },
+ "ROU": {
+  "country": "CA",
+  "name": "Air Canada Rouge"
+ },
+ "RPB": {
+  "country": "CO"
+ },
+ "RSX": {
+  "country": "EG"
+ },
+ "RXI": {
+  "country": "SA"
+ },
+ "RZO": {
+  "country": "PT"
+ },
+ "SAS": {
+  "country": "SE"
+ },
+ "SBI": {
+  "country": "RU"
+ },
+ "SDM": {
+  "country": "RU"
+ },
+ "SJX": {
+  "country": "TW"
+ },
+ "SKK": {
+  "country": "TG"
+ },
+ "SQP": {
+  "country": "UA"
+ },
+ "STW": {
+  "country": "TR"
+ },
+ "SVR": {
+  "country": "RU"
+ },
+ "SXS": {
+  "country": "TR"
+ },
+ "SYR": {
+  "country": "SY"
+ },
+ "SZN": {
+  "country": "SN"
+ },
+ "TAI": {
+  "country": "SV"
+ },
+ "TAM": {
+  "country": "BR"
+ },
+ "TAY": {
+  "country": "BE"
+ },
+ "TBA": {
+  "country": "CN"
+ },
+ "TGU": {
+  "country": "GT"
+ },
+ "TGW": {
+  "country": "SG"
+ },
+ "THY": {
+  "country": "TR"
+ },
+ "TKJ": {
+  "country": "TR"
+ },
+ "TLM": {
+  "country": "TH"
+ },
+ "TPC": {
+  "country": "NC"
+ },
+ "TUI": {
+  "country": "DE"
+ },
+ "TVJ": {
+  "country": "TH",
+  "name": "Thai VietJet Air"
+ },
+ "TVS": {
+  "country": "CZ"
+ },
+ "TWB": {
+  "country": "KR"
+ },
+ "TYA": {
+  "country": "RU"
+ },
+ "UBA": {
+  "country": "MM"
+ },
+ "UBG": {
+  "country": "BD"
+ },
+ "UEA": {
+  "country": "CN"
+ },
+ "UPS": {
+  "country": "US"
+ },
+ "UTA": {
+  "country": "RU"
+ },
+ "VDA": {
+  "country": "RU",
+  "name": "Volga-Dnepr Airlines"
+ },
+ "VIV": {
+  "country": "MX",
+  "name": "Viva"
+ },
+ "VJT": {
+  "country": "MT",
+  "name": "VistaJet"
+ },
+ "VOE": {
+  "country": "ES",
+  "name": "Volotea"
+ },
+ "VXP": {
+  "country": "US",
+  "name": "Avelo Airlines"
+ },
+ "WEN": {
+  "country": "CA",
+  "name": "WestJet Encore"
+ },
+ "WFL": {
+  "country": "ES"
+ },
+ "WIF": {
+  "country": "NO"
+ },
+ "WMT": {
+  "country": "MT"
+ },
+ "WUK": {
+  "country": "GB",
+  "name": "Wizz Air UK"
+ },
+ "WUP": {
+  "country": "US",
+  "name": "Wheels Up"
+ },
+ "YZR": {
+  "country": "CN"
+ }
+}

@@ -10,6 +10,9 @@ import type { AirframeRegistry, Airport, LiveAircraft } from "../../shared/types
 import { callsignsForFlightNumber, flightNumberForCallsign } from "../../shared/utils";
 
 interface OmniSearchProps {
+  filterCount?: number;
+  filterLabel?: string;
+  clearFilters?: () => void;
   /** Aircraft currently on the map; complete callsigns can also be resolved globally. */
   aircraft: readonly LiveAircraft[];
   recent: Airport[];
@@ -44,7 +47,7 @@ function matchAircraft(aircraft: readonly LiveAircraft[], query: string): LiveAi
   return scored.sort((a, b) => a.score - b.score || (a.flight.callsign || "").localeCompare(b.flight.callsign || "")).slice(0, 6).map((entry) => entry.flight);
 }
 
-export function OmniSearch({ aircraft, recent, popular, focusRequest = 0, onSelectAircraft, onSelectAirframe, onSelectAirport }: OmniSearchProps) {
+export function OmniSearch({ filterCount, filterLabel, clearFilters, aircraft, recent, popular, focusRequest = 0, onSelectAircraft, onSelectAirframe, onSelectAirport }: OmniSearchProps) {
   const t = useT();
   const listboxId = useId();
   const [shortcut] = useState(() => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "⌘K" : "Ctrl K");
@@ -202,6 +205,11 @@ export function OmniSearch({ aircraft, recent, popular, focusRequest = 0, onSele
           : <kbd className="omni-shortcut mono" aria-hidden="true">{shortcut}</kbd>}
       </div>
 
+      {!!filterCount && !open && (
+        <button type="button" className="map-clear" title={t("list.clearFilters")} onClick={clearFilters}>
+          {filterLabel ?? `${t("list.clearFilters")} (${filterCount})`} <X size={14} aria-label={filterLabel && t("list.clearFilters")} />
+        </button>
+      )}
       {open && (
         // Keep input focus during pointer selection: Safari otherwise blurs it
         // with no relatedTarget and closes the list before click fires.

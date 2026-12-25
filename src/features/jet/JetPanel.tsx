@@ -1,33 +1,38 @@
 import { useEffect, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePersistentState } from "../../shared/hooks/usePersistentState";
 import { api } from "../../shared/api";
 import { useLanguage, useT } from "../../shared/i18n";
 import { setWeatherEnabled, useWeatherEnabled } from "../weather/weatherState";
 import { WEATHER_SECTIONS } from "../weather/weatherCatalogue";
 import { useNow } from "../../shared/hooks/useNow";
-import { altitudeText, useUnits } from "../../shared/units";
-import { callsignsForFlightNumber, formatDuration } from "../../shared/utils";
-import { buildContext, wanted } from "./context";
-import { flightCard } from "./flightCard";
-import { JetScene } from "./JetScene";
-import { pickScene, topicScene, type Scene } from "./scene";
-import type { Airport, Flight, TrackPoint } from "../../shared/types";
-import { NO_FILTERS, filterAircraft, type MapFilters } from "../map/mapFilters";
+import { callsignsForFlightNumber, formatDuration, parseMapView } from "../../shared/utils";
 import { fromModel } from "./actions";
+import { filterMap, findOne } from "./answer";
 import { askModel, paused } from "./askModel";
+import { buildContext, wanted } from "./context";
+import { Conversation } from "./Conversation";
+import { fromProposal, isAgain, opensLast, parse, type Criteria } from "./criteria";
+import { boardOf } from "./destinations";
+import { flightCard } from "./flightCard";
+import { lastWith, useHistory, type Turn } from "./history";
+import { HistoryView } from "./HistoryView";
 import { local, type Result } from "./jet";
-import { JetThinking } from "./JetThinking";
-import { pickAirport, placeAsked } from "./places";
-import { useJetText } from "./text";
-
-interface Turn {
-  question: string;
-  answer: string;
-  /** Jet's own notice, not an answer: it is left out of what the model reads back. */
-  notice?: boolean;
-}
+import { JetScene } from "./JetScene";
+import { isFrench } from "./language";
+import { LineIcon, type LineIconName } from "./lineIcons";
+import { normalize, pickAirport, placeAsked } from "./places";
+import { routeQuery, withoutBlanks } from "./route";
+import { pickScene, topicScene, type Scene } from "./scene";
+import { useJetText, jetText } from "./text";
+import type { Airport, Flight, TrackPoint } from "../../shared/types";
+import { NO_FILTERS, activeFilterCount, filterAircraft, type MapFilters } from "../map/mapFilters";
+import "./panel.css";
 
 interface Props {
+  available: boolean;
+  replaying: boolean;
+  viewKey: string;
   flight: Flight | null;
   path?: readonly TrackPoint[];
   traffic: readonly Flight[];
@@ -40,7 +45,22 @@ interface Props {
   menu: (id: "Weather" | "Filters" | "Widgets" | "Settings") => void;
 }
 
+/** A suggestion: a question to ask, or a change the page makes itself. */
+interface Choice {
+  icon: LineIconName;
+  label: string;
+  ask: string;
+  /** Skips reading the question: the suggestion already knows what it wants. */
+  criteria?: Criteria;
+}
+/** "This flight", "its speed": the question is about one aircraft. */
+const ONE_AIRCRAFT = /\b(?:ce vol|cet avion|celui[ -]ci|this (?:flight|plane|aircraft))\b/;
+const POINTS_BACK = /\b(?:sa|son|il (?:va|vient|arrive|atterrit|est|vole)|vient[- ]il|va[- ]t[- ]il|its?)\b/;
+
 export default function JetPanel({
+  available,
+  replaying,
+  viewKey,
   flight,
   path,
   traffic,
@@ -55,12 +75,21 @@ export default function JetPanel({
   const t = useJetText();
   const title = useT();
   const weatherOn = useWeatherEnabled();
-  const fr = useLanguage() === "fr";
+  const uiFrench = useLanguage() === "fr";
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [online, setOnline] = usePersistentState("skytrace-jet-cloud", true);
-  const [turns, setTurns] = useState<Turn[]>([]);
+  const history = useHistory();
+  const { turns, append } = history;
+  const client = useQueryClient();
+  const [browsing, browse] = useState(false);
+  const latest = useRef({ traffic, viewKey, filters, replaying });
+  useEffect(() => {
+    latest.current = { traffic, viewKey, filters, replaying };
+  }, [traffic, viewKey, filters, replaying]);
   const last = turns.at(-1);
+  const shown = lastWith(turns, "result");
+  const inView = filterAircraft(traffic, filters);
   /** The question on its way, and what Jet is reading to answer it. */
   const [asked, setAsked] = useState("");
   const [reading, setReading] = useState<string | null>(null);
@@ -69,8 +98,6 @@ export default function JetPanel({
   const [undo, setUndo] = useState<(() => void) | null>(null);
   const pending = useRef<AbortController | null>(null);
   useEffect(() => () => pending.current?.abort(), []);
-  const selected = flight?.callsign || flight?.registration || airport?.iata || airport?.icao;
-  const [settings, setSettings] = useState(false);
   const [failed, setFailed] = useState(false);
   const [acting, setActing] = useState<Scene | null>(null);
   const [settled, setSettled] = useState<Scene>("hello");
@@ -83,40 +110,91 @@ export default function JetPanel({
     const timer = setTimeout(() => setIdle(true), 15_000);
     return () => clearTimeout(timer);
   }, [acting, query, turns]);
-  const units = useUnits();
   const now = useNow(10_000) / 1000;
   const card = flight ? flightCard(flight, airports, now) : null;
   const left = formatDuration(card?.etaSeconds);
-  const status = card && [
-    card.phase ? t(`phase.${card.phase}`) : null,
-    card.altitudeM == null ? null : altitudeText(card.altitudeM, units),
-    left ? t("left", { time: left }) : null,
-  ].filter(Boolean).join(" · ");
-  const choices = flight
+  const status = flight
     ? [
-        ...(left ? [[t("when"), t("landing")]] : []),
-        [t("explain"), t("explain")],
-        [t("where"), t("destination")],
-        [t("speed"), "km/h"],
-        ...(path && path.length > 1 ? [[t("chartAsk"), t("chart")]] : []),
+        flight.callsign || flight.registration || flight.icao24.toUpperCase(),
+        card!.from && card!.to ? `${card!.from} → ${card!.to}` : null,
+        card!.late ? t("lateShort") : card!.phase && !(card!.from && card!.to) ? t(`phase.${card!.phase}`) : null,
       ]
+        .filter(Boolean)
+        .join(", ")
     : airport
-    ? [
-        [t("weatherHere"), t("rain")],
-        [t("departuresAsk"), t("departures")],
-        [t("arrivalsAsk"), t("arrivals")],
-      ]
-    : [
-        [t("fastest"), t("quick")],
-        [t("planes"), "A380"],
-        [t("weather"), t("rain")],
-      ];
-  if (about) choices.unshift([t("open", { code: about.iata || about.icao }), t("open", { code: about.iata || about.icao })]);
-  const contextLabel = selected || flight?.icao24 || t("intro");
+      ? airport.name || airport.iata || airport.icao
+      : !available ? t("noTraffic") : t(inView.length === 1 ? "inViewOne" : "inView", { n: inView.length });
+
+  // The card of the last result fetches this route; reading it here costs no extra request.
+  const shownRoute = useQuery({ ...routeQuery(last?.result?.callsign), enabled: false }).data;
+  const choices = suggestions();
+  function suggestions(): Choice[] {
+    const list: Choice[] = [];
+    if (last?.hidden && activeFilterCount(filters)) list.push({ icon: "filter", label: t("clear"), ask: t("clear") });
+    if (about) list.push({ icon: "place", label: t("open", { code: about.iata || about.icao }), ask: t("open", { code: about.iata || about.icao }) });
+    // Once that aircraft is open, the suggestions are about the flight itself.
+    if (last?.result && last.criteria && last.result.icao24 !== flight?.icao24) {
+      const { count = 1, criteria } = last;
+      if (count > 1) {
+        list.push({ icon: "next", label: t("another"), ask: t("another") });
+        if (!criteria.sort && !criteria.to && !criteria.from && !criteria.moving)
+          list.push({ icon: "filter", label: t("showAll", { n: count }), ask: t("showAllAsk", { n: count }), criteria: { ...criteria, mode: "filter" } });
+      }
+      const place = last.result.route?.toCity ?? shownRoute?.arrival_airport_city;
+      if (place) list.push({ icon: "weather", label: t("weatherAt", { place }), ask: t("weatherAtAsk", { place }) });
+    }
+    if (flight) {
+      if (left) list.push({ icon: "clock", label: t("landing"), ask: t("when") });
+      list.push({ icon: "plane", label: t("explain"), ask: t("explain") }, { icon: "place", label: t("destination"), ask: t("where") });
+      if (path && path.length > 1) list.push({ icon: "chart", label: t("chart"), ask: t("chartAsk") });
+    } else if (airport) {
+      list.push(
+        { icon: "weather", label: t("rain"), ask: t("weatherHere") },
+        { icon: "plane", label: t("departures"), ask: t("departuresAsk") },
+        { icon: "place", label: t("arrivals"), ask: t("arrivalsAsk") },
+      );
+    } else if (inView.length) {
+      list.push(
+        { icon: "plane", label: t("largest"), ask: t("largestAsk"), criteria: { sort: "largest", mode: "find" } },
+        { icon: "height", label: t("highest"), ask: t("highestHere"), criteria: { sort: "highest", mode: "find" } },
+        { icon: "speed", label: t("fastest"), ask: t("fastestAsk"), criteria: { sort: "fastest", mode: "find" } },
+      );
+    }
+    list.push({ icon: "weather", label: t("weather"), ask: t("weatherAsk") });
+    return list.filter(({ ask, criteria }) => ask !== last?.question && !(criteria?.sort && criteria.sort === last?.criteria?.sort)).slice(0, 3);
+  }
+
+  function switchChat(id: string) {
+    history.select(id);
+    browse(false);
+    setAbout(null);
+    setUndo(null);
+    setQuery("");
+  }
+  function view(turn: Turn, question = jetText(turn.fr)("view")) {
+    const target = turn.result!;
+    const words = jetText(turn.fr);
+    const match = traffic.find((item) => item.icao24 === target.icao24);
+    if (match && available && !replaying) openFlight(match);
+    else append({ question, answer: words(replaying ? "replaying" : available ? "noLonger" : "unavailable"), date: Date.now(), fr: turn.fr, notice: true });
+  }
+  /** The flight a question points at without naming it: the open one, else the one Jet just showed. */
+  async function pointedAt(question: string, signal: AbortSignal): Promise<Flight | null> {
+    if (flight) return flight;
+    const q = normalize(question);
+    if (!shown || !(ONE_AIRCRAFT.test(q) || (shown === last && POINTS_BACK.test(q)))) return null;
+    const live = traffic.find((item) => item.icao24 === shown.result!.icao24);
+    if (!live) return null;
+    const { enabled, ...lookup } = routeQuery(live.callsign);
+    const route = enabled ? await Promise.race([client.fetchQuery(lookup).catch(() => null), new Promise<null>((done) => setTimeout(done, 5000, null))]) : null;
+    signal.throwIfAborted();
+    return { ...route, ...withoutBlanks(live) };
+  }
+
   /** What the model gets to see: the screen, plus the airport the question is about. */
-  async function gather(question: string, signal: AbortSignal) {
+  async function gather(question: string, subjectFlight: Flight | null, signal: AbortSignal) {
     const needs = wanted(question);
-    let subject = airport;
+    let subject = airport ?? about ?? undefined;
     if (needs.conditions || needs.board.length) {
       for (const place of placeAsked(question)) {
         const hit = pickAirport(await api.searchAirports(place, signal).catch(() => []));
@@ -125,12 +203,14 @@ export default function JetPanel({
         break;
       }
       // "Quel temps à l'arrivée ?" is about where the open flight is going.
-      subject ??= airports?.get(flight?.arrival_airport ?? "");
+      subject ??= airports?.get(subjectFlight?.arrival_airport ?? "");
     }
     if (subject && (needs.conditions || needs.board.length)) setReading(subject.iata || subject.icao);
     const [conditions, ...schedules] = await Promise.all([
       subject && needs.conditions ? api.airportConditions(subject.icao, signal).catch(() => null) : null,
-      ...needs.board.map((direction) => (subject ? api.airportSchedule(subject.icao, direction, signal).catch(() => null) : null)),
+      ...needs.board.map((direction) =>
+        subject ? api.airportSchedule(subject.icao, direction, signal).catch(() => null) : null,
+      ),
     ]);
     // Without a timetable, what the receivers hear around the airport is the next best thing.
     const missing = !schedules.every((schedule) => schedule?.available && schedule.flights.length);
@@ -139,16 +219,34 @@ export default function JetPanel({
     setReading(null);
     if (subject && subject.icao !== airport?.icao) setAbout(subject);
     return buildContext({
-      flight, card, path, airport: subject, airports, conditions, board,
-      schedules: needs.board.length ? Object.fromEntries(needs.board.map((direction, index) => [direction, schedules[index]])) : undefined,
-      traffic: filterAircraft(traffic, filters),
+      flight: subjectFlight,
+      card: subjectFlight ? flightCard(subjectFlight, airports, Date.now() / 1000) : null,
+      path: flight ? path : undefined,
+      airport: subject,
+      airports,
+      conditions,
+      board,
+      schedules: needs.board.length
+        ? Object.fromEntries(needs.board.map((direction, index) => [direction, schedules[index]]))
+        : undefined,
+      traffic: filterAircraft(latest.current.traffic, filters),
+      screen: {
+        mode: replaying ? "replay" : "live",
+        available,
+        filters: activeFilterCount(filters),
+        country: filters.country,
+        weather: WEATHER_SECTIONS.filter(({ id }) => weatherOn(id)).map(({ id }) => id),
+      },
       now: Date.now() / 1000,
     });
   }
 
-  async function send(input: string) {
+  async function send(input: string, given?: Criteria) {
     const question = input.trim();
-    if (!question || busy) return;
+    if (!question || busy || !history.ready) return;
+    const fr = isFrench(question, last?.fr ?? uiFrench);
+    const t = jetText(fr);
+    browse(false);
     const controller = new AbortController();
     pending.current = controller;
     const { signal } = controller;
@@ -157,6 +255,7 @@ export default function JetPanel({
     setSettled("rest");
     setIdle(false);
     setAbout(null);
+    setUndo(null);
     setAsked(question);
     setQuery("");
     // A command that closes the panel waits a moment, so Jet is seen doing it first.
@@ -165,25 +264,66 @@ export default function JetPanel({
       if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
       await new Promise((done) => setTimeout(done, 1100));
     };
-    const respond = (answer: string, notice?: boolean) => setTurns([...turns.slice(-2), { question, answer, notice }]);
+    const respond = (answer: string, notice?: boolean) => append({ question, answer, notice, date: Date.now(), fr });
+    const unchanged = () => {
+      if (signal.aborted) return false;
+      const current = latest.current;
+      if (current.viewKey === viewKey && current.filters === filters && current.replaying === replaying) return true;
+      respond(t("moved"), true);
+      return false;
+    };
+    const live = () => {
+      if (available && !replaying) return true;
+      respond(t(replaying ? "replaying" : "unavailable"), true);
+      return false;
+    };
+    const run = async (criteria: Criteria) => {
+      if (!live()) return;
+      const answer = (found: Pick<Turn, "answer" | "notice" | "hidden" | "result" | "count">) =>
+        append({ ...found, question, criteria, date: Date.now(), fr });
+      const place = criteria.to ?? criteria.from;
+      let route: Parameters<typeof findOne>[1]["route"];
+      if (place) {
+        setActing("search");
+        setReading(place.replace(/^[a-z]/, (letter) => letter.toUpperCase()));
+        const board = await boardOf(place, criteria.to ? "arrivals" : "departures", signal);
+        if (signal.aborted) return;
+        if (!board.aircraft) {
+          respond(board.known ? t("noBoard", { place: board.label }) : t("noAirport"), true);
+          return;
+        }
+        route = { label: board.label, aircraft: board.aircraft };
+      }
+      const { traffic, filters, viewKey } = latest.current;
+      const world = { fr, traffic, filters, route, view: centre(viewKey), seen: isAgain(question) ? turns : undefined };
+      if (criteria.mode === "find") {
+        const found = findOne(criteria, world);
+        setSettled(found.result ? "found" : "rest");
+        answer(found);
+        return;
+      }
+      const { filters: next, ...said } = filterMap(criteria, world);
+      if (next) {
+        setUndo(() => () => setFilters(filters));
+        setFilters(next);
+      }
+      setSettled("filter");
+      answer(said);
+    };
     const find = async (place: string) => pickAirport(await api.searchAirports(place, signal));
-    const screen = () => ({
-      flight, fr, path, airports, etaSeconds: card?.etaSeconds, traffic: filterAircraft(traffic, filters),
-    });
-    // What closes the panel clears it first, so an older answer does not flash by.
-    const leave = () => setTurns([]);
+
     const open = async (target: Airport) => {
       await show("airport");
-      if (signal.aborted) return;
-      leave();
+      if (!unchanged()) return;
       openAirport(target);
     };
+    /** What to say if the model can do no better with a command that led nowhere. */
+    let deadEnd: string | undefined;
     /** Carries out a command. False: it was only a guess, so the question goes to the model. */
     async function act(result: Result): Promise<boolean> {
       if (result.menu) {
-        if (result.menu === "Weather" || result.menu === "Filters")
-          await show(result.menu === "Weather" ? "weather" : "filter");
-        if (!signal.aborted) menu(result.menu);
+        if (result.menu === "Weather" || result.menu === "Filters") await show(result.menu === "Weather" ? "weather" : "filter");
+        if (unchanged()) menu(result.menu);
         return true;
       }
       if (result.weather) {
@@ -215,8 +355,13 @@ export default function JetPanel({
       if (target) {
         await show("search");
         if (signal.aborted) return true;
-        leave();
-        openFlight(target);
+
+        if (!unchanged()) return true;
+        const current = result.flight
+          ? latest.current.traffic.find((f) => f.icao24 === target.icao24 && f.callsign === target.callsign)
+          : target;
+        if (!current) respond(t("noLonger"), true);
+        else openFlight(current);
         return true;
       }
       if (result.text) {
@@ -232,10 +377,10 @@ export default function JetPanel({
             throw error;
           })
         : undefined;
-      if (signal.aborted) return true;
+      if (!unchanged()) return true;
       if (result.place && !focus && !result.soft) {
-        respond(t("noAirport"), true);
-        return true;
+        deadEnd = t("noAirport");
+        return false;
       }
       const window = result.minFt != null || result.maxFt != null;
       if (result.query || result.type || result.military || result.reset || result.ground !== undefined || window) {
@@ -244,50 +389,86 @@ export default function JetPanel({
           ? NO_FILTERS
           : {
               // An altitude or ground request narrows what is shown; a new search replaces it.
-              ...(chosen ? { ...NO_FILTERS, query: result.query ?? "", aircraftType: result.type, militaryOnly: !!result.military } : filters),
+              ...(chosen
+                ? { ...NO_FILTERS, query: result.query ?? "", aircraftType: result.type, militaryOnly: !!result.military }
+                : filters),
               ...(result.ground !== undefined ? { hideGround: result.ground } : {}),
               ...(window ? { minAltitudeFt: result.minFt ?? null, maxAltitudeFt: result.maxFt ?? null } : {}),
             };
-        const found = filterAircraft(traffic, next).length;
+        const found = filterAircraft(latest.current.traffic, next).length;
         // An empty map helps nobody: keep it as it was, unless Jet is about to fly somewhere else.
         if (!found && !focus && !result.reset) {
           const place = result.query && !result.type ? await find(result.query) : undefined;
           if (signal.aborted) return true;
-          if (place) await open(place);
-          else respond(t("none"), true);
-          return true;
+          if (place) {
+            await open(place);
+            return true;
+          }
+          deadEnd = t("none");
+          return false;
         }
         const before = filters;
         setUndo(() => () => setFilters(before));
         setFilters(next);
         setSettled("filter");
-        respond(t("count", { n: found }));
+        respond(t(result.reset ? "cleared" : "count", { n: found }));
       }
       if (focus) {
-        await open(focus);
+        if (!signal.aborted) openAirport(focus);
         return true;
       }
       return !result.soft;
     }
     try {
-      const result = local(question, screen());
+      if (shown && !flight && opensLast(question)) {
+        view(shown, question);
+        return;
+      }
+      const criteria = given ?? parse(question, traffic, lastWith(turns, "criteria")?.criteria);
+      if (criteria) {
+        await run(criteria);
+        return;
+      }
+      const subject = await pointedAt(question, signal);
+      if (!subject && ONE_AIRCRAFT.test(normalize(question))) {
+        respond(shown ? t("noLonger") : t("pickOne"), true);
+        return;
+      }
+      const result = local(question, {
+        flight: subject,
+        fr,
+        path: flight ? path : undefined,
+        airports,
+        etaSeconds: subject && flightCard(subject, airports, Date.now() / 1000).etaSeconds,
+        traffic: inView,
+      });
+      if (result && (result.type || result.query || result.flight || result.military) && !result.place && !live()) return;
       if (result && (await act(result))) return;
       if (signal.aborted) return;
       setActing("think");
-      const context = online && !paused() ? await gather(question, signal) : null;
+      const context = online && !paused() ? await gather(question, subject, signal) : null;
       if (signal.aborted) return;
-      const said = turns.filter((turn) => !turn.notice).flatMap((turn) => [turn.question, turn.answer]);
+      const said = turns
+        .filter((turn) => !turn.notice && Date.now() - turn.date < 30 * 60_000)
+        .slice(-2)
+        .flatMap((turn) => [turn.question, turn.answer]);
       const reply = context && (await askModel(question, context, said, signal));
       if (signal.aborted) return;
       if (reply && "action" in reply) {
-        setFailed(false);
-        const asked = fromModel(reply.action, filterAircraft(traffic, filters));
-        if (!asked || !(await act(asked))) respond(t("cannot"), true);
+        // An action was meant for the map as it was; an answer in words still holds.
+        if (!unchanged()) return;
+        const search = fromProposal(reply.action, question);
+        if (search) {
+          await run(search);
+          return;
+        }
+        const proposed = fromModel(reply.action, filterAircraft(latest.current.traffic, filters));
+        if (!proposed || !(await act(proposed))) respond(deadEnd ?? t("cannot"), true);
         return;
       }
-      setFailed(!reply);
+      setFailed(!reply && online);
       if (reply) setSettled("found");
-      respond(reply ? reply.answer : t(online ? "offline" : "off"), !reply);
+      respond(reply ? reply.answer : (deadEnd ?? t(online ? "offline" : "off")), !reply);
     } catch {
       if (!signal.aborted) respond(t("failed"), true);
     } finally {
@@ -299,116 +480,123 @@ export default function JetPanel({
       }
     }
   }
+  const empty = !turns.length && !asked && !browsing;
+  const jet = <JetScene scene={scene} fr={uiFrench} />;
   return (
-    <div className="jet-panel" data-scene={scene}>
-      <div className="jet-title">
-        <strong>Jet</strong>
-        <span>{contextLabel}</span>
-        <button
-          type="button"
-          className="jet-settings"
-          aria-label={t("settings")}
-          title={t("settings")}
-          aria-expanded={settings}
-          onClick={() => setSettings(!settings)}
-        >
-          {online && !paused() ? t("cloud") : t("local")}
-          <svg
-            width="13"
-            height="13"
-            viewBox="0 0 16 16"
-            aria-hidden="true"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-          >
-            <path d="M1 5h4m4 0h6M1 11h7m4 0h3" />
-            <circle cx="7" cy="5" r="2" />
-            <circle cx="10" cy="11" r="2" />
-          </svg>
+    <div className={empty ? "jet-panel jet-empty" : "jet-panel"} data-scene={scene}>
+      <header className="jet-title">
+        {!empty && jet}
+        <div>
+          <strong>Jet</strong>
+          <small>{status}</small>
+        </div>
+        <button type="button" className="jet-tool" disabled={busy || !history.ready} aria-label={t("newChat")} title={t("newChat")} onClick={() => switchChat("")}>
+          <LineIcon name="plus" />
         </button>
-      </div>
-      <JetScene scene={scene} fr={fr} />
-      {card && (
-        <div className="jet-card">
-          <strong>{card.from || card.to ? `${card.from ?? "?"} → ${card.to ?? "?"}` : t("noRoute")}</strong>
-          {status && <span>{status}</span>}
-          {card.emergency && <span className="jet-alert">{card.emergency.code} · {card.emergency.label}</span>}
-          {card.late && <small>{t("late")}</small>}
-          {card.unconfirmed && (card.from || card.to) && <small>{t("usual")}</small>}
-        </div>
-      )}
-      {settings && (
-        <div className="jet-prefs">
-          <label>
-            <input
-              type="checkbox"
-              checked={online}
-              disabled={busy}
-              onChange={(e) => {
-                setOnline(e.target.checked);
-                setTurns([]);
-                setFailed(false);
-              }}
-            />{" "}
-            {t("ai")}
-          </label>
-          <small>{t("privacy")}</small>
-        </div>
-      )}
-      <div className="jet-answer" aria-live="polite">
-        {(asked || last) && <small className="jet-asked">{asked || last!.question}</small>}
-        {asked ? <JetThinking label={reading ? t("reading", { place: reading }) : t("wait")} /> : last && <p key={turns.length + last.question}>{last.answer}</p>}
-      </div>
-      {undo && (
         <button
           type="button"
-          className="jet-undo"
-          disabled={busy}
+          className="jet-tool"
+          disabled={busy || !history.ready}
+          aria-label={t("history")}
+          title={t("history")}
+          aria-expanded={browsing}
           onClick={() => {
-            undo();
-            setUndo(null);
-            setTurns([]);
+            if (!browsing) history.refresh();
+            browse(!browsing);
           }}
         >
-          {t("undo")}
+          <LineIcon name="clock" />
         </button>
+      </header>
+      {card?.emergency && (
+        <p className="jet-alert">
+          {card.emergency.code}, {card.emergency.label}
+        </p>
       )}
-      <div className="jet-choices">
-        {choices
-          .filter(([q]) => q !== last?.question)
-          .slice(0, 3)
-          .map(([q, label]) => (
-            <button
-              type="button"
-              className="jet-choice"
-              aria-label={q}
-              title={q}
-              key={q}
-              disabled={busy}
-              onClick={() => send(q)}
-            >
-              {label}
-            </button>
-          ))}
-      </div>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          void send(query);
-        }}
-      >
-        <input
-          maxLength={600}
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={t("ask")}
-          aria-label={t("ask")}
+      {history.temporary && <small role="alert">{t("temporary")}</small>}
+      {empty && (
+        <div className="jet-welcome">
+          {jet}
+          <p>{t("welcome")}</p>
+        </div>
+      )}
+      {browsing ? (
+        <HistoryView
+          threads={history.threads}
+          online={online}
+          setOnline={(on) => {
+            setOnline(on);
+            setFailed(false);
+          }}
+          resume={switchChat}
+          remove={(id) => {
+            history.remove(id);
+            setUndo(null);
+            setAbout(null);
+          }}
         />
-        <button type="submit" disabled={busy || !query.trim()} aria-label={t("send")}>
-          ↑
-        </button>
-      </form>
+      ) : (
+        <>
+          {!empty && (
+            <Conversation
+              turns={turns}
+              asked={asked}
+              reading={reading}
+              busy={busy}
+              traffic={inView}
+              airports={airports}
+              view={view}
+              undo={
+                undo
+                  ? () => {
+                      undo();
+                      setUndo(null);
+                    }
+                  : undefined
+              }
+            />
+          )}
+          {!asked && (
+            <div className="jet-choices">
+              {choices.map(({ icon, label, ask, criteria }) => (
+                <button type="button" className="jet-choice" aria-label={ask} title={ask} key={ask} disabled={busy} onClick={() => send(ask, criteria)}>
+                  <LineIcon name={icon} size={16} />
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+          <form
+            className="jet-composer"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void send(query);
+            }}
+          >
+            <input
+              disabled={!history.ready}
+              maxLength={600}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={t("ask")}
+              aria-label={t("ask")}
+              autoComplete="off"
+              enterKeyHint="send"
+            />
+            {query.trim() && (
+              <button type="submit" disabled={busy} aria-label={t("send")}>
+                <LineIcon name="up" />
+              </button>
+            )}
+          </form>
+        </>
+      )}
     </div>
   );
+}
+
+/** The middle of the map, from the key that identifies the view. */
+function centre(viewKey: string) {
+  const view = JSON.parse(viewKey || "null") as { latitude: number; longitude: number; zoom: number } | null;
+  return view && parseMapView(`${view.latitude},${view.longitude},${view.zoom}`);
 }

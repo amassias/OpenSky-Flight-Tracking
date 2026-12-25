@@ -22,6 +22,7 @@ export function flightCard(flight: Flight, airports: ReadonlyMap<string, Airport
     phase: ground ? ("ground" as const) : verticalTrend(flight.vertical_rate),
     /** Lets the model tell a short hop from a long haul instead of guessing. */
     routeKm: geometry ? Math.round(geometry.flownKm + geometry.remainingKm) : null,
+    percent: unconfirmed ? null : (geometry?.percent ?? null),
     altitudeM: ground ? null : (flight.baro_altitude ?? null),
     etaSeconds: unconfirmed || late || ground ? null : (geometry?.etaSeconds ?? null),
     unconfirmed,

@@ -129,3 +129,10 @@ it("fetches airport data only when the question is about it", () => {
   expect(wanted("Combien de temps dure un Paris New York ?")).toEqual({ conditions: false, board: [] });
   expect(wanted("Pourquoi les avions laissent des traînées ?")).toEqual({ conditions: false, board: [] });
 });
+
+it("reports replay and the current filter state without exporting the operator index",()=>{
+ const screen={mode:"replay",available:true,filters:2,country:"FR",weather:["radar"]};
+ const data=buildContext({traffic:[flight],now,screen});
+ expect(data.map).toMatchObject(screen);
+ expect(JSON.stringify(data).length).toBeLessThanOrEqual(2800);
+});

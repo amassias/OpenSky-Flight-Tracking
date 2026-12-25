@@ -121,7 +121,7 @@ export function local(input: string, { flight: f, traffic, fr, path, etaSeconds,
       "I filter the map, open a flight or an airport and answer aviation questions. Try “Show A380s”, “Open Nice” or “What’s the weather in Lyon?”.",
     );
   if (
-    /^(?:reset(?: filters)?|(?:clear|remove) (?:the )?filters?|(?:reinitialise|efface|enleve|retire|supprime) (?:les |le |tous les )?filtres??|tout afficher|show all|(?:affiche|montre|show)(?:[- ]moi| me)? (?:tous les |all (?:the )?)(?:avions|vols|planes|aircraft|flights))$/.test(q)
+    /^(?:reset(?: filters)?|(?:clear|remove|drop) (?:(?:all )?(?:the |my )?)?filters?|(?:reinitialis|effac|enlev|retir|supprim|vir|annul|desactiv)(?:e|er|ez) (?:les |le |tous les |mes |ce )?filtres?|tout (?:afficher|montrer)|(?:affiche|montre)(?:[- ]moi)? tout|show (?:all|everything)|(?:affiche|montre|show)(?:[- ]moi| me)? (?:tous les |all (?:the )?)(?:avions|vols|planes|aircraft|flights))$/.test(q)
   )
     return { reset: true };
   if (
@@ -235,6 +235,7 @@ export function local(input: string, { flight: f, traffic, fr, path, etaSeconds,
       // "Ouvre Lyon" means a place; "cherche Air France" means a filter.
       if (opens.test(said) && !/\d/.test(term))
         return / (the|la|le|les|ma|mon|my|une?|a) /.test(q) ? null : { place: term };
+      if (/\b(une?|les|des|du|the|company|companies|compagnie|airlines?|here|ici|with|qui|that|from)\b/.test(term)) return null;
       return { query: term };
     }
   }

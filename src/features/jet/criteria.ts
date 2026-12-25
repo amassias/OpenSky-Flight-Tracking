@@ -1,0 +1,287 @@
+import type { Flight } from "../../shared/types";
+import { families } from "./actions";
+import operators from "./operators.json";
+import { normalize } from "./places";
+
+/** What to look for among the visible aircraft. Every field narrows the search; docs/adr/0020. */
+export interface Criteria {
+  /** ISO countries of the operator, comma-separated: never the registration or the airport. */
+  country?: string;
+  airline?: string;
+  /** ICAO type codes, their common start or a manufacturer, comma-separated. */
+  type?: string;
+  military?: boolean;
+  minFt?: number;
+  maxFt?: number;
+  /** A place, by name or code. */
+  to?: string;
+  from?: string;
+  moving?: "climbing" | "descending";
+  sort?: Sort;
+  /** Show one as a card, or filter the map on all of them. */
+  mode: "find" | "filter";
+}
+export type Sort = "largest" | "smallest" | "highest" | "lowest" | "fastest" | "slowest";
+type Slots = Omit<Criteria, "mode">;
+
+export const OPERATORS = operators as unknown as Record<string, [country: string, name: string]>;
+
+/** Words for "from this country", French then English. Endings and small typos are handled below. */
+const NATIONALITIES = `AE emirien emirati;AR argentin argentinian;AT autrichien austrian;AU australien australian;BE belge belgian;BR bresilien brazilian;
+BG bulgare bulgarian;CA canadien canadian;CH suisse helvetique swiss;CL chilien chilean;CN chinois chinese;CO colombien colombian;CY chypriote cypriot;CZ tcheque czech;
+DE allemand german;DK danois danish;DZ algerien algerian;EE estonien estonian;EG egyptien egyptian;ES espagnol spanish;ET ethiopien ethiopian;FI finlandais finnois finnish;
+FR francais french;GB anglais britannique british english;GR grec grecque greek;HK hongkongais;HR croate croatian;HU hongrois hungarian;ID indonesien indonesian;IE irlandais irish;
+IL israelien israeli;IN indien indian;IS islandais icelandic;IT italien italian;JP japonais japanese;KE kenyan;KR coreen korean;KW koweitien kuwaiti;LB libanais lebanese;LT lituanien lithuanian;
+LU luxembourgeois;LV letton latvian;MA marocain moroccan;MT maltais maltese;MX mexicain mexican;MY malaisien malaysian;NL neerlandais hollandais dutch;NO norvegien norwegian;
+NZ neozelandais;PH philippin filipino;PK pakistanais pakistani;PL polonais polish;PT portugais portuguese;QA qatari qatarien;RO roumain romanian;RS serbe serbian;RU russe russian;
+SA saoudien saudi;SE suedois swedish;SG singapourien singaporean;SN senegalais senegalese;TH thailandais thai;TN tunisien tunisian;TR turc turque turkish;TW taiwanais taiwanese;
+UA ukrainien ukrainian;US americain american etatsunien;VN vietnamien vietnamese;ZA sudafricain`
+  .split(";")
+  .flatMap((entry) => {
+    const [country, ...words] = entry.trim().split(" ");
+    return words.map((word) => [word, country] as const);
+  });
+const NATIONALITY = new Map(NATIONALITIES);
+
+function distance(a: string, b: string) {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(next[j - 1] + 1, row[j] + 1, row[j - 1] + Number(a[i - 1] !== b[j - 1]));
+    row = next;
+  }
+  return row[b.length];
+}
+/** The closest entry of a word list, if it is close enough to be a typo. */
+function closest(word: string, list: readonly string[]) {
+  const allowed = word.length >= 8 ? 2 : word.length >= 6 ? 1 : 0;
+  let best: string | undefined;
+  let least = allowed + 1;
+  for (const known of list) {
+    if (Math.abs(known.length - word.length) > allowed || known[0] !== word[0]) continue;
+    const gap = distance(word, known);
+    if (gap < least) [best, least] = [known, gap];
+  }
+  return best;
+}
+const endings = (word: string) => [word, word.replace(/s$/, ""), word.replace(/e?s?$/, ""), word.replace(/nes?$/, ""), word.replace(/tes?$/, "")];
+function nationality(word: string) {
+  for (const form of endings(word)) if (NATIONALITY.has(form)) return NATIONALITY.get(form);
+  if (KNOWN_WORDS.has(word)) return undefined;
+  const bare = word.length > 6 ? word.replace(/(?:nes|es|ne|e|s)$/, "") : word;
+  const close = closest(bare, NATIONALITIES.map(([name]) => name)) ?? closest(word, NATIONALITIES.map(([name]) => name));
+  return close && NATIONALITY.get(close);
+}
+
+/** Words that carry no criterion of their own. Anything else is something this parser did not understand. */
+const KNOWN_WORDS = new Set(
+  `trouve trouver trouves cherche chercher recherche montre montrer montres affiche afficher filtre filtrer donne donner vois voir voudrais veux veut aimerais existe
+ moi me nous toi tu te peux pourrais peut je j ai as a t y il elle ils en est ce que qu quoi c qui quel quels quelle quelles lequel laquelle
+ un une des du de la le les l d s au aux ou sur dans et avec par pour plus tres pas aussi bien alors seulement uniquement juste tous toutes tout toute
+ vol vols avion avions appareil appareils compagnie compagnies aerienne aeriennes aerien ligne lignes
+ ici la vue ecran carte zone coin moment actuellement maintenant cette cet mon ma visible visibles autour proche stp svp plait s te vous
+ volent vole volant passe passent circulent va vont
+ find search show me filter give get list display see look for want would like can could you please i there is are any some the an of in on at my this view map screen area right now here currently
+ and which what who one ones only just all flight flights plane planes aircraft airplane airplanes airline airlines carrier carriers company companies flying being s that jet`
+    .split(/\s+/),
+);
+const FLIGHT_WORDS = ["compagnie", "compagnies", "aerienne", "aeriennes", "avions", "appareil", "aircraft", "airline", "airlines", "carrier", "company", "flights", "planes"];
+const HERE = /\b(?:ici|vue|ecran|carte|zone|coin|visibles?|here|view|map|screen|area)\b/;
+
+const TYPES: [RegExp, string][] = [
+  [/\b(?:jumbos?(?: jets?)?)\b/, "B74"],
+  [/\b(?:airbus )?(a ?(?:220|3[1-8]0|319|321))s?\b/, ""],
+  [/\b(?:boeings? )?(?:b ?)?(7[0-8]7)s?\b/, ""],
+  [/\batrs?(?: ?[47]2)?\b/, "AT4, AT7"],
+  [/\b(?:embraer )?(e1[79][05]|e2[79]5)s?\b/, ""],
+  [/\b(a[123]\d[nk]|a35k|b[37][0-9][0-9a-z]|b7[0-9][a-z]|at7\d|crj\w|dh8[a-d]|e75[ls]|c17|c130|a400|gl[5-8]t|glex)\b/, ""],
+  [/\b(airbus|boeing|embraer|bombardier|cessna|dassault|gulfstream|pilatus)s?\b/, ""],
+];
+const SORTS: [RegExp, Sort][] = [
+  [/\b(?:le |la |les |the )?(?:plus (?:gros|grosse|grand|grande)s?|biggest|largest)\b/, "largest"],
+  [/\b(?:le |la |les |the )?(?:plus petite?s?|smallest)\b/, "smallest"],
+  [/\b(?:le |la |les |the )?(?:plus (?:haute?s?)|highest)\b/, "highest"],
+  [/\b(?:le |la |les |the )?(?:plus (?:basse?s?|bas)|lowest)\b/, "lowest"],
+  [/\b(?:le |la |les |the )?(?:plus (?:rapides?|vite)|fastest)\b/, "fastest"],
+  [/\b(?:le |la |les |the )?(?:plus (?:lente?s?|lentement)|slowest)\b/, "slowest"],
+];
+const TO = "vers|pour|a destination d[eu]|en direction d[eu]|(?:qui )?(?:vont|va|allant|arrivent|arrivant|atterrissent|se posent) (?:a|au|aux|en|vers)|(?:going|headed|bound|flying) (?:to|for)|(?:landing|arriving) (?:at|in)|to";
+const FROM = "depuis|en provenance d[eu]|(?:qui )?(?:viennent|vient|venant|partent|partant|partis?) d[eu]|(?:coming|departing|departed) from|from";
+const END = "(?= (?:ici|la|here|now|maintenant|actuellement|en ce moment|stp|svp|please)\\b| (?:" + FROM + "|" + TO + ") |$)";
+const toPlace = new RegExp(`\\b(?:${TO}) (.+?)${END}`);
+const fromPlace = new RegExp(`\\b(?:${FROM}) (.+?)${END}`);
+
+const plain = (text: string) => normalize(text).replace(/œ/g, "oe").replace(/[^a-z0-9]+/g, " ").trim();
+const GENERIC_END = / (?:air lines|airlines?|airways|aviation|international|lines|cargo)$/;
+/** Names too ordinary to stand for an airline on their own. */
+const COMMON = new Set(["hello", "mango", "peach", "viva", "niki", "l", "88", "direct", "national", "regional", "royal", "central", "air", "american", "euroline"]);
+
+const catalogue = new Map(Object.values(OPERATORS).map(([, name]) => [plain(name), name]));
+function airlineIn(q: string, traffic: readonly Flight[]) {
+  const names = new Map(catalogue);
+  for (const flight of traffic) {
+    const name = flight.airline_name?.trim();
+    if (!name) continue;
+    names.set(plain(name), name);
+    const brand = plain(name).replace(GENERIC_END, "");
+    if (brand.length > 2 && !nationality(brand)) names.set(brand, brand.length === plain(name).length ? name : brand);
+  }
+  let best = "";
+  for (const known of names.keys())
+    if (known.length > best.length && known.length > 2 && !COMMON.has(known) && !NATIONALITY.has(known) && ` ${q} `.includes(` ${known} `)) best = known;
+  return best ? { words: best, name: names.get(best)! } : undefined;
+}
+
+/** Another one of the same: "un autre", "le suivant", "next one". */
+export const AGAIN = /^(?:(?:et|montre|trouve|donne|affiche|show|find|give)(?: (?:moi|m|me))?(?: en)? )?(?:(?:un|une|the|le|la) )?(?:autres?|another|suivante?|next|encore(?: une?)?|again)(?: (?:one|vol|avion|flight|plane))?(?: (?:stp|svp|please))?$/;
+/** The flight just shown: "ouvre ce vol", "ouvre-le", "select it". */
+export const OPEN_LAST = /^(?:ouvre|ouvrir|ouvres|selectionne|choisis|suis|montre|affiche|voir|open|select|follow|show)(?: (?:moi|me))? (?:le|la|celui la|celui ci|celle la|(?:ce|cet|le|this|that|the) (?:vol|avion|flight|plane|one)|it|this|that)(?: (?:sur la carte|on the map))?(?: (?:stp|svp|please))?$/;
+export const isAgain = (question: string) => AGAIN.test(plain(question));
+export const opensLast = (question: string) => OPEN_LAST.test(plain(question));
+
+/**
+ * Reads a search when the whole sentence is understood. One unknown word and the question goes to the
+ * model instead: half a request must never be carried out as if it were the whole one.
+ */
+export function parse(question: string, traffic: readonly Flight[], previous?: Criteria): Criteria | undefined {
+  let q = plain(question).replace(/^(?:jet |ok |dis )+/, "");
+  if (previous && AGAIN.test(q)) return { ...previous, mode: "find" };
+  if (previous && /^(?:et maintenant|what about now|and now)$/.test(q)) return previous;
+  const asked = q;
+  const followUp = !!previous && /^(?:et|and|ou|plutot|what about|how about|only|seulement) /.test(q);
+  if (followUp) q = q.replace(/^(?:what|how) about /, "");
+  // "Combien d'A380 a Emirates ?" is about a fleet, not about the map.
+  if (/\b(?:combien|how many)\b/.test(q)) {
+    if (!HERE.test(q)) return;
+    q = q.replace(/\b(?:combien|how many)\b/, " ");
+  }
+  if (/\ba vole\b|\bdu monde\b|\bin the world\b/.test(q)) return;
+  const slots: Slots = {};
+  const take = (pattern: RegExp) => {
+    const match = q.match(pattern);
+    if (match) q = q.replace(match[0], " ").replace(/\s+/g, " ").trim();
+    return match;
+  };
+
+  const height = take(/\b(?:(?:volant |flying )?(?:(au dessus|plus haut que|above|over)|(en dessous|sous|plus bas que|below|under)))(?: d[eu]| of)? (?:(?:fl|niveau) ?(\d{2,3})|(\d{1,2} \d{3}|\d{3,5}) ?(ft|pieds|feet|m|metres|meters)?)\b/);
+  if (height) {
+    const value = height[3] ? +height[3] * 100 : +height[4].replace(" ", "");
+    const feet = Math.round(/^m/.test(height[5] ?? "") ? value * 3.28084 : value);
+    if (height[1]) slots.minFt = feet;
+    else slots.maxFt = feet;
+  }
+  const airline = airlineIn(q, traffic);
+  if (airline) {
+    take(new RegExp(`\\b${airline.words}\\b`));
+    slots.airline = airline.name;
+  }
+  const types: string[] = [];
+  for (const [pattern, codes] of TYPES) {
+    for (let match = take(pattern); match; match = take(pattern)) {
+      const name = (match[1] ?? "").replace(" ", "");
+      const type = codes || families[name] || families["b" + name] || name.toUpperCase();
+      if (!types.includes(type)) types.push(type);
+    }
+  }
+  if (types.length) slots.type = types.join(", ");
+  if (take(/\b(?:militaires?|military|armee|air force)\b/)) slots.military = true;
+  for (const [pattern, sort] of SORTS) if (!slots.sort && take(pattern)) slots.sort = sort;
+  if (take(/\b(?:en descente|descendent|descend|descendant|descending)\b/)) slots.moving = "descending";
+  if (take(/\b(?:en montee|montent|climbing)\b/)) slots.moving = "climbing";
+  const from = take(fromPlace)?.[1];
+  const to = take(toPlace)?.[1];
+  const countries: string[] = [];
+  const unknown: string[] = [];
+  for (const word of q.split(" ")) {
+    if (!word || KNOWN_WORDS.has(word)) continue;
+    const country = nationality(word);
+    if (country) {
+      if (!countries.includes(country)) countries.push(country);
+    } else if (!closest(word, FLIGHT_WORDS)) unknown.push(word);
+  }
+  if (unknown.length || countries.length > 4) return;
+  if (countries.length) slots.country = countries.join(",");
+  for (const [field, value] of [["to", to], ["from", from]] as const) {
+    if (!value) continue;
+    const place = value.replace(/^(?:l|la|le|les|the|aeroport d[eu]|aeroport) /, "");
+    // "Pour moi" and "to see" name no place.
+    if (!/^[a-z][a-z ]{2,30}$/.test(place) || place.split(" ").every((word) => KNOWN_WORDS.has(word)) || nationality(place)) return;
+    slots[field] = place;
+  }
+  if (!Object.keys(slots).length) return;
+  if (followUp) return merge(previous!, slots);
+
+  const opens = /\b(?:ouvre|ouvrir|open|suis|follow)\b/.test(asked);
+  const verb = /\b(?:trouve[rs]?|(?:re)?cherche[r]?|montre[rs]?|affiche[r]?|filtre[r]?|donne[r]?|voir|vois|veux|voudrais|find|search|show|filter|give|display|see|want|list)\b/.test(asked);
+  const about = /\b(?:vols?|avions?|appareils?|compagnies?|comapgnies?|flights?|planes?|aircraft|airlines?|carriers?)\b/.test(asked);
+  if (opens || (!verb && !about && !HERE.test(asked))) return;
+  // The biggest aircraft there is, or the biggest one here? Without a hint, that is general knowledge.
+  if ((slots.sort === "largest" || slots.sort === "smallest") && !verb && !HERE.test(asked)) return;
+  const shows = /\b(?:filtre[r]?|filter|uniquement|seulement|only)\b/.test(asked)
+    || (/\b(?:montre[rs]?|affiche[r]?|voir|show|display|see)\b/.test(asked) && !/\b(?:un|une|one|a|an)\b/.test(asked.replace(/\b(?:y )?a t (?:il|elle)\b/g, "")));
+  return { ...slots, mode: shows && filterable(slots) ? "filter" : "find" };
+}
+
+/** A route, a ranking or a movement cannot be expressed as a map filter. */
+const filterable = (slots: Slots) => !slots.to && !slots.from && !slots.sort && !slots.moving;
+
+function merge(previous: Criteria, slots: Slots): Criteria {
+  const next = { ...previous, ...slots };
+  if (slots.country && !slots.airline) delete next.airline;
+  if (slots.airline && !slots.country) delete next.country;
+  if (next.mode === "filter" && !filterable(next)) next.mode = "find";
+  return next;
+}
+
+const SORT_NAMES = new Set<unknown>(SORTS.map(([, sort]) => sort));
+const FIELDS = new Set(["do", "mode", "country", "airline", "type", "military", "minFt", "maxFt", "to", "from", "moving", "sort"]);
+const COUNTRIES = new Set(Object.values(OPERATORS).map(([country]) => country));
+
+/** Checks a search proposed by the model. One unexpected field and all of it is refused. */
+export function fromProposal(input: unknown, question: string): Criteria | undefined {
+  if (!input || typeof input !== "object") return;
+  const a = input as Record<string, unknown>;
+  if (a.do !== "search" || Object.keys(a).some((key) => !FIELDS.has(key))) return;
+  const slots: Slots = {};
+  const words = (value: unknown) => (typeof value === "string" && /^[\p{L}\p{N}][\p{L}\p{N}' .,&!-]{1,39}$/u.test(value.trim()) ? value.trim() : undefined);
+  const feet = (value: unknown) => (typeof value === "number" && value >= 0 && value <= 60_000 ? Math.round(value) : undefined);
+  const given = (value: unknown) => value !== undefined && value !== null && value !== "" && value !== false;
+  if (given(a.country)) {
+    const list = typeof a.country === "string" ? a.country.toUpperCase().split(/[ ,]+/) : [];
+    if (!list.length || list.length > 4 || list.some((country) => !COUNTRIES.has(country))) return;
+    slots.country = list.join(",");
+  }
+  for (const key of ["airline", "to", "from"] as const) {
+    if (!given(a[key])) continue;
+    const value = words(a[key]);
+    if (!value) return;
+    slots[key] = key === "airline" ? value : normalize(value);
+  }
+  if (given(a.type)) {
+    const name = words(a.type)?.toLowerCase();
+    if (!name || !/^[a-z0-9, -]{2,24}$/.test(name)) return;
+    slots.type = families[name] ?? families["b" + name] ?? name.toUpperCase();
+  }
+  if (given(a.military)) {
+    if (a.military !== true) return;
+    slots.military = true;
+  }
+  for (const key of ["minFt", "maxFt"] as const) {
+    if (!given(a[key])) continue;
+    const value = feet(a[key]);
+    if (value === undefined) return;
+    slots[key] = value;
+  }
+  if (given(a.moving)) {
+    if (a.moving !== "climbing" && a.moving !== "descending") return;
+    slots.moving = a.moving;
+  }
+  if (given(a.sort)) {
+    if (!SORT_NAMES.has(a.sort)) return;
+    slots.sort = a.sort as Sort;
+  }
+  if (!Object.keys(slots).length) return;
+  // The map only changes when the visitor asked to see it change.
+  const shows = /\b(?:filtr\w*|filter|affich\w*|montr\w*|voir|garde|only|show|display|see|keep)\b/i.test(normalize(question));
+  return { ...slots, mode: a.mode === "filter" && shows && filterable(slots) ? "filter" : "find" };
+}

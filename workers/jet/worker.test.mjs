@@ -114,13 +114,13 @@ test("leaves room for a detailed answer only when asked", async () => {
   assert.equal((await sent({ question: "Pourquoi ?" })).max_tokens, 160);
   assert.ok((await sent({ question: "Explique en détail" })).max_tokens >= 400);
 });
-const ask = async (question, answer, can = "act") => {
+const ask = async (question, answer, can = "act", extra = {}) => {
   let system;
   const response = await worker.fetch(
     new Request("https://jet.test/ask", {
       method: "POST",
       headers: { origin: "http://127.0.0.1:4173", "content-type": "application/json" },
-      body: JSON.stringify({ question, can }),
+      body: JSON.stringify({ question, can, ...extra }),
     }),
     {
       AI: { run: async (_, input) => ((system = input.messages[0].content), { response: answer }) },
@@ -143,4 +143,20 @@ test("offers no action to an older page, or for a how-to question", async () => 
 });
 test("never shows a broken action as an answer", async () => {
   assert.equal((await ask("Montre la pluie", "ACTION {oops")).body.reason, "unavailable");
+});
+
+test("offers the search only to a page that can run it", async () => {
+  const search = 'ACTION {"do":"search","mode":"find","country":"NO"}';
+  const next = await ask("Un norvégien dans le coin ?", search, "act", { search: true });
+  assert.match(next.system, /"do":"search"/);
+  assert.deepEqual(next.body, { action: { do: "search", mode: "find", country: "NO" } });
+  const older = await ask("Un norvégien dans le coin ?", search);
+  assert.doesNotMatch(older.system, /"do":"search"/);
+  assert.equal(older.body.action, undefined);
+});
+test("never searches for a how-to question", async () => {
+  assert.doesNotMatch((await ask("Comment chercher un vol ?", "Avec la barre.", "act", { search: true })).system, /"do":"search"/);
+});
+test("only accepts an exact action envelope", async () => {
+  assert.equal((await ask("show flights", 'Text ACTION {"do":"reset"}')).body.action, undefined);
 });

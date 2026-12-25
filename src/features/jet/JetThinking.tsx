@@ -9,7 +9,6 @@ export function JetThinking({ label }: { label: string }) {
         <img src={icon} alt="" width="22" height="19" />
       </span>
       {label}
-      <span className="jet-dots" aria-hidden="true"><i /><i /><i /></span>
     </p>
   );
 }

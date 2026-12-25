@@ -1288,3 +1288,14 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
 
 .chart-inspector { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
 .altitude-chart:has(~ .chart-inspector:focus-visible) { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: var(--r-xs); }
+
+.map-clear { position: absolute; top: calc(100% + 14px); left: 0; display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: var(--panel); box-shadow: var(--shadow-float); font-size: .8125rem; font-weight: 600; cursor: pointer; }
+.map-clear .icon { color: var(--quiet); }
+.map-clear:hover .icon { color: var(--text); }
+.app:has(.map-clear) .map-status { top: calc(var(--edge) + 44px); }
+.app:has(.map-clear) .emergency-banner { top: calc(var(--edge) + 87px); }
+@media (max-width: 900px) {
+  .map-clear { top: calc(100% + 16px); left: -30px; }
+  .app:has(.map-clear) .map-status { top: calc(var(--edge) + 48px); }
+}
+@media (max-width: 900px), (pointer: coarse) { .map-clear::after { content: ""; position: absolute; inset: -4px 0; } }

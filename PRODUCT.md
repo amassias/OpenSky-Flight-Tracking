@@ -38,7 +38,7 @@ SkyTrace brings live viewport traffic, airport movement history, an interactive 
 - One search field finds aircraft on the map (callsign, registration, type) and airports. Filters (altitude window, ground traffic, airline/type text), aircraft labels, airport markers and units (aviation or metric) are display options stored in the browser.
 - The map supports light and dark themes, browser geolocation with an accuracy radius, responsive layouts, keyboard support, and local browser preferences.
 - OpenStreetMap provides map tiles. Live traffic uses public ADS-B fallbacks when OpenSky cannot be reached; provider limits and missing history must be presented honestly and must not erase the last useful snapshot.
-- No account or personal flight history is created; browser storage is limited to interface preferences, recent airports, and favourites.
+- No account or personal flight history is created; browser storage is limited to interface preferences, recent airports, favourites, and conversations with Jet, which stay in the browser until deleted.
 
 ## Brand Commitments
 

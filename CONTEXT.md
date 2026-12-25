@@ -22,7 +22,10 @@ Shared vocabulary for code, docs, issues and agents. Use these words exactly; if
 | **Map dock** | The bar at the bottom of the map: Settings, Weather, Filters, Widgets and Playback. In code, `MapDock`. |
 | **Jet** | The assistant opened from the map dock. It handles commands in the browser and sends other questions to the online model. |
 | **Scene** | One of Jet's poses, with its props and caption, tied to what Jet is doing. |
-| **Flight card** | The short summary Jet shows for the selected aircraft: route, phase, altitude and time left. Not the dock. |
+| **Result card** | The aircraft Jet found, in a conversation. It shows live values only while the aircraft is in view, and opens it. |
+| **Criteria** | What a search asks for: country of the operator, airline, type, altitude, place, order. They find one aircraft or filter the map. |
+| **Operator country** | The country of the airline behind a callsign. Never the registration or the departure airport. |
+| **Conversation** | A series of exchanges with Jet, kept in the browser until deleted. |
 | **Widget** | A small card left of the map (traffic, emergencies, airport weather, watchlist), replaced by the dock when an aircraft is selected. |
 | **Traffic panel** | The right panel with the In view, Airport and Alerts tabs. |
 | **Enrichment** | Optional short-lived lookups for a selected aircraft (route, profile, FlightAware details). Each source is labelled. |

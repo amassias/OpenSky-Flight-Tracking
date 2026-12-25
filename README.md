@@ -24,9 +24,13 @@ Coverage depends on the data providers. Unknown routes and delayed feeds are lab
 
 ## Jet
 
-Open the little plane in the map toolbar. Try “Show A380s”, “Show the rain”, “Planes above 30000 ft”, “Open flight AF1234” or “What’s the weather in Nice?”. Jet carries out the request and offers Undo for filters and weather layers. With a flight selected, Jet shows its route, altitude and the time left when it can be estimated, and you can ask when it lands or what the chart shows. Jet changes pose and props with the task, and stays still if your system asks for reduced motion. A search uses the current traffic feed. It cannot confirm every flight worldwide.
+Open the little plane in the map toolbar and ask in French or English. Jet searches the aircraft in view by airline, country of the airline, type, altitude, destination or size: “Find a French Airbus”, “Which planes are going to Nice?”, “What is the biggest plane here?”. Then say “another one”, “and the German ones?” or “open this flight”. It also carries out commands such as “Show the rain” or “Open flight AF1234”. A filter set by Jet has a name under the search field: one click removes it, and the map does not move.
 
-Jet handles map commands and common questions in the browser. For other questions it can send your question, recent messages and what is on screen (the selected flight, a summary of the visible aircraft and the airport you ask about) to Cloudflare. It answers about aviation and SkyTrace only. Jet tries Mistral first and can switch to Llama if Mistral is unavailable. Open AI settings and turn off online AI to keep the conversation local. When the [free allowance runs out](workers/jet/README.md), the local tools still work. Check generated answers against the flight card.
+The country is that of the airline, never the registration or the departure airport. A destination comes from the traffic seen around that airport, so a flight missing from it is unknown rather than going elsewhere. The route on a card is the usual one for that flight number unless it says otherwise. Jet tells you when your filters hide a match and when the data is not enough to tell. It stays still if your system asks for reduced motion.
+
+Use the clock in Jet to reopen or delete a conversation. The plus starts a new one. Chats stay in this browser, including on shared devices. When you reopen a result, Jet checks whether that flight is still visible.
+
+Jet handles map commands and common questions in the browser. For other questions it can send your question, recent messages and what is on screen (the selected flight, a summary of the visible aircraft and the airport you ask about) to Cloudflare. It answers about aviation and SkyTrace only. Jet tries Mistral first and can switch to Llama if Mistral is unavailable. Turn off online AI in the history to keep the conversation local. When the [free allowance runs out](workers/jet/README.md), the local tools still work. Check generated answers against the flight card.
 
 ## Where the data comes from
 

@@ -13,7 +13,7 @@ export function FiltersPanel({ filters, onChange, onShare }: { filters: MapFilte
   const t = useT();
   const minimum = filters.minAltitudeFt ?? 0;
   const maximum = filters.maxAltitudeFt ?? ALTITUDE_FILTER_MAX_FT;
-  const update = (patch: Partial<MapFilters>) => onChange({ ...filters, ...patch });
+  const update = (patch: Partial<MapFilters>) => onChange({ ...filters, label: undefined, ...patch });
   const text = (feet: number) => altitudeText(feet, units);
   return (
     <>
@@ -22,7 +22,9 @@ export function FiltersPanel({ filters, onChange, onShare }: { filters: MapFilte
         <input type="search" maxLength={120} value={filters.query} placeholder={t("toolbar.queryPlaceholder")} onChange={(event) => update({ query: event.target.value })} />
         <small>{t("toolbar.queryLabel")}</small>
       </label>
-      {/* Only a shared link can set these two, so they show up when there is something to remove. */}
+      {filters.country && <button type="button" className="filter-chip" aria-label={t("toolbar.removeFilter",{name:filters.country})} onClick={()=>update({country:undefined,operators:undefined})}>
+        {t("toolbar.airline")} {new Intl.DisplayNames([getLanguage()],{type:"region"}).of(filters.country)} <X size={12} aria-hidden="true"/>
+      </button>}
       {(["airline", "aircraftType"] as const).filter((field) => filters[field]?.trim()).map((field) => (
         <button key={field} type="button" className="filter-chip" aria-label={t("toolbar.removeFilter", { name: filters[field]! })} onClick={() => update({ [field]: "" })}>
           {t(`toolbar.${field}`)}: {filters[field]} <X size={12} aria-hidden="true" />

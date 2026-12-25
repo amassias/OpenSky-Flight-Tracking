@@ -493,4 +493,11 @@ export interface MapView {
   zoom: number;
 }
 
-export type FlightRouteResponse = Partial<Flight> & { success: boolean; callsign: string };
+export type FlightRouteResponse = Partial<Flight> & {
+  success: boolean;
+  callsign: string;
+  departure_airport_iata?: string | null;
+  departure_airport_city?: string | null;
+  arrival_airport_iata?: string | null;
+  arrival_airport_city?: string | null;
+};

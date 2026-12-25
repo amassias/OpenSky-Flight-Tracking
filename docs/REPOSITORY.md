@@ -43,6 +43,7 @@ Les catalogues et assets versionnés sont nécessaires à l’exécution : un fi
 
 - `scripts/build_airline_codes.py` produit `src/shared/airlineCodes.ts`.
 - `scripts/import_airline_logos.py` produit notamment `src/shared/airlineOperatorLogos.ts` et les logos publics.
+- `scripts/jet_catalog.py` produit `src/features/jet/operators.json`, à partir du catalogue des compagnies et de `data/airline-operator-countries.json`, tenu à la main.
 - `scripts/build-icons.mjs` produit `src/shared/components/icons.tsx`.
 - `scripts/build_aircraft_silhouettes.py` produit `src/assets/aircraft/models/`.
 - `node_modules/`, `dist/`, les caches Python et les résultats Playwright sont des sorties locales ignorées.

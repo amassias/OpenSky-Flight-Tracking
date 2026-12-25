@@ -8,7 +8,7 @@ import { routeConfirmed, type flightCard } from "./flightCard";
 import { profile } from "./jet";
 import { airportLabel, normalize } from "./places";
 
-/** The Worker refuses a body over 5,000 characters; the question and history take the rest. */
+/** The Worker refuses a body over 6,000 characters; the question and history take the rest. */
 const LIMIT = 2800;
 
 /** Which of the open airport's feeds a question is worth a request for. */
@@ -80,7 +80,7 @@ function best(traffic: readonly Flight[], field: "baro_altitude" | "velocity") {
 }
 
 /** Everything the model may state about this screen, each value marked for what it is. */
-export function buildContext({ flight, card, path, airport, airports, traffic, conditions, board, schedules, now }: {
+export function buildContext({ flight, card, path, airport, airports, traffic, conditions, board, schedules, now, screen }: {
   flight?: Flight | null;
   card?: ReturnType<typeof flightCard> | null;
   path?: readonly TrackPoint[];
@@ -92,6 +92,7 @@ export function buildContext({ flight, card, path, airport, airports, traffic, c
   board?: AirportBoardResponse | null;
   schedules?: Partial<Record<FlightMode, AirportScheduleResponse | null>>;
   now: number;
+  screen?: { mode:string; available:boolean; filters:number; country?:string; weather:string[] };
 }) {
   const place = (icao?: string | null, name?: string | null) => airportLabel(icao, name, airports);
   const label = (item: Flight) => item.callsign || item.registration || item.icao24;
@@ -99,6 +100,8 @@ export function buildContext({ flight, card, path, airport, airports, traffic, c
   const seen = flight && positionObservation(flight, now);
   const counts = new Map<string, number>();
   for (const item of traffic) if (item.airline_name) counts.set(item.airline_name, (counts.get(item.airline_name) ?? 0) + 1);
+  const types = new Map<string, number>();
+  for (const item of traffic) if (item.aircraft_type) types.set(item.aircraft_type, (types.get(item.aircraft_type) ?? 0) + 1);
   const highest = best(traffic, "baro_altitude");
   const fastest = best(traffic, "velocity");
   const weather = conditions?.weather;
@@ -161,7 +164,11 @@ export function buildContext({ flight, card, path, airport, airports, traffic, c
       : undefined,
     // The latest signal of each aircraft, some of them minutes old.
     map: {
+      ...screen,
       aircraft: traffic.length,
+      onGround: traffic.filter((item) => item.on_ground).length || undefined,
+      types: [...types].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, n]) => `${name} ${n}`),
+      military: traffic.filter((item) => item.military).length || undefined,
       highest: highest?.baro_altitude == null ? undefined : `${label(highest)} ${feet(highest.baro_altitude)} ft`,
       fastest: fastest?.velocity == null ? undefined : `${label(fastest)} ${kmh(fastest.velocity)} km/h`,
       airlines: [...counts].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name, n]) => `${short(name)} ${n}`),
@@ -176,5 +183,6 @@ export function buildContext({ flight, card, path, airport, airports, traffic, c
     () => context.airport && delete context.airport.arrivals,
   ];
   for (const trim of trims) if (JSON.stringify(context).length > LIMIT) trim();
+  if(JSON.stringify(context).length>LIMIT) return {...context,map:{...context.map,types:[],airlines:[],emergenciesInView:[],highest:undefined,fastest:undefined}};
   return context;
 }

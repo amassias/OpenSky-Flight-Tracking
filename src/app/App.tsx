@@ -615,7 +615,7 @@ export function App() {
   const widgets = <Widgets shown={visibleWidgets} aircraft={filteredLive} watchlist={watchlist} airports={favorites.length ? favorites : homeAirport ? [homeAirport] : []}
     onSelectFlight={selectFlight} onSelectAirport={openAirport} onOpenWatched={openWatched} onShowAlerts={() => { setMapMenu(null); setTrafficOpen(true); setTab("alerts"); }} />;
   const dockItems: DockItem[] = [
-    { id: "Jet", label: "Jet", icon: JetIcon, panel: <JetPanel key={detailsFlight?.icao24 ?? request?.airport.icao} flight={detailsFlight} path={currentTrack?.track.path} traffic={liveStates}
+    { id: "Jet", label: "Jet", icon: JetIcon, panel: <JetPanel viewKey={JSON.stringify(latestViewRef.current ?? mapView)} available={!!liveFallbackSnapshot} replaying={replaying} key={detailsFlight?.icao24 ?? request?.airport.icao} flight={detailsFlight} path={currentTrack?.track.path} traffic={liveStates}
       airport={request?.airport} airports={detailAirports} filters={filters} setFilters={setFilters} openAirport={openAirport}
       openFlight={flight => selectFlight(liveAircraftToFlight({ ...flight, origin_country: flight.origin_country ?? undefined }))} menu={setMapMenu} /> },
     { id: "Settings", label: t("dock.settings"), icon: Sliders, panel: <SettingsPanel labels={{ value: labelsEnabled, onChange: setLabelsEnabled }} trails={{ value: trailsEnabled, onChange: setTrailsEnabled }}
@@ -678,7 +678,7 @@ export function App() {
         onShowTour={() => setTourOpen(true)}
         onShowShortcuts={() => setShortcutsOpen(true)}
         search={(
-          <OmniSearch
+          <OmniSearch filterCount={activeFilterCount(filters)} filterLabel={filters.label} clearFilters={() => setFilters(NO_FILTERS)}
             focusRequest={searchFocusRequest}
             aircraft={liveStates}
             recent={recent}

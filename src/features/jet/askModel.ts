@@ -36,8 +36,7 @@ export async function askModel(question: string, context: object, history: strin
       headers: { "Content-Type": "application/json" },
       credentials: "omit",
       referrerPolicy: "no-referrer",
-      // `can` tells the Worker that this page knows how to carry out an action.
-      body: JSON.stringify({ question, context, history: history.slice(-4).map((s) => s.slice(0, 320)), can: "act" }),
+      body: encodeRequest(question, context, history),
       signal: AbortSignal.any([signal, AbortSignal.timeout(18000)]),
     });
     const data = await response.json();
@@ -54,4 +53,24 @@ export async function askModel(question: string, context: object, history: strin
   if (refused) throw new Error("Question refused");
   resumeAt = Date.now() + 60000;
   return null;
+}
+
+/**
+ * `can` and `search` tell the Worker what this page knows how to carry out; an older Worker ignores `search`.
+ * Keep full message pairs. The server checks both bytes and serialized characters.
+ */
+export function encodeRequest(question: string, observations: object, history: string[]) {
+  const recent = history.slice(-4).map((s) => s.slice(0, 320));
+  if (recent.length % 2) recent.shift();
+  const context = { ...observations } as Record<string, unknown>;
+  const encode = () => JSON.stringify({ question, context, history: recent, can: "act", search: true });
+  const encoder = new TextEncoder();
+  const fits = () => encode().length <= 6000 && encoder.encode(encode()).length <= 8192;
+  while (recent.length && !fits()) recent.splice(0, 2);
+  for (const key of ["map", "airport", "flight"]) {
+    if (fits()) break;
+    delete context[key];
+  }
+  if (!fits()) throw new Error("Request too long");
+  return encode();
 }

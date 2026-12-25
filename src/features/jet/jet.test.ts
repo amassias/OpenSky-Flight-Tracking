@@ -253,3 +253,11 @@ it("does not pause online answers after one refused question", async () => {
     vi.unstubAllGlobals();
   }
 });
+
+it("keeps oversized UTF-8 histories inside both Worker limits",async()=>{
+ const {encodeRequest}=await import("./askModel");
+ const body=encodeRequest("é".repeat(600),{notes:"é".repeat(2700)},Array(4).fill("é".repeat(320)));
+ expect(new TextEncoder().encode(body).length).toBeLessThanOrEqual(8192);
+ expect(body.length).toBeLessThanOrEqual(6000);
+ expect(JSON.parse(body).history.length%2).toBe(0);
+});
