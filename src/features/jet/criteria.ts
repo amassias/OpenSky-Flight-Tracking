@@ -109,8 +109,8 @@ const SORTS: [RegExp, Sort][] = [
   [/\b(?:le |la |les |the )?(?:plus (?:rapides?|vite)|fastest)\b/, "fastest"],
   [/\b(?:le |la |les |the )?(?:plus (?:lente?s?|lentement)|slowest)\b/, "slowest"],
 ];
-const TO = "vers|pour|a destination d[eu]|en direction d[eu]|(?:qui )?(?:vont|va|allant|arrivent|arrivant|atterrissent|se posent) (?:a|au|aux|en|vers)|(?:going|headed|bound|flying) (?:to|for)|(?:landing|arriving) (?:at|in)|to";
-const FROM = "depuis|en provenance d[eu]?|(?:qui )?(?:viennent|vient|venant|partent|partant|partis?) d[eu]|(?:coming|departing|departed) from|from";
+const TO = "vers|pour|a destination d(?:es|e|u)?|en direction d(?:es|e|u)?|(?:qui )?(?:vont|va|allant|arrivent|arrivant|atterrissent|se posent) (?:a|au|aux|en|vers)|(?:going|headed|bound|flying) (?:to|for)|(?:landing|arriving) (?:at|in)|to";
+const FROM = "depuis|en provenance d(?:es|e|u)?|(?:qui )?(?:viennent|vient|venant|partent|partant|partis?) d[eu]|(?:coming|departing|departed) from|from";
 const END = "(?= (?:ici|la|here|now|maintenant|actuellement|en ce moment|stp|svp|please)\\b| (?:" + FROM + "|" + TO + ") |$)";
 const toPlace = new RegExp(`\\b(?:${TO}) (.+?)${END}`);
 const fromPlace = new RegExp(`\\b(?:${FROM}) (.+?)${END}`);
@@ -213,9 +213,9 @@ export function parse(question: string, traffic: readonly Flight[], previous?: C
   if (countries.length) slots.country = countries.join(",");
   for (const [field, value] of [["to", to], ["from", from]] as const) {
     if (!value) continue;
-    const place = value.replace(/^(?:l|la|le|les|the|aeroport d[eu]|aeroport) /, "");
+    const place = value.replace(/^(?:(?:l|la|le|les|the|de|du|des|d|aeroports?|airports?) )+/, "");
     // "Pour moi" and "to see" name no place.
-    if (!/^[a-z][a-z ]{2,30}$/.test(place) || place.split(" ").every((word) => KNOWN_WORDS.has(word)) || nationality(place)) return;
+    if (!/^[a-z][a-z ]{2,40}$/.test(place) || place.split(" ").every((word) => KNOWN_WORDS.has(word)) || nationality(place)) return;
     slots[field] = place;
   }
   if (!Object.keys(slots).length) return;

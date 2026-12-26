@@ -316,7 +316,7 @@ API_ROUTES = {
     "/api/aircraft-history": lambda h, q: h.handle_aircraft_history(q.get("icao24")),
     "/api/aircraft-flights": lambda h, q: h.handle_aircraft_flights(q.get("registration")),
     "/api/aircraft-lookup": lambda h, q: h.handle_aircraft_lookup(q.get("q")),
-    "/api/emergencies": lambda h, q: h.handle_emergencies(),
+    "/api/emergencies": lambda h, q: h.handle_emergencies(shared_global_snapshot().get),
     "/api/aircraft-by-type": lambda h, q: h.handle_aircraft_by_type(q.get("types")),
     "/api/callsign-lookup": lambda h, q: h.handle_callsign_lookup(q.get("callsign")),
     "/api/airport-schedule": lambda h, q: h.handle_airport_schedule(q.get("airport"), q.get("direction", "departure")),

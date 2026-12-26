@@ -15,14 +15,16 @@ import { askModel, paused } from "./askModel";
 import { airportTopic, buildContext, wanted } from "./context";
 import { Conversation } from "./Conversation";
 import { fromProposal, isAgain, opensLast, parse, type Criteria } from "./criteria";
-import { airportsOf, boardOf } from "./destinations";
+import { findPlace } from "./airportSearch";
+import { boardOf } from "./destinations";
 import { HEAVIEST, toFilters } from "./search";
 import { flightAsked, namedFlight } from "./flightLookup";
 import { flightCard } from "./flightCard";
 import { lastWith, recall, useHistory, type Turn } from "./history";
 import { HistoryView } from "./HistoryView";
 import { local, type Result } from "./jet";
-import { airframe, emergencies, fromLookup, parseLookup, trip, type Found, type Lookup } from "./lookups";
+import { applySettings, fromSettings, mapCommand, type Changes, type PageSettings } from "./mapSettings";
+import { dayAt, flownBy, hazards, airframe, emergencies, fromLookup, parseLookup, trip, type Found, type Lookup } from "./lookups";
 import { JetScene } from "./JetScene";
 import { isFrench } from "./language";
 import { LineIcon, type LineIconName } from "./lineIcons";
@@ -48,6 +50,8 @@ interface Props {
   openFlight: (flight: Flight) => void;
   openAirport: (airport: Airport) => void;
   menu: (id: "Weather" | "Filters" | "Widgets" | "Settings") => void;
+  /** Display settings the page holds itself: theme, labels, trails and airport markers. */
+  settings?: PageSettings;
 }
 
 /** A suggestion: a question to ask, or a change the page makes itself. */
@@ -76,6 +80,7 @@ export default function JetPanel({
   openFlight,
   openAirport,
   menu,
+  settings,
 }: Props) {
   const t = useJetText();
   const title = useT();
@@ -188,7 +193,7 @@ export default function JetPanel({
     const target = turn.result!;
     const words = jetText(turn.fr);
     const match = traffic.find((item) => item.icao24 === target.icao24) ?? elsewhere.find((item) => item.icao24 === target.icao24);
-    if (match && available && !replaying) openFlight(match);
+    if (match && !replaying) openFlight(match);
     else append({ question, answer: words(replaying ? "replaying" : available ? "noLonger" : "unavailable"), date: Date.now(), fr: turn.fr, notice: true });
   }
   /** The flight a question points at without naming it: the open one, else the one Jet just showed. */
@@ -353,7 +358,11 @@ export default function JetPanel({
       return snapshot.states.map((state) => ({ ...liveAircraftToFlight(state), aircraft_type: codes[state.icao24] }));
     };
     const run = async (criteria: Criteria) => {
-      if (!live()) return;
+      // The world is read from the API: it needs no local feed, only that no replay is on screen.
+      if (replaying) {
+        respond(t("replaying"), true);
+        return;
+      }
       const answer = (found: Pick<Turn, "answer" | "notice" | "hidden" | "result" | "count">) =>
         append({ ...found, question, criteria, date: Date.now(), fr });
       /** A card for what was found; "ouvre" also opens it. */
@@ -380,7 +389,7 @@ export default function JetPanel({
         const other = criteria.to ? criteria.from : undefined;
         let aircraft = board.aircraft;
         if (other) {
-          const ends = airportsOf(other, await api.searchAirports(other, signal)).flatMap((hit) => [hit.icao, hit.iata]);
+          const ends = (await findPlace(other, signal)).airports.flatMap((hit) => [hit.icao, hit.iata]);
           aircraft = new Map([...aircraft].filter(([, leg]) => leg && ends.includes(leg.from)));
         }
         const { viewKey } = latest.current;
@@ -413,11 +422,12 @@ export default function JetPanel({
         return { found, all };
       };
       if (criteria.mode === "find") {
-        const here = criteria.world ? null : findOne(criteria, world);
-        const further = worldwide && (criteria.world || (!here!.result && !here!.hidden && (criteria.airline || criteria.country || criteria.type)))
+        const here = criteria.world || !available ? null : findOne(criteria, world);
+        const further = worldwide && (criteria.world || !available || (!here!.result && !here!.hidden && (criteria.airline || criteria.country || criteria.type)))
           ? await beyond() : null;
         if (signal.aborted) return;
-        finish(further?.found ?? here ?? findOne(criteria, world), further?.all ?? traffic);
+        if (!further && !here && !available) respond(t("unavailable"), true);
+        else finish(further?.found ?? here ?? findOne(criteria, world), further?.all ?? traffic);
         return;
       }
       // "Montre les A380" with none in view: show one from elsewhere and leave the map as it is.
@@ -443,6 +453,9 @@ export default function JetPanel({
       let found: Found | null;
       if (lookup.kind === "trip") found = await trip(lookup, fr, signal);
       else if (lookup.kind === "aircraft") found = await airframe(lookup.ident, fr, await everywhere(), signal);
+      else if (lookup.kind === "hazards") found = await hazards(lookup.volcanoes, fr, signal);
+      else if (lookup.kind === "history") found = await flownBy(lookup.ident, fr, signal);
+      else if (lookup.kind === "day") found = await dayAt(lookup, fr, signal);
       else found = await emergencies(fr, signal);
       if (signal.aborted) return true;
       if (!found) return false;
@@ -456,7 +469,16 @@ export default function JetPanel({
       if (flight && /\b(?:ouvre|ouvrir|open|suis|follow)\b/.test(normalize(question))) openFlight(flight);
       return true;
     };
-    const find = async (place: string) => pickAirport(await api.searchAirports(place, signal));
+    const find = async (place: string) => (await findPlace(place, signal)).airports[0];
+    /** Changes what the map looks like, with an Undo. */
+    const adjust = (changes: Changes) => {
+      const undo = applySettings(changes, settings ?? {});
+      setUndo(() => undo);
+      setSettled("filter");
+      const said = (Object.entries(changes) as [keyof Changes, boolean][])
+        .map(([name, on]) => jetText(fr)(`set.${name}.${on ? "on" : "off"}`));
+      respond(jetText(fr)("done", { changes: said.join(", ") }));
+    };
 
     const open = async (target: Airport) => {
       await show("airport");
@@ -575,6 +597,22 @@ export default function JetPanel({
         && (ONE_AIRCRAFT.test(normalize(question)) || POINTS_BACK.test(normalize(question))) ? last.flightCallsign : undefined;
       const flightCode = flightAsked(question) ?? recentFlight;
       const namedQuestion = !!flightCode && !/^(?:ouvre|open|montre|show|affiche|find|trouve)\b/.test(normalize(question));
+      const command = given ? undefined : mapCommand(question);
+      if (command) {
+        // "Change la météo et mets la vue satellite": the other parts are read as commands too.
+        let weather = false;
+        for (const part of command.rest) {
+          const other = local(part, { flight: null, fr, traffic: inView });
+          if (other?.weather) await act(other);
+          else if (/\b(?:meteo|weather)\b/.test(part)) weather = true;
+        }
+        adjust(command.settings);
+        if (weather) menu("Weather");
+        // "Montre les A380 en vue satellite": the search in the same sentence still runs.
+        const search = command.rest.map((part) => parse(part, inView)).find(Boolean);
+        if (search) await run(search);
+        return;
+      }
       const lookup = given ? undefined : parseLookup(question);
       // False: the words named nothing the site knows, so the question goes on as usual.
       if (lookup && await consult(lookup)) return;
@@ -635,6 +673,11 @@ export default function JetPanel({
       if (reply && "action" in reply) {
         // An action was meant for the map as it was; an answer in words still holds.
         if (!unchanged()) return;
+        const changes = fromSettings(reply.action);
+        if (changes) {
+          adjust(changes);
+          return;
+        }
         const wantedData = fromLookup(reply.action);
         if (wantedData) {
           if (!(await consult(wantedData))) respond(t("noAirport"), true);

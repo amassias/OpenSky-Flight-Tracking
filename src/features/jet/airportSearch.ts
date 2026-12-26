@@ -1,0 +1,103 @@
+import { api } from "../../shared/api";
+import type { Airport } from "../../shared/types";
+import { distanceKm } from "../../shared/utils";
+import { normalize, pickAirport } from "./places";
+
+/*
+ * What a visitor calls a place: a city, an airport, "l'aéroport d'Incheon ICN", a code or a whole country.
+ */
+
+export const cityOf = (city?: string | null) => city?.split(/[,(/]/)[0].trim() ?? "";
+const titled = (text: string) => text.replace(/(^|[ -])[a-z]/g, (letter) => letter.toUpperCase());
+
+/** The airports a place name stands for: "Orly" is one, "Paris" is several around the same city. */
+export function airportsOf(place: string, hits: readonly Airport[]): Airport[] {
+  const first = pickAirport(hits);
+  if (!first) return [];
+  if (first.match === "code") return [first];
+  if (first.latitude == null || first.longitude == null) return [first];
+  const centre: [number, number] = [first.latitude, first.longitude];
+  const near = hits.filter(
+    (hit) =>
+      hit !== first &&
+      hit.match !== "partial" &&
+      normalize(hit.city ?? "").includes(normalize(place)) &&
+      hit.latitude != null &&
+      hit.longitude != null &&
+      distanceKm(centre, [hit.latitude, hit.longitude]) < 80,
+  );
+  return [first, ...near].slice(0, 4);
+}
+
+/** "l'aéroport d'Incheon" and "Gimpo airport" name Incheon and Gimpo. */
+export const bare = (place: string) =>
+  normalize(place)
+    .replace(/'/g, " ")
+    .replace(/^(?:(?:l|la|le|les|the|de|du|des|d|of|aeroports?|airports?|international|ville|city) )+/, "")
+    .replace(/(?: (?:international|airport|aeroport))+$/, "")
+    .trim();
+
+/** The busiest airports of the countries people ask about: a country has too many to read them all. */
+const HUBS: Record<string, string> = {
+  AE: "OMDB OMAA", AR: "SAEZ SABE", AT: "LOWW", AU: "YSSY YMML", BE: "EBBR EBCI", BR: "SBGR SBGL", CA: "CYYZ CYVR", CH: "LSZH LSGG",
+  CI: "DIAP", CL: "SCEL", CN: "ZBAA ZSPD ZGGG", CO: "SKBO", CU: "MUHA", CZ: "LKPR", DE: "EDDF EDDM EDDB", DK: "EKCH", DZ: "DAAG DAOO",
+  EG: "HECA HEGN", ES: "LEMD LEBL LEPA", ET: "HAAB", FI: "EFHK", FR: "LFPG LFPO LFMN", GB: "EGLL EGKK EGSS", GR: "LGAV LGIR",
+  HK: "VHHH", HR: "LDZA LDDU", HU: "LHBP", ID: "WIII WADD", IE: "EIDW", IL: "LLBG", IN: "VIDP VABB", IS: "BIKF", IT: "LIRF LIMC",
+  JP: "RJTT RJAA RJBB", KE: "HKJK", KR: "RKSI RKSS RKPC", KW: "OKBK", LB: "OLBA", LU: "ELLX", MA: "GMMN GMMX GMAD", MG: "FMMI",
+  MU: "FIMP", MX: "MMMX MMUN", MY: "WMKK", NL: "EHAM", NO: "ENGM", NZ: "NZAA", PE: "SPJC", PH: "RPLL", PL: "EPWA EPKK",
+  PT: "LPPT LPPR", QA: "OTHH", RO: "LROP", RS: "LYBE", RU: "UUEE UUDD", SA: "OEJN OERK", SE: "ESSA", SG: "WSSS", SN: "GOBD",
+  TH: "VTBS VTSP", TN: "DTTA DTTJ", TR: "LTFM LTAI LTFJ", TW: "RCTP", UA: "UKBB", US: "KATL KJFK KLAX", VN: "VVTS VVNB", ZA: "FAOR FACT",
+};
+const ALIASES: Record<string, string> = {
+  angleterre: "GB", england: "GB", "grande bretagne": "GB", uk: "GB", usa: "US", etats: "US", "etats unis": "US", amerique: "US",
+  "coree": "KR", korea: "KR", hollande: "NL", emirats: "AE", russie: "RU", "turquie": "TR",
+};
+let names: Map<string, string> | undefined;
+/** The ISO code of a country named in French or English. */
+export function countryCode(place: string): string | undefined {
+  if (!names) {
+    names = new Map(Object.entries(ALIASES));
+    const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    for (const locale of ["fr", "en"]) {
+      const regions = new Intl.DisplayNames([locale], { type: "region", fallback: "none" });
+      for (const a of letters)
+        for (const b of letters) {
+          const name = regions.of(a + b);
+          if (name && a + b !== "ZZ") names.set(normalize(name).replace(/[-']/g, " "), a + b);
+        }
+    }
+  }
+  return names.get(normalize(place).replace(/[-']/g, " "));
+}
+
+export interface Place {
+  /** How to say it back: as asked, or the city a code stands for. */
+  label: string;
+  airports: Airport[];
+  country?: boolean;
+}
+
+export async function findPlace(asked: string, signal: AbortSignal): Promise<Place> {
+  const place = bare(asked);
+  const nothing = { label: asked, airports: [] };
+  if (!place) return nothing;
+  const country = countryCode(place);
+  if (country) {
+    const codes = HUBS[country]?.split(" ");
+    const airports = codes
+      ? (await Promise.all(codes.map((code) => api.searchAirports(code, signal).then((hits) => hits.find((hit) => hit.icao === code)))))
+          .filter((hit): hit is Airport => !!hit)
+      : (await api.mapAirports(signal)).filter((hit) => hit.country === country && (hit as { airport_type?: string }).airport_type === "large_airport").slice(0, 3);
+    if (airports.length) return { label: titled(place), airports, country: true };
+  }
+  // A code written after the name settles it: "Incheon ICN".
+  const code = place.match(/^.+ \(?([a-z]{3,4})\)?$/)?.[1];
+  if (code) {
+    const hit = (await api.searchAirports(code, signal)).find((item) => item.match === "code");
+    if (hit) return { label: cityOf(hit.city) || hit.iata || hit.icao, airports: [hit] };
+  }
+  const airports = airportsOf(place, await api.searchAirports(place, signal));
+  if (!airports.length) return nothing;
+  const [first] = airports;
+  return { label: first.match === "code" ? cityOf(first.city) || first.iata || first.icao : titled(place), airports };
+}

@@ -165,7 +165,7 @@ def aircraft_by_type_route(types: str = ""):
 
 @app.get("/api/emergencies")
 def emergencies_route():
-    result = execute(service.handle_emergencies)
+    result = execute(lambda: service.handle_emergencies(server.shared_global_snapshot().get))
     if isinstance(result, JSONResponse):
         return result
     return JSONResponse(content=result, headers={"Cache-Control": "no-store" if result.get("status") == "delayed" else "public, max-age=15, s-maxage=60"})

@@ -24,6 +24,7 @@ from backend.flight_logic import (
     _safe_int,
 )
 from backend.type_index import aircraft_of
+from backend.global_snapshot import snapshot_emergencies
 
 ALL_AIRPORTS = load_airports()
 
@@ -620,9 +621,11 @@ class ApiHandlersMixin:
         aircraft = aircraft_of(types)
         return {"success": True, "count": len(aircraft), "aircraft": aircraft}
 
-    def handle_emergencies(self):
+    def handle_emergencies(self, world=None):
+        """The squawk feed, plus the emergencies the worldwide snapshot (`world()`) shows and the feed misses."""
         payload = self._client().get_emergency_states()
         states = self._parse_states(payload.get("states", []))
+        states += snapshot_emergencies(world, {state.get("icao24") for state in states})
         self._enrich_live_states(states)
         return {"success": True, "states": states, "count": len(states), "time": payload["time"], "provider": payload["provider"],
                 "status": payload.get("status", "fresh"), "observed_at": payload.get("observed_at", payload["time"]),

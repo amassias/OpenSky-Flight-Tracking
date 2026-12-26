@@ -97,6 +97,31 @@ def _airline_names(aircraft: List[list]) -> Dict[str, str]:
     return names
 
 
+EMERGENCY_SQUAWKS = {"7500", "7600", "7700"}
+# Older than this, a snapshot no longer counts as a current observation.
+EMERGENCY_MAX_AGE_SECONDS = 180
+
+
+def snapshot_emergencies(world, known, now=None):
+    """Aircraft squawking an emergency in the snapshot `world()` returns, except those in `known`."""
+    if world is None:
+        return []
+    try:
+        snapshot = world()
+    except OpenSkyAPIError:
+        return []
+    time_ = snapshot.get("time")
+    if not time_ or (time.time() if now is None else now) - time_ > EMERGENCY_MAX_AGE_SECONDS:
+        return []
+    found = []
+    for row in snapshot.get("aircraft") or []:
+        aircraft = dict(zip(snapshot.get("fields") or [], row))
+        if str(aircraft.get("squawk")) in EMERGENCY_SQUAWKS and aircraft.get("icao24") not in known:
+            seen = int(time_ - (aircraft.pop("fix_age", 0) or 0))
+            found.append({**aircraft, "last_contact": seen, "time_position": seen})
+    return found
+
+
 class GlobalSnapshot:
     def __init__(
         self,

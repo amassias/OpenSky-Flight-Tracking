@@ -22,7 +22,7 @@ A failure is `{"success": false, "error": "…"}` with an HTTP status: `400` bad
 | `/api/health` | none | Service status and which providers are configured. |
 | `/api/live-flights` | `lamin`, `lomin`, `lamax`, `lomax` (bounding box, required); `fallback=1` to skip OpenSky; `time` (Unix seconds, optional) | Aircraft state vectors in the box, with the provider that answered and the age of each fix. |
 | `/api/global-snapshot` | none | The worldwide snapshot published every 15 minutes (`time` in Unix seconds, `count`, `states`). `503` with an explicit message when the published snapshot is too old. |
-| `/api/emergencies` | none | Aircraft currently squawking 7500, 7600 or 7700 on the adsb.lol feed. |
+| `/api/emergencies` | none | Aircraft currently squawking 7500, 7600 or 7700 on the adsb.lol feed. The answer also lists the 7500, 7600 and 7700 squawks of the worldwide snapshot when the feed misses them. |
 | `/api/flight-info` | `icao24`, `callsign` | Route, operator, aircraft and schedule facts for one flight, each with its source. |
 | `/api/flight-route` | `callsign` | Usual route for a callsign, labelled as estimated unless a provider confirmed it. |
 | `/api/callsign-lookup` | `callsign` | Live aircraft matching a callsign or ticket flight number. |

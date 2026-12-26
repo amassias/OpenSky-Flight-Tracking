@@ -1,33 +1,11 @@
 import { api } from "../../shared/api";
-import type { Airport, BoardFlight, Flight, FlightAwareDetails, FlightMode } from "../../shared/types";
-import { distanceKm, liveAircraftToFlight } from "../../shared/utils";
+import type { BoardFlight, Flight, FlightAwareDetails, FlightMode } from "../../shared/types";
+import { liveAircraftToFlight } from "../../shared/utils";
+import { airportsOf, cityOf, findPlace } from "./airportSearch";
 import type { BoardRoute } from "./history";
-import { normalize, pickAirport } from "./places";
 import { withoutBlanks } from "./route";
 
-/** The airports a place name stands for: "Orly" is one, "Paris" is several around the same city. */
-export function airportsOf(place: string, hits: readonly Airport[]): Airport[] {
-  const first = pickAirport(hits);
-  if (!first) return [];
-  if (first.match === "code") return [first];
-  if (first.latitude == null || first.longitude == null) return [first];
-  const centre: [number, number] = [first.latitude, first.longitude];
-  const near = hits.filter(
-    (hit) =>
-      hit !== first &&
-      hit.match !== "partial" &&
-      normalize(hit.city ?? "").includes(normalize(place)) &&
-      hit.latitude != null &&
-      hit.longitude != null &&
-      distanceKm(centre, [hit.latitude, hit.longitude]) < 80,
-  );
-  return [first, ...near].slice(0, 4);
-}
-
-export const cityOf = (city?: string | null) => city?.split(/[,(/]/)[0].trim() ?? "";
-/** Say the place as it was asked, "Orly" and not its city; only a code is turned into a city. */
-export const placeLabel = (place: string, [first]: readonly Airport[]) =>
-  first.match === "code" ? cityOf(first.city) || first.iata || first.icao : place.replace(/(^|[ -])[a-z]/g, (letter) => letter.toUpperCase());
+export { airportsOf, cityOf };
 const end = (airport: { icao: string; iata?: string | null; city?: string | null }) => ({ code: airport.iata || airport.icao, city: cityOf(airport.city) });
 
 /** The names one flight may be heard under. */
@@ -61,17 +39,16 @@ export async function boardOf(
   signal: AbortSignal,
   world: readonly Flight[] = [],
 ): Promise<Traffic> {
-  const airports = airportsOf(place, await api.searchAirports(place, signal));
+  const { airports, label } = await findPlace(place, signal);
   if (!airports.length) return { label: place, aircraft: null, known: false, flights: [], codes: [] };
-  const label = placeLabel(place, airports);
   const codes = airports.flatMap((airport) => [airport.icao, airport.iata ?? ""]).filter(Boolean);
   const arriving = direction === "arrivals";
   const read = (icao: string, mode: FlightMode | "departed") => api.airportSchedule(icao, mode, signal).catch(() => null);
   const [boards, inAir, waiting] = await Promise.all([
     Promise.all(airports.map(({ icao }) => api.airportBoard(icao, signal).catch(() => null))),
     // Two airports at most: each timetable costs a paid page.
-    Promise.all(airports.slice(0, 2).map(({ icao }) => read(icao, arriving ? "arrival" : "departed"))),
-    Promise.all(airports.slice(0, 2).map(({ icao }) => (arriving ? null : read(icao, "departure")))),
+    Promise.all(airports.slice(0, 3).map(({ icao }) => read(icao, arriving ? "arrival" : "departed"))),
+    Promise.all(airports.slice(0, 3).map(({ icao }) => (arriving ? null : read(icao, "departure")))),
   ]);
   signal.throwIfAborted();
   const readable = boards.some(Boolean) || inAir.some((schedule) => schedule?.available);

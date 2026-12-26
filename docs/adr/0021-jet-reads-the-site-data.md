@@ -11,3 +11,5 @@ Jet only searched the aircraft in view, so "a flight from Marrakech" found no ai
 **Limits.** The Global snapshot carries no military flag, so that search still covers the view. A journey time that no timetable lists is an estimate from the distance, and says so. A flight missing from every timetable and board is unknown.
 
 Actions on the map stay as in ADR 0019 and searches as in ADR 0020. Opening a flight from a search happens only when the question asked to open it.
+
+**Display.** A request about how the map looks (satellite view, theme, units and so on) is read locally and applied through the same setters as the Settings panel, with an Undo. The model can propose the same change, and the page accepts only known names with true or false.

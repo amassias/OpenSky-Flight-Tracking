@@ -19,6 +19,7 @@ const CAN_ACT = `When the visitor asks you to change what the map shows (weather
 ACTION {"do":"weather","layers":["radar"],"on":true} - layers: radar (rain), clouds, wind, precipitation, heavyPrecipitation, lightning, turbulence, icing, volcanic, sigmet, airportWeather. "on":false hides.
 ACTION {"do":"weather","layers":[],"on":false} - removes all the weather from the map ("toute la météo", "les couches météo").
 ACTION {"do":"filter","airline":"air france","types":"A388","military":true,"hideGround":true,"minFt":30000,"maxFt":40000} - only the fields asked for.
+ACTION {"do":"map","satellite":true} - how the map looks, only the fields asked for, each true or false: satellite, dark (theme), relief, tilt (3D), density, surface (airport layout), labels, trails, airports (markers), metric (units), english (site language).
 ACTION {"do":"reset"} - removes every aircraft filter and shows all aircraft again. It does not touch the weather.
 ACTION {"do":"flight","callsign":"AFR1234"} or ACTION {"do":"flight","pick":"any","airline":"easyjet","types":"A320"} - pick is "fastest", "highest" or "any".
 ACTION {"do":"airport","place":"Nice"}
@@ -38,7 +39,10 @@ A country is never the registration or the departure country: when asked about t
 const CAN_READ = `SkyTrace holds live traffic of the whole world, airport timetables and an aircraft registry: never say you cannot access them, and never guess what they contain. The page reads them and writes the answer. Reply with nothing but:
 ACTION {"do":"trip","from":"Orly","to":"Marrakech"} - flight time or distance between two places.
 ACTION {"do":"aircraft","query":"F-HXSD"} - where one airframe is, its type and operator, from its registration or ICAO24 code.
-ACTION {"do":"emergencies"} - aircraft squawking 7500, 7600 or 7700 right now, worldwide.`;
+ACTION {"do":"emergencies"} - aircraft squawking 7500, 7600 or 7700 right now, worldwide.
+ACTION {"do":"hazards"} - SIGMET/AIRMET warnings in force; add "volcanoes":true for volcanoes.
+ACTION {"do":"history","query":"CN-ROE"} - the recent flights of one aircraft.
+ACTION {"do":"day","airport":"marrakech","direction":"departure","ago":1} - flights observed at an airport one day; ago is days back, 0 for today.`;
 /** "How do I filter?" asks for an explanation, not for the filter. */
 const EXPLAIN = /^\s*(?:comment|pourquoi|c.est quoi|qu.est|how|why|what is|what's)\b/i;
 /** "C'est quoi le plus gros ?" may still be about the aircraft in view; how and why never are. */

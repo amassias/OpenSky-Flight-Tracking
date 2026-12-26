@@ -1,7 +1,8 @@
 import { api } from "../../shared/api";
 import type { Airport, Flight, FlightAwareDetails, FlightMode } from "../../shared/types";
 import { distanceKm, emergencyInfo, liveAircraftToFlight } from "../../shared/utils";
-import { airportsOf, placeLabel } from "./destinations";
+import type { AdvisoryResponse, VolcanoResponse } from "../weather/weatherData";
+import { cityOf, findPlace } from "./airportSearch";
 import { normalize } from "./places";
 import { jetText } from "./text";
 
@@ -14,7 +15,11 @@ export type Lookup =
   | { kind: "trip"; from: string; to: string }
   | { kind: "trip"; between: string[] }
   | { kind: "aircraft"; ident: string }
-  | { kind: "emergencies" };
+  | { kind: "emergencies" }
+  | { kind: "hazards"; volcanoes: boolean }
+  | { kind: "history"; ident: string }
+  /** Flights observed at one airport over one UTC day, `ago` days back. */
+  | { kind: "day"; place: string; mode: FlightMode; ago: number };
 
 export interface Found {
   answer: string;
@@ -37,7 +42,18 @@ export function parseLookup(question: string): Lookup | undefined {
     && /\b(?:y a|a t il|en ce moment|actuelle?s?|actuellement|en cours|quels?|liste|montre|affiche|any|are there|right now|current|list|show|dans le monde|worldwide)\b/.test(q)
     && !/\b(?:c'est quoi|qu'est|veut dire|signifie|what is a|what does|mean|explique|explain|onglet|tab)\b/.test(q)) return { kind: "emergencies" };
 
+  if (/\b(?:sigmets?|airmets?|volcans?|volcano(?:es)?|cendres volcaniques|volcanic ash|turbulences?|givrage|icing|orages?|thunderstorms?|cyclones?)\b/.test(q)
+    && /\b(?:y a|a t il|y a t il|quels?|quelles?|liste|ou sont|ou y|any|are there|which|where are|list)\b/.test(q)) return { kind: "hazards", volcanoes: /volcan|cendre|ash/.test(q) };
+
+  const day = q.match(/\b(?:hier|yesterday|avant hier|aujourd'hui|today)\b/)?.[0];
+  const flown = day && /\b(?:vols?|flights?|departs?|arrivees?|departures?|arrivals?|decoll\w*|atterri\w*)\b/.test(q)
+    && q.replace(/\b(?:avant hier|hier|yesterday|aujourd'hui|today)\b/, " ").trim().match(/^.*\b(?:de |d'|a |au |from |at |to )([a-z][a-z' -]{1,30}?)\s*$/)?.[1];
+  if (day && flown) {
+    return { kind: "day", place: flown.trim(), mode: /arriv|atterri|land|\bto\b/.test(q) ? "arrival" : "departure", ago: day === "avant hier" ? 2 : /hier|yesterday/.test(day) ? 1 : 0 };
+  }
+
   const ident = q.match(REGISTRATION)?.[1];
+  if (ident && /\b(?:derniers? vols?|ses vols|vols? recents?|historique des vols|ou (?:est|etait) (?:il )?alle|recent flights|last flights|flight history)\b/.test(q)) return { kind: "history", ident: ident.toUpperCase() };
   if (ident && (q === ident || ABOUT_AN_AIRFRAME.test(q))) return { kind: "aircraft", ident: ident.toUpperCase() };
 
   if (!TRIP.test(q)) return;
@@ -71,6 +87,14 @@ export function fromLookup(input: unknown): Lookup | undefined {
     return typeof a.query === "string" && /^[A-Za-z0-9-]{2,10}$/.test(a.query) ? { kind: "aircraft", ident: a.query.toUpperCase() } : undefined;
   }
   if (a.do === "emergencies" && only()) return { kind: "emergencies" };
+  if (a.do === "hazards" && only("volcanoes")) return { kind: "hazards", volcanoes: a.volcanoes === true };
+  if (a.do === "history" && only("query") && typeof a.query === "string" && /^[A-Za-z0-9-]{2,10}$/.test(a.query)) return { kind: "history", ident: a.query.toUpperCase() };
+  if (a.do === "day" && only("airport", "direction", "ago")) {
+    const at = place(a.airport);
+    const ago = a.ago === undefined ? 1 : a.ago;
+    return at && typeof ago === "number" && Number.isInteger(ago) && ago >= 0 && ago <= 30
+      ? { kind: "day", place: at, mode: a.direction === "arrival" ? "arrival" : "departure", ago } : undefined;
+  }
 }
 
 const clock = (minutes: number) => {
@@ -79,9 +103,7 @@ const clock = (minutes: number) => {
   return hours ? `${hours} h ${String(rounded % 60).padStart(2, "0")}` : `${rounded} min`;
 };
 
-async function endsOf(place: string, signal: AbortSignal) {
-  return airportsOf(place, await api.searchAirports(place, signal));
-}
+const endsOf = async (place: string, signal: AbortSignal) => (await findPlace(place, signal)).airports;
 
 /** Two places written side by side: the first cut where both halves name an airport. */
 async function split(words: string[], signal: AbortSignal): Promise<[string, Airport[], string, Airport[]] | undefined> {
@@ -129,7 +151,8 @@ export async function trip(lookup: Extract<Lookup, { kind: "trip" }>, fr: boolea
   }
   signal.throwIfAborted();
   if (!from.length || !to.length) return null;
-  const places = { from: placeLabel(names[0], from), to: placeLabel(names[1], to) };
+  const label = (asked: string) => findPlace(asked, signal).then((place) => place.label);
+  const places = { from: await label(names[0]), to: await label(names[1]) };
   const [a, b] = [from[0], to[0]];
   const km = a.latitude != null && a.longitude != null && b.latitude != null && b.longitude != null
     ? Math.round(distanceKm([a.latitude, a.longitude], [b.latitude, b.longitude]))
@@ -193,4 +216,53 @@ export async function emergencies(fr: boolean, signal: AbortSignal): Promise<Fou
     .map((flight) => `${flight.callsign || flight.registration || flight.icao24.toUpperCase()} (${flight.squawk ?? emergencyInfo(flight)?.code ?? "?"}${flight.airline_name ? `, ${flight.airline_name}` : ""})`)
     .join(", ");
   return { answer: t(flights.length === 1 ? "oneEmergency" : "someEmergencies", { n: flights.length, names }) + late, flight: flights[0] };
+}
+
+const some = (items: readonly (string | null | undefined)[], max: number) => [...new Set(items.filter(Boolean) as string[])].slice(0, max).join(", ");
+
+/** SIGMET and AIRMET warnings in force, or the volcanoes of the weekly report. */
+export async function hazards(volcanoes: boolean, fr: boolean, signal: AbortSignal): Promise<Found> {
+  const t = jetText(fr);
+  if (volcanoes) {
+    const report = await api.weather<VolcanoResponse>("volcanoes", undefined, signal);
+    return { answer: t("volcanoList", { n: report.volcanoes.length, list: some(report.volcanoes.map((v) => `${v.name} (${v.country})`), 8) }) };
+  }
+  const { advisories } = await api.weather<AdvisoryResponse>("advisories", undefined, signal);
+  if (!advisories.length) return { answer: t("noHazards") };
+  const byHazard = new Map<string, string[]>();
+  for (const item of advisories) byHazard.set(item.hazard, [...(byHazard.get(item.hazard) ?? []), item.region?.replace(/^[A-Z]{4} /, "") ?? ""]);
+  const list = [...byHazard].sort((a, b) => b[1].length - a[1].length)
+    .map(([hazard, regions]) => `${hazard.replace(/_/g, " ")} ${regions.length} (${some(regions, 3).toLowerCase()})`).join(" ; ");
+  return { answer: t("hazardList", { n: advisories.length, list }) };
+}
+
+/** The flights one aircraft flew lately, from FlightAware. */
+export async function flownBy(ident: string, fr: boolean, signal: AbortSignal): Promise<Found> {
+  const t = jetText(fr);
+  const known = await api.aircraftLookup(ident, signal).catch(() => null);
+  const result = await api.aircraftFlights(known?.registration || ident, signal);
+  signal.throwIfAborted();
+  if (!result.available) return { answer: t("noTimetable"), notice: true };
+  const list = result.flights.filter((flight) => flight.actual_out || flight.actual_off).slice(0, 6).map((flight) => {
+    const when = (flight.actual_off ?? flight.actual_out)!.slice(0, 10);
+    return `${when} ${cityOf(flight.origin?.city) || "?"} → ${cityOf(flight.destination?.city) || "?"} (${flight.ident})`;
+  }).join(" ; ");
+  return { answer: list ? t("recentFlights", { ident, list }) : t("noRecent", { ident }), notice: !list };
+}
+
+/** Flights OpenSky observed at an airport over one day. Null when the words name no airport. */
+export async function dayAt(lookup: Extract<Lookup, { kind: "day" }>, fr: boolean, signal: AbortSignal): Promise<Found | null> {
+  const t = jetText(fr);
+  const { airports, label } = await findPlace(lookup.place, signal);
+  if (!airports.length) return null;
+  const airport = airports[0];
+  const date = new Date(Date.now() - lookup.ago * 86_400_000).toISOString().slice(0, 10);
+  const result = await api.flights(airport.icao, date, lookup.mode, signal);
+  signal.throwIfAborted();
+  const place = airports.length > 1 ? `${label} (${airport.iata || airport.icao})` : label;
+  if (!result.flights.length) return { answer: t("noDay", { place, date }), notice: true };
+  return {
+    answer: t(lookup.mode === "arrival" ? "dayArrivals" : "dayDepartures",
+      { n: result.count, place, date, list: some(result.flights.map((flight) => flight.callsign), 8) }),
+  };
 }

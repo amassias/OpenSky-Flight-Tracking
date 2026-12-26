@@ -114,7 +114,8 @@ def test_static_airport_answers_are_cdn_cacheable():
 def test_global_emergency_route_returns_open_data_and_cache_headers():
     now = int(time.time())
     row = ["abc123", "TEST1", "Unknown", now, now, 2, 49, 9000, False, 220, 90, 0, None, 9100, "7700", False, 0]
-    with patch.object(server.api_client, "get_emergency_states", return_value={"time": now, "provider": "adsb.lol", "states": [row]}):
+    quiet = patch.object(server, "shared_global_snapshot", return_value=Mock(get=Mock(return_value={"time": now, "fields": [], "aircraft": []})))
+    with quiet, patch.object(server.api_client, "get_emergency_states", return_value={"time": now, "provider": "adsb.lol", "states": [row]}):
         response = client.get("/api/emergencies")
     assert response.status_code == 200
     assert response.json()["count"] == 1

@@ -615,7 +615,10 @@ export function App() {
   const dockItems: DockItem[] = [
     { id: "Jet", label: "Jet", icon: JetIcon, panel: <JetPanel viewKey={JSON.stringify(latestViewRef.current ?? mapView)} available={!!liveFallbackSnapshot} replaying={replaying} key={detailsFlight?.icao24 ?? request?.airport.icao} flight={detailsFlight} path={currentTrack?.track.path} traffic={liveStates}
       airport={request?.airport} airports={detailAirports} filters={filters} setFilters={setFilters} openAirport={openAirport}
-      openFlight={flight => selectFlight(liveAircraftToFlight({ ...flight, origin_country: flight.origin_country ?? undefined }))} menu={setMapMenu} /> },
+      openFlight={flight => selectFlight(liveAircraftToFlight({ ...flight, origin_country: flight.origin_country ?? undefined }))} menu={setMapMenu} settings={{
+        dark: [theme === "dark", (on) => setTheme(on ? "dark" : "light")], labels: [labelsEnabled, setLabelsEnabled],
+        trails: [trailsEnabled, setTrailsEnabled], airports: [airportPinsEnabled, setAirportPinsEnabled],
+      }} /> },
     { id: "Settings", label: t("dock.settings"), icon: Sliders, panel: <SettingsPanel labels={{ value: labelsEnabled, onChange: setLabelsEnabled }} trails={{ value: trailsEnabled, onChange: setTrailsEnabled }}
       airports={{ value: airportPinsEnabled, onChange: setAirportPinsEnabled }} favoritesOnly={{ value: favoriteAirportsOnly, onChange: setFavoriteAirportsOnly }} favoriteCount={favorites.length} /> },
     { id: "Weather", label: t("dock.weather"), icon: CloudRain, count: weatherCount, panel: <WeatherPanel /> },
