@@ -315,6 +315,11 @@ test("Jet resolves Techo after a topic change and cites contrail evidence withou
   const techo = { icao: "VDTI", iata: "KTI", name: "Techo International Airport", city: "Phnom Penh", country: "KH", match: "name", latitude: 11.36, longitude: 104.92 };
   await page.route("**/api/**", route => {
     const url = new URL(route.request().url());
+    if (url.pathname.endsWith("/airport-schedule") && url.searchParams.get("airport") === "VDTI") {
+      return route.fulfill({ json: { success: true, available: true, flights: [
+        { ident_iata: "K6592", destination: { city: "Fuzhou" }, scheduled_out: new Date(Date.now() + 3600000).toISOString() },
+      ] } });
+    }
     const place = url.searchParams.get("q")?.toLowerCase();
     const json = url.pathname.includes("airports")
       ? (["techo", "kti", "vdti"].includes(place ?? "") ? [techo] : [])
@@ -332,6 +337,15 @@ test("Jet resolves Techo after a topic change and cites contrail evidence withou
     await expect(panel.locator("article").last()).toContainText("KTI / VDTI");
     await expect(panel.locator("article").last()).toContainText("Phnom Penh");
   }
+  await box.fill("Ses prochains départs ?");
+  await box.press("Enter");
+  await expect(panel.locator("article").last()).toContainText("K6592");
+  await box.fill("Open flight ZZZ99999");
+  await box.press("Enter");
+  await expect(panel.locator("article").last().locator("p")).toContainText("find flight ZZZ99999");
+  await box.fill("Quelle est son altitude ?");
+  await box.press("Enter");
+  await expect(panel.locator("article").last().locator("p")).toContainText("vol ZZZ99999");
   await box.fill("Selon toi, pourquoi les avions laissent-ils des traînées blanches ? Cite une source.");
   await box.press("Enter");
   await expect(panel.getByRole("link", { name: "FAA" })).toHaveAttribute("href", "https://www.faa.gov/contrails");

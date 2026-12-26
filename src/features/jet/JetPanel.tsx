@@ -725,7 +725,7 @@ export default function JetPanel({
       setActing("think");
       const measurement = weatherMeasurement(question);
       const feeds = wanted(topic);
-      const nextBoard = feeds.board.length === 1 && /\b(?:prochaines?|next)\b/.test(normalize(topic));
+      const nextBoard = feeds.board.length === 1 && /\b(?:prochaine?s?|next)\b/.test(normalize(topic));
       const context = measurement || nextBoard || (online && !paused()) ? await gather(topic, subject, signal) : null;
       answerTopic = topic;
       const rememberAirport = (contextAirport: NonNullable<typeof context>["airport"]) => {

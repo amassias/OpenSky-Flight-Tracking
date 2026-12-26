@@ -26,3 +26,8 @@ it.each(["Combien de sièges dans un A320 ?", "Show the A380", "Qu'est-ce qu'un 
   const { flightAsked } = await import("./flightLookup");
   expect(flightAsked(question)).toBeUndefined();
 });
+
+it("recognizes an explicit unavailable callsign with five digits", async () => {
+  const { flightAsked } = await import("./flightLookup");
+  expect(flightAsked("Open flight ZZZ99999")).toBe("ZZZ99999");
+});

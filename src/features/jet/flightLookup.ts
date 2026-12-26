@@ -4,7 +4,7 @@ import { api } from "../../shared/api";
 
 /** Ticket numbers may include a digit in the airline code. Bare identifiers need flight-specific intent. */
 export function flightAsked(question: string): string | undefined {
-  const explicit = question.match(/\b(?:vol|flight|callsign|indicatif)\s+((?:[A-Z]{2,3}|[A-Z][0-9]|[0-9][A-Z])\s?\d{1,4}[A-Z]?)\b/i);
+  const explicit = question.match(/\b(?:vol|flight|callsign|indicatif)\s+((?:[A-Z]{2,3}|[A-Z][0-9]|[0-9][A-Z])\s?\d{1,5}[A-Z]?)\b/i);
   const intent = /\b(?:retard|delay|where|ou|position|gate|porte|terminal|altitude|speed|vitesse|destination|arriv\w*|depart\w*|landing|when|quand)\b/i.test(question.normalize("NFD").replace(/[\u0300-\u036f]/g, ""));
   const bare = intent ? question.match(/\b((?:[A-Z]{2,3}|[A-Z][0-9]|[0-9][A-Z])\s?\d{1,4}[A-Z]?)\b/) : null;
   return (explicit ?? bare)?.[1].replace(/\s/g, "").toUpperCase();
