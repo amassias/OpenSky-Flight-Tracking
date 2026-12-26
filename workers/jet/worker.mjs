@@ -174,8 +174,10 @@ function streamReply(request, env, input, permissions, headers) {
               if (part.choices?.[0]?.finish_reason === "content_filter") throw Error("content policy");
               if (part.choices?.[0]?.finish_reason === "stop" || part.choices?.[0]?.finish_reason === "length") finished = true;
               const delta = part.response ?? part.choices?.[0]?.delta?.content;
-              if (typeof delta !== "string") return;
-              answer += delta;
+              // Some Workers AI SSE serializers emit digit-only tokens as JSON numbers.
+              // Never silently drop them (especially for weather, times and altitudes).
+              if (typeof delta !== "string" && typeof delta !== "number") return;
+              answer += String(delta);
               if (answer.length > 12000) throw Error("Model output too large");
               const head = answer.trimStart();
               // A split ACTION prefix must never be shown in the chat or executed before completion.

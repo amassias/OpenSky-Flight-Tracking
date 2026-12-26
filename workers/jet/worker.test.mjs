@@ -228,6 +228,14 @@ test("streams model tokens and emits a terminal reply with the complete text", a
   assert.ok(frames.some(f => f.delta));
   assert.deepEqual(frames.at(-1), { answer: "Vent de 240°." });
 });
+test("preserves numeric SSE tokens including zero", async () => {
+  const response = await streamRequest(async () => sse(
+    ...["Vent de ", 240, "° à ", 5, " kt. Visibilité ", 10, " km. ", 0, " rafale."].map(response => "data: " + JSON.stringify({ response }) + "\n\n"),
+    "data: [DONE]\n\n",
+  ));
+  const frames = (await response.text()).trim().split("\n").map(JSON.parse);
+  assert.equal(frames.at(-1).answer, "Vent de 240° à 5 kt. Visibilité 10 km. 0 rafale.");
+});
 test("never publishes command JSON as partial text; only a validated terminal action", async () => {
   const response = await streamRequest(async () => sse(
     "data: " + JSON.stringify({ response: "ACT" }) + "\n\n",
