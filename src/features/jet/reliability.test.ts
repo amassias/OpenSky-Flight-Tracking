@@ -57,3 +57,7 @@ test.each(["radar", "clouds", "wind", "lightning", "turbulence", "icing"])("expl
   expect(weatherCommand("show " + layer)?.weather).toEqual({ layers: [layer], on: true });
   expect(weatherCommand("hide " + layer)?.weather).toEqual({ layers: [layer], on: false });
 });
+
+test.each(["Quelle est la vitesse en km/h ?", "Does this aircraft use satellite navigation?", "Can you explain terrain labels?", "Ne passe pas en vue satellite"])("keeps settings intact for %s", (question) => {
+  expect(mapCommand(question)).toBeUndefined();
+});

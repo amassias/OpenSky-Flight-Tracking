@@ -105,3 +105,16 @@ export async function findPlace(asked: string, signal: AbortSignal): Promise<Pla
   const [first] = airports;
   return { label: first.match === "code" ? cityOf(first.city) || first.iata || first.icao : titled(place), airports };
 }
+
+/** Only identity requests belong here. A report, route or timetable has its own resolver. */
+export function airportIdentity(question: string) {
+  const q = normalize(question).replace(/[?.!]+$/, "").trim();
+  if (/\b(vols?|flights?|arrivals?|departures?|departs?|meteo|weather|metar|taf|runways?|pistes?|delays?|retards?)\b/.test(q)) return;
+  const code = q.match(/^(?:(?:what is|what's|give me|tell me|quel est|donne-moi|donne moi|c'est quoi) )?(?:(?:the|le) )?(?:(?:iata|icao|oaci|airport) code|code (?:iata|icao|oaci)) (?:for |of |de |du |d')?(.+)$/);
+  const subject = code?.[1] ?? q.replace(/^(?:trouve|cherche|ouvre|find|open|locate|where is|ou est) /, "");
+  const place = subject.replace(/^(?:(?:cet|cette|the|un|le) |l')/, "");
+  const explicit = /^(?:airport|aeroport) .+|^.+ (?:international )?airport$/.test(place);
+  if (!code && !explicit && !/^(?:techo|kti|vdti)$/.test(place)) return;
+  if (/\b(?:why|how|which|what|quels?|quelle|pourquoi|comment|nearest|closest|near me)\b/.test(place)) return;
+  return place.replace(/^(?:airport|aeroport) (?=aeroport |airport )/, "");
+}

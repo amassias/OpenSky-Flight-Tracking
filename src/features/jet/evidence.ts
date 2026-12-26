@@ -8,6 +8,7 @@ export function recentPosition(flight: Flight) {
 }
 
 export const references = {
+  nasa: ["NASA", "https://www.nasa.gov/aeronautics/aeronautics-stem/bga/winglets/"],
   faa: ["FAA", "https://www.faa.gov/contrails"],
   awc: ["Aviation Weather Center", "https://aviationweather.gov/help/data/"],
   techo: ["OCIC", "https://www.ocic.com.kh/projects/techo-international-airport"],
@@ -15,6 +16,13 @@ export const references = {
 
 export function explanation(question: string, fr: boolean) {
   const q = normalize(question);
+  if (/\bwinglets?\b/.test(q) && /\b(what|why|explain|pourquoi|quoi|sert|servent|explique)\b/.test(q)) {
+    return {
+      source: "nasa" as const,
+      answer: fr ? "Un winglet est une petite surface en bout d’aile, souvent relevée. Il modifie l’écoulement de l’air pour réduire la traînée induite par la portance, ce qui peut diminuer la consommation."
+        : "A winglet is a small surface at the wingtip, often angled upwards. It changes the airflow to reduce lift-induced drag, which can save fuel.",
+    };
+  }
   if (/\b(passagers?|passengers?|people)\b/.test(q) && /\b(a bord|on board|aboard|onboard)\b/.test(q)) {
     return { answer: fr ? "Je n’ai pas accès au nombre réel de passagers à bord." : "I don’t have the actual passenger count on board." };
   }

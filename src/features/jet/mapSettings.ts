@@ -32,7 +32,7 @@ const WORDS: [Setting, RegExp, boolean?][] = [
 const OFF = /\b(?:desactiv\w*|enlev\w*|retir\w*|masqu\w*|cach\w*|coup\w*|eteins|eteindre|supprim\w*|vire\w*|quitte\w*|sans|hide|remove|disable|turn off)\b/;
 const ON = /\b(?:mets|met|mettre|passe\w*|activ\w*|affich\w*|montr\w*|bascul\w*|chang\w*|allum\w*|ajout\w*|voir|veux|show|switch|turn on|enable|set|use|display)\b/;
 /** A question about a setting asks for words, not for the change. */
-const ASKING = /^(?:comment|pourquoi|c'est quoi|qu'est|a quoi|how|why|what)\b/;
+const ASKING = /^(?:does|do|is|are|which|where|when|can you explain|quels?|quelles?|est.ce|combien|comment|pourquoi|c'est quoi|qu'est|a quoi|how|why|what)\b/;
 
 export interface MapCommand {
   settings: Changes;
@@ -44,6 +44,7 @@ export interface MapCommand {
 export function mapCommand(question: string): MapCommand | undefined {
   const q = normalize(question).replace(/[?.!]+/g, " ").trim();
   if (ASKING.test(q) || /\b(?:pourquoi|comment|why|explain|explique|do not|don't|ne .+ pas)\b/.test(q)) return;
+  if (!ON.test(q) && !OFF.test(q) && q.split(" ").length > 3) return;
   const settings: Changes = {};
   const rest: string[] = [];
   let off = false;

@@ -53,6 +53,8 @@ test("Jet filters traffic, explains a flight and falls back without repeated req
   await expect(panel.locator(".jet-answer p").last()).toContainText("descending");
   expect(calls).toBe(1);
   await ask("What is a winglet?");
+  await expect(panel.getByRole("link", { name: "NASA" })).toBeVisible();
+  await ask("What is a flap?");
   await expect(panel.locator(".jet-answer p").last()).toContainText("Online AI is unavailable");
   await ask("What is a contrail?");
   await expect(panel).toHaveAttribute("data-scene", "sleep");
@@ -324,7 +326,7 @@ test("Jet resolves Techo after a topic change and cites contrail evidence withou
   await page.getByRole("button", { name: "Jet", exact: true }).click();
   const panel = page.locator(".jet-panel");
   const box = panel.getByRole("textbox");
-  for (const q of ["Aéroport international Techo", "Airport kti in Cambodia", "trouve cette aéroport Aéroport international Techo", "Aéroport international Techo au cambodge"]) {
+  for (const q of ["What is the IATA code for Techo International Airport?", "Quel est le code OACI de Techo ?", "Techo International Airport", "Aéroport international Techo", "Airport kti in Cambodia", "trouve cette aéroport Aéroport international Techo", "Aéroport international Techo au cambodge"]) {
     await box.fill(q);
     await box.press("Enter");
     await expect(panel.locator("article").last()).toContainText("KTI / VDTI");

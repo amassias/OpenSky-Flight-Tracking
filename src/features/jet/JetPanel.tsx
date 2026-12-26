@@ -16,7 +16,7 @@ import { askModel, paused } from "./askModel";
 import { airportTopic, buildContext, wanted } from "./context";
 import { Conversation } from "./Conversation";
 import { fromProposal, isAgain, opensLast, parse, type Criteria } from "./criteria";
-import { countryCode, findPlace } from "./airportSearch";
+import { airportIdentity, countryCode, findPlace } from "./airportSearch";
 import { boardOf } from "./destinations";
 import { HEAVIEST, toFilters } from "./search";
 import { flightAsked, namedFlight } from "./flightLookup";
@@ -620,11 +620,8 @@ export default function JetPanel({
           return;
         }
       }
-      const identity = q.replace(/^(?:(?:trouve|cherche|ouvre|find|open|locate|where is|ou est) )?(?:(?:cet|cette|the|un) )?(?:l')?(?:(?:aeroport|airport) )?(?:international )?/, "");
-      const namedAirport = /^(?:techo|kti|vdti)$/.test(identity) ||
-        /^(?:(?:trouve|cherche|ouvre|find|open|locate|where is|ou est) )?(?:(?:cet|cette|the|un) )?(?:l')?(?:airport|aeroport) .+/.test(q);
-      if (!given && namedAirport && !/\b(vols?|flights?|arrivals?|departures?|departs?|meteo|weather|metar|taf)\b/.test(q)) {
-        const place = identity.replace(/^aeroport international /, "");
+      const place = !given && airportIdentity(question);
+      if (place) {
         const resolved = await findPlace(place, signal);
         if (signal.aborted) return;
         const hit = resolved.airports[0];
