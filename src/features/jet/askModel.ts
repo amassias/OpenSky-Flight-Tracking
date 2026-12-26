@@ -1,23 +1,3 @@
-import { normalize } from "./places";
-
-const WANTS_DETAIL = /detail|developpe|en savoir plus|longuement|more about|in depth|explique|explain|decode|decrypte|metar|\btaf\b/;
-/** Full stops that do not end a sentence. */
-const ABBREVIATION = /(?:\b(?:approx|env|etc|ex|vs|st|mr|mrs|dr|no|min|max)|\b[a-z])\.$/i;
-
-/** The model is asked to be brief and does not always listen: keep two sentences unless detail was asked. */
-export function brief(answer: string, question: string) {
-  const text = answer.trim();
-  if (WANTS_DETAIL.test(normalize(question)) || /(?:^|\s)2[.)]\s/.test(text)) return text;
-  const sentences: string[] = [];
-  for (const part of text.split(/(?<=[.!?])\s+(?=\p{Lu})/u)) {
-    if (sentences.length && ABBREVIATION.test(sentences.at(-1)!)) sentences.push(`${sentences.pop()} ${part}`);
-    else sentences.push(part);
-  }
-  const two = sentences.slice(0, 2).join(" ");
-  // "Non." alone says too little to stand without its reason.
-  return two.split(/\s+/).length <= 40 || sentences[0].split(/\s+/).length < 4 ? two : sentences[0];
-}
-
 let resumeAt = 0;
 export function paused() {
   return Date.now() < resumeAt;
@@ -40,7 +20,7 @@ export async function askModel(question: string, context: object, history: strin
       signal: AbortSignal.any([signal, AbortSignal.timeout(18000)]),
     });
     const data = await response.json();
-    if (response.ok && typeof data.answer === "string") return { answer: brief(data.answer, question) };
+    if (response.ok && typeof data.answer === "string" && data.answer.trim()) return { answer: data.answer.trim() };
     if (response.ok && data.action && typeof data.action === "object") return { action: data.action };
     if (response.status === 429 && data.reason === "quota") {
       resumeAt = (Math.floor(Date.now() / 86400000) + 1) * 86400000;

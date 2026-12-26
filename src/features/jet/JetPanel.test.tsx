@@ -39,5 +39,12 @@ it("sends the named METAR to the LLM and supports a read-only follow-up", async 
   }
   expect(bodies.at(-1)?.lookup).toBe(false);
   expect(api.airportConditions).toHaveBeenCalledTimes(1);
+  const full = "Lyon-Saint-Exupéry, LFLL, 14:30 UTC. Vent de 150° à 4 nœuds. Visibilité supérieure à 10 km. Pression 1032 hPa.";
+  vi.mocked(api.searchAirports).mockResolvedValue([{ ...bordeaux, icao: "LFLL", iata: "LYS", name: "Lyon" }]);
+  vi.mocked(api.airportConditions).mockResolvedValue({ weather: { station: "LFLL", raw: "LFLL 261430Z 15004KT 9999 Q1032", clouds: [] } } as unknown as AirportConditionsResponse);
+  vi.stubGlobal("fetch", async () => Response.json({ answer: full }));
+  fireEvent.change(box, { target: { value: "Et à Lyon ?" } });
+  fireEvent.submit(box.closest("form")!);
+  await screen.findByText(full);
   expect(open).not.toHaveBeenCalled();
 });

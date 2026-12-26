@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 import type { Airport, Flight, TrackPoint } from "../../shared/types";
-import { askModel, brief } from "./askModel";
+import { askModel } from "./askModel";
 import { local as read } from "./jet";
 import { pickAirport, placeAsked } from "./places";
 
@@ -133,23 +133,6 @@ it("never presents an unconfirmed route or a late position as current", () => {
 it("says when the flight should land, only when it can be estimated", () => {
   expect(local("Il atterrit quand ?", cruising, [], true, undefined, 1740)?.text).toContain("29 min");
   expect(local("When does it land?", cruising, [], false)?.text).toContain("can’t estimate");
-});
-
-it("keeps a model answer short unless detail was asked", () => {
-  const long = "Il est en croisière. C'est là que l'air est le moins dense et que les réacteurs consomment le moins de carburant possible sur ce trajet. Le reste dépend du contrôle aérien. Et de la météo.";
-  expect(brief(long, "Pourquoi si haut ?")).toBe("Il est en croisière. C'est là que l'air est le moins dense et que les réacteurs consomment le moins de carburant possible sur ce trajet.");
-  expect(brief(long, "Explique en détail")).toBe(long);
-  expect(brief("Environ 11.5 km. Rien d'anormal.", "Hauteur ?")).toBe("Environ 11.5 km. Rien d'anormal.");
-});
-
-it("never cuts an answer on an abbreviation, a list or a one-word verdict", () => {
-  const speed = "It lands at approx. 140 kt at St. Louis, depending on its weight. The rest varies.";
-  expect(brief(speed, "How fast?")).toBe(speed);
-  const steps = "1. Tap Weather. 2. Choose Radar. 3. Close the panel.";
-  expect(brief(steps, "Radar ?")).toBe(steps);
-  const no = "Non. " + "Un avion de ligne garde toujours une réserve de carburant qui lui permet de rejoindre un autre terrain et d'attendre encore une demi-heure en vol avant de se poser, même si le temps se dégrade à l'arrivée et que la piste ferme.";
-  expect(brief(no, "Il peut tomber en panne ?")).toBe(no);
-  expect(brief(steps + " " + no, "Développe ta réponse")).toBe(steps + " " + no);
 });
 
 it("takes the first real match and refuses a partial one", () => {

@@ -14,12 +14,6 @@ it.each([
   expect(placeAsked(question)).toEqual([place]);
 });
 
-it("keeps all parts of an explanation", async () => {
-  const { brief } = await import("./askModel");
-  const answer = "Observation à midi. Vent variable. Pression stable. Visibilité réduite.";
-  expect(brief(answer, "Explique le METAR")).toBe(answer);
-});
-
 it("carries a weather topic through a change of city without carrying the old city", async () => {
   const { airportTopic } = await import("./context");
   const topic = airportTopic("Et à Lyon ?", "Explique le METAR de Bordeaux");
