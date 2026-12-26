@@ -1,3 +1,4 @@
+import { recentPosition } from "./evidence";
 import type { Flight, MapView } from "../../shared/types";
 import { NO_FILTERS, filterAircraft, type MapFilters } from "../map/mapFilters";
 import type { Criteria } from "./criteria";
@@ -25,7 +26,11 @@ const key = (criteria: Criteria) => JSON.stringify(Object.entries(criteria).filt
 /** Finds one aircraft and says how it was chosen. */
 export function findOne(criteria: Criteria, { fr, traffic, filters, view, route, world, seen }: World): Answer {
   const t = jetText(fr);
-  const { visible, hidden, unknown } = search(criteria, traffic, filters, view, route?.aircraft);
+  const eligible = world || criteria.open || criteria.sort ? traffic.filter(recentPosition) : traffic;
+  if (traffic.length && !eligible.length) {
+    return { answer: fr ? "Je n’ai aucune position récente vérifiable pour cette recherche." : "I have no recent verified positions for this search.", notice: true };
+  }
+  const { visible, hidden, unknown } = search(criteria, eligible, filters, view, route?.aircraft);
   const n = visible.length;
   if (!n) {
     if (hidden) return { answer: t(hidden === 1 ? "hiddenOne" : "hidden", { n: hidden }), hidden, notice: true };

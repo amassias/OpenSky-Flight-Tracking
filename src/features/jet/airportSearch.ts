@@ -35,6 +35,7 @@ export const bare = (place: string) =>
     .replace(/'/g, " ")
     .replace(/^(?:(?:l|la|le|les|the|de|du|des|d|of|aeroports?|airports?|international|ville|city) )+/, "")
     .replace(/(?: (?:international|airport|aeroport))+$/, "")
+    .replace(/ (?:airport|aeroport|international) /g, " ")
     .trim();
 
 /** The busiest airports of the countries people ask about: a country has too many to read them all. */
@@ -78,10 +79,12 @@ export interface Place {
 }
 
 export async function findPlace(asked: string, signal: AbortSignal): Promise<Place> {
-  const place = bare(asked);
+  const qualified = normalize(asked).match(/^(.+?) (?:in|au|en|aux) (.+)$/);
+  const region = qualified && countryCode(qualified[2]);
+  const place = bare(qualified && region ? qualified[1] : asked);
   const nothing = { label: asked, airports: [] };
   if (!place) return nothing;
-  const country = countryCode(place);
+  const country = !region && countryCode(place);
   if (country) {
     const codes = HUBS[country]?.split(" ");
     const airports = codes
@@ -94,9 +97,10 @@ export async function findPlace(asked: string, signal: AbortSignal): Promise<Pla
   const code = place.match(/^.+ \(?([a-z]{3,4})\)?$/)?.[1];
   if (code) {
     const hit = (await api.searchAirports(code, signal)).find((item) => item.match === "code");
-    if (hit) return { label: cityOf(hit.city) || hit.iata || hit.icao, airports: [hit] };
+    if (hit && (!region || hit.country === region)) return { label: cityOf(hit.city) || hit.iata || hit.icao, airports: [hit] };
   }
-  const airports = airportsOf(place, await api.searchAirports(place, signal));
+  const hits = await api.searchAirports(place, signal);
+  const airports = airportsOf(place, region ? hits.filter((hit) => hit.country === region) : hits);
   if (!airports.length) return nothing;
   const [first] = airports;
   return { label: first.match === "code" ? cityOf(first.city) || first.iata || first.icao : titled(place), airports };

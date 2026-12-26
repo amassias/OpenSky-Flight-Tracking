@@ -1,5 +1,6 @@
 import { api } from "../../shared/api";
 import type { Airport, Flight, FlightAwareDetails, FlightMode } from "../../shared/types";
+import { recentPosition } from "./evidence";
 import { distanceKm, emergencyInfo, liveAircraftToFlight } from "../../shared/utils";
 import type { AdvisoryResponse, VolcanoResponse } from "../weather/weatherData";
 import { cityOf, findPlace } from "./airportSearch";
@@ -209,7 +210,8 @@ export async function airframe(ident: string, fr: boolean, world: readonly Fligh
 export async function emergencies(fr: boolean, signal: AbortSignal): Promise<Found> {
   const t = jetText(fr);
   const feed = await api.emergencies(signal);
-  const flights = feed.states.map(liveAircraftToFlight);
+  const flights = feed.states.map(liveAircraftToFlight).filter(recentPosition);
+  if (feed.states.length && !flights.length) return { answer: fr ? "Les dernières positions associées aux alertes sont trop anciennes ou inconnues." : "Alert positions are stale or unavailable." };
   const late = feed.status === "delayed" ? " " + t("feedLate") : "";
   if (!flights.length) return { answer: t("noEmergency") + late };
   const names = flights.slice(0, 5)

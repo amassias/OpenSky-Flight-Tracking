@@ -43,7 +43,7 @@ export interface MapCommand {
 /** Reads "mets la vue satellite et le relief". Undefined: no display setting is asked for. */
 export function mapCommand(question: string): MapCommand | undefined {
   const q = normalize(question).replace(/[?.!]+/g, " ").trim();
-  if (ASKING.test(q)) return;
+  if (ASKING.test(q) || /\b(?:pourquoi|comment|why|explain|explique|do not|don't|ne .+ pas)\b/.test(q)) return;
   const settings: Changes = {};
   const rest: string[] = [];
   let off = false;

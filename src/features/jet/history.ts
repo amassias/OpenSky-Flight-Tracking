@@ -17,6 +17,7 @@ export interface BoardRoute {
 export interface Turn {
   question: string;
   answer: string;
+  source?: keyof typeof import("./evidence").references;
   date: number;
   fr: boolean;
   /** Reference only, never a cached weather report. */

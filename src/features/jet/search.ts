@@ -67,7 +67,7 @@ export function search(
       (!ranked || ranked[0](f) != null),
   );
   const away = (f: Flight) =>
-    view && f.latitude != null && f.longitude != null ? distanceKm([view.latitude, view.longitude], [f.latitude, f.longitude]) : 0;
+    view && f.latitude != null && f.longitude != null ? distanceKm([view.latitude, view.longitude], [f.latitude, f.longitude]) : Number.POSITIVE_INFINITY;
   const candidates = filterAircraft(matching, active);
   const distances = !ranked && view ? new Map(candidates.map(f => [f, away(f)])) : null;
   const visible = [...candidates].sort((a, b) =>

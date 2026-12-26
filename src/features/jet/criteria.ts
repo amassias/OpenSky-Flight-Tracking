@@ -149,6 +149,7 @@ export const opensLast = (question: string) => OPEN_LAST.test(plain(question));
  */
 export function parse(question: string, traffic: readonly Flight[], previous?: Criteria): Criteria | undefined {
   let q = plain(question).replace(/^(?:jet |ok |dis )+/, "");
+  q = q.replace(/^(?:pick|find) (?:an aircraft|a flight|a plane) that took off (?:in|from) (.+) and open it$/, "open a flight from $1");
   if (previous && AGAIN.test(q)) return { ...previous, mode: "find" };
   if (previous && /^(?:et maintenant|what about now|and now)$/.test(q)) return previous;
   const asked = q;

@@ -75,9 +75,10 @@ test("accepts a richer context but still caps the body", async () => {
   assert.equal((await send(5500)).status, 200);
   assert.equal((await send(6200)).status, 400);
 });
-test("lets general aviation questions be answered without screen data", async () => {
+test("requires evidence for aviation facts and airport identities", async () => {
   const system = await prompt("Combien de places dans un A380 ?");
-  assert.match(system, /general aviation knowledge/);
+  assert.match(system, /Never guess airport codes or locations/);
+  assert.match(system, /Never invent references/);
   assert.doesNotMatch(system, /If the observations and the SkyTrace facts do not answer/);
 });
 const sent = async (body) => {

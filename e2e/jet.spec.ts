@@ -307,3 +307,31 @@ test("Jet grounds a French METAR explanation and a follow-up in the named airpor
   }
   expect(calls).toHaveLength(3);
 });
+
+test("Jet resolves Techo after a topic change and cites contrail evidence without a map action", async ({ page }) => {
+  await stubBasemap(page);
+  const techo = { icao: "VDTI", iata: "KTI", name: "Techo International Airport", city: "Phnom Penh", country: "KH", match: "name", latitude: 11.36, longitude: 104.92 };
+  await page.route("**/api/**", route => {
+    const url = new URL(route.request().url());
+    const place = url.searchParams.get("q")?.toLowerCase();
+    const json = url.pathname.includes("airports")
+      ? (["techo", "kti", "vdti"].includes(place ?? "") ? [techo] : [])
+      : { states: [], time: Date.now() / 1000, live_available: true };
+    return route.fulfill({ json });
+  });
+  await page.route("**/ask", route => route.fulfill({ json: { answer: "Seoul" } }));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Jet", exact: true }).click();
+  const panel = page.locator(".jet-panel");
+  const box = panel.getByRole("textbox");
+  for (const q of ["Aéroport international Techo", "Airport kti in Cambodia", "trouve cette aéroport Aéroport international Techo", "Aéroport international Techo au cambodge"]) {
+    await box.fill(q);
+    await box.press("Enter");
+    await expect(panel.locator("article").last()).toContainText("KTI / VDTI");
+    await expect(panel.locator("article").last()).toContainText("Phnom Penh");
+  }
+  await box.fill("Selon toi, pourquoi les avions laissent-ils des traînées blanches ? Cite une source.");
+  await box.press("Enter");
+  await expect(panel.getByRole("link", { name: "FAA" })).toHaveAttribute("href", "https://www.faa.gov/contrails");
+  await expect(panel.locator(".jet-undo")).toHaveCount(0);
+});

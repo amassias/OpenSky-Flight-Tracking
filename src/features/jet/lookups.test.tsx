@@ -71,7 +71,7 @@ describe("asking the panel", () => {
     vi.spyOn(api, "airportSchedule").mockImplementation(async (_icao, mode) =>
       schedule(mode === "departed" ? [{ ...row, actual_off: "2026-01-01T10:00:00Z" }] : []));
     vi.spyOn(api, "globalSnapshot").mockResolvedValue({
-      states: [{ icao24: "39abcd", callsign: "TVF31AB", latitude: 40, longitude: -3, on_ground: false }],
+      states: [{ icao24: "39abcd", callsign: "TVF31AB", time_position: Date.now() / 1000, latitude: 40, longitude: -3, on_ground: false }],
     } as never);
     await ask("tu peux m'ouvrir un vol en provenance de marrakech");
     await waitFor(() => expect(openFlight).toHaveBeenCalledWith(expect.objectContaining({ icao24: "39abcd" })));
@@ -107,7 +107,7 @@ it("finds an airframe that took off after the world snapshot", async () => {
 describe("a search by type beyond the view", () => {
   afterEach(() => vi.restoreAllMocks());
   it.each(["trouve un A380", "montre les A380", "combien d'A380 en vol en ce moment ?"])("%s", async (question) => {
-    vi.spyOn(api, "globalSnapshot").mockResolvedValue({ states: [{ icao24: "896180", callsign: "UAE73", latitude: 40, longitude: 20, on_ground: false }] } as never);
+    vi.spyOn(api, "globalSnapshot").mockResolvedValue({ states: [{ icao24: "896180", callsign: "UAE73", time_position: Date.now() / 1000, latitude: 40, longitude: 20, on_ground: false }] } as never);
     const types = vi.spyOn(api, "aircraftByType").mockResolvedValue({ "896180": "A388" });
     const setFilters = vi.fn();
     render(<QueryClientProvider client={new QueryClient()}>

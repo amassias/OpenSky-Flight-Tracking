@@ -8,7 +8,7 @@ import { airportsOf } from "./destinations";
 import type { Turn } from "./history";
 
 const plane = (callsign: string, extra: Partial<Flight> = {}) =>
-  ({ callsign, icao24: callsign.toLowerCase(), on_ground: false, latitude: 48, longitude: 2, aircraft_type: "A320", ...extra }) as Flight;
+  ({ callsign, icao24: callsign.toLowerCase(), on_ground: false, time_position: Date.now() / 1000, latitude: 48, longitude: 2, aircraft_type: "A320", ...extra }) as Flight;
 const traffic = [plane("AFR1", { latitude: 48.9 }), plane("AFR2", { baro_altitude: 9000 }), plane("DLH3", { aircraft_type: "A388" })];
 const world = { fr: true, traffic, filters: NO_FILTERS, view: { latitude: 48, longitude: 2 } };
 const french: Criteria = { country: "FR", mode: "find" };

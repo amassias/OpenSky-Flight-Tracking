@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { Airport, Flight } from "../../shared/types";
 import { lastWith, type Turn } from "./history";
+import { references } from "./evidence";
 import { JetThinking } from "./JetThinking";
 import { ResultCard } from "./ResultCard";
 import { jetText, useJetText } from "./text";
@@ -59,6 +60,9 @@ export function Conversation({ turns, asked, draft, reading, busy, traffic, airp
             <span className="jet-asked">{turn.question}</span>
             <p>
               {turn.answer}{" "}
+              {turn.source && references[turn.source] && (
+                <a href={references[turn.source][1]} target="_blank" rel="noopener noreferrer">{references[turn.source][0]}</a>
+              )}
               {undo && i === turns.length - 1 && !asked && (
                 <button type="button" className="jet-undo" disabled={busy} onClick={undo}>
                   {jetText(turn.fr)("undo")}

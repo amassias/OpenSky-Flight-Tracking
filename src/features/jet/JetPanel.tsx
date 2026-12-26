@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { explanation, recentPosition } from "./evidence";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePersistentState } from "../../shared/hooks/usePersistentState";
 import { api } from "../../shared/api";
@@ -9,13 +10,13 @@ import { mergeFlightDetails } from "../flights/flightDetails";
 import { WEATHER_SECTIONS } from "../weather/weatherCatalogue";
 import { useNow } from "../../shared/hooks/useNow";
 import { callsignsForFlightNumber, formatDuration, liveAircraftToFlight, parseMapView } from "../../shared/utils";
-import { fromModel } from "./actions";
+import { fromModel, weatherCommand } from "./actions";
 import { filterMap, findOne } from "./answer";
 import { askModel, paused } from "./askModel";
 import { airportTopic, buildContext, wanted } from "./context";
 import { Conversation } from "./Conversation";
 import { fromProposal, isAgain, opensLast, parse, type Criteria } from "./criteria";
-import { findPlace } from "./airportSearch";
+import { countryCode, findPlace } from "./airportSearch";
 import { boardOf } from "./destinations";
 import { HEAVIEST, toFilters } from "./search";
 import { flightAsked, namedFlight } from "./flightLookup";
@@ -101,12 +102,16 @@ export default function JetPanel({
   const shown = lastWith(turns, "result");
   const inView = useMemo(() => filterAircraft(traffic, filters), [traffic, filters]);
   /** Aircraft found outside the view: their cards stay live and can be opened. */
-  const [elsewhere, setElsewhere] = useState<Flight[]>([]);
+  const [elsewhere, setElsewhere] = useState<Flight[]>(() => client.getQueryData<Flight[]>(["jet-results"]) ?? []);
   const known = useMemo(() => {
-    const seen = new Set(inView.map((item) => item.icao24));
-    return [...inView, ...elsewhere.filter((item) => !seen.has(item.icao24))];
-  }, [inView, elsewhere]);
-  const remember = (flight: Flight) => setElsewhere((list) => [flight, ...list.filter((item) => item.icao24 !== flight.icao24)].slice(0, 20));
+    const seen = new Set(traffic.map((item) => item.icao24));
+    return [...traffic, ...elsewhere.filter((item) => !seen.has(item.icao24) && recentPosition(item))];
+  }, [traffic, elsewhere]);
+  const remember = (flight: Flight) => {
+    const next = [flight, ...elsewhere.filter((item) => item.icao24 !== flight.icao24)].slice(0, 20);
+    client.setQueryData(["jet-results"], next);
+    setElsewhere(next);
+  };
   /** The question on its way, and what Jet is reading to answer it. */
   const [asked, setAsked] = useState("");
   const [draft, setDraft] = useState("");
@@ -178,7 +183,7 @@ export default function JetPanel({
         { icon: "speed", label: t("fastest"), ask: t("fastestAsk"), criteria: { sort: "fastest", mode: "find" } },
       );
     }
-    list.push({ icon: "weather", label: t("weather"), ask: t("weatherAsk") });
+    if (!list.some((item) => item.icon === "weather")) list.push({ icon: "weather", label: t("weather"), ask: t("weatherAsk") });
     return list.filter(({ ask, criteria }) => ask !== last?.question && !(criteria?.sort && criteria.sort === last?.criteria?.sort)).slice(0, 3);
   }
 
@@ -192,7 +197,8 @@ export default function JetPanel({
   function view(turn: Turn, question = jetText(turn.fr)("view")) {
     const target = turn.result!;
     const words = jetText(turn.fr);
-    const match = traffic.find((item) => item.icao24 === target.icao24) ?? elsewhere.find((item) => item.icao24 === target.icao24);
+    const match = known.find((item) => item.icao24 === target.icao24 &&
+      (item.callsign || item.registration || item.icao24.toUpperCase()) === target.callsign && recentPosition(item));
     if (match && !replaying) openFlight(match);
     else append({ question, answer: words(replaying ? "replaying" : available ? "noLonger" : "unavailable"), date: Date.now(), fr: turn.fr, notice: true });
   }
@@ -216,7 +222,7 @@ export default function JetPanel({
     if (flight) return flight;
     const q = normalize(question);
     if (!shown || !(ONE_AIRCRAFT.test(q) || (shown === last && POINTS_BACK.test(q)))) return null;
-    const live = traffic.find((item) => item.icao24 === shown.result!.icao24);
+    const live = known.find((item) => item.icao24 === shown.result!.icao24 && recentPosition(item));
     if (!live) return null;
     const { enabled, ...lookup } = routeQuery(live.callsign);
     const route = enabled ? await Promise.race([client.fetchQuery(lookup).catch(() => null), new Promise<null>((done) => setTimeout(done, 5000, null))]) : null;
@@ -372,7 +378,7 @@ export default function JetPanel({
         answer(found);
         if (!flight) return;
         remember(flight);
-        if (criteria.open) openFlight(flight);
+        if (criteria.open && unchanged()) openFlight(flight);
       };
       const place = criteria.to ?? criteria.from;
       const seen = isAgain(question) ? turns : undefined;
@@ -394,7 +400,11 @@ export default function JetPanel({
         }
         const { viewKey } = latest.current;
         const found = findOne(criteria, { fr, traffic: board.flights, filters: NO_FILTERS, route: { label: board.label, aircraft }, view: centre(viewKey), world: true, seen });
-        if (!found.result && board.next) {
+        if (board.codes.length && countryCode(place)) {
+          const coverage = board.codes.filter((code) => code.length === 4).join(", ");
+          found.answer += (fr ? " Aéroports consultés : " : " Airports checked: ") + coverage + ".";
+        }
+        if (!found.result && board.next && !other && !criteria.type && !criteria.airline) {
           const at = board.next.estimated_out ?? board.next.scheduled_out!;
           const zone = board.next.origin?.timezone || "UTC";
           found.answer += " " + t("nextFlight", {
@@ -588,6 +598,57 @@ export default function JetPanel({
       return !result.soft;
     }
     try {
+      const fact = explanation(question, fr);
+      if (fact) {
+        append({ ...fact, question, date: Date.now(), fr });
+        return;
+      }
+      const q = normalize(question).replace(/[?.!]+$/, "");
+      const clauses = q.split(/ (?:mais|but|et|and) /);
+      if (clauses.length > 1) {
+        const commands = clauses.map((part) => weatherCommand(part)?.weather);
+        if (commands.every((command) => command && command.layers.length)) {
+          const changes = commands.flatMap((command) => command!.layers.map((id) => ({ id, on: command!.on, before: weatherOn(id) })));
+          if (new Set(changes.map(({ id }) => id)).size !== changes.length) {
+            respond(t("cannot"), true);
+            return;
+          }
+          changes.forEach(({ id, on }) => setWeatherEnabled(id, on));
+          setUndo(() => () => changes.forEach(({ id, before }) => setWeatherEnabled(id, before)));
+          setSettled("weather");
+          respond(changes.map(({ id, on }) => t(on ? "weatherOn" : "weatherOff", { layers: title(`weather.${id}.title`) })).join(" "));
+          return;
+        }
+      }
+      const identity = q.replace(/^(?:(?:trouve|cherche|ouvre|find|open|locate|where is|ou est) )?(?:(?:cet|cette|the|un) )?(?:l')?(?:(?:aeroport|airport) )?(?:international )?/, "");
+      const namedAirport = /^(?:techo|kti|vdti)$/.test(identity) ||
+        /^(?:(?:trouve|cherche|ouvre|find|open|locate|where is|ou est) )?(?:(?:cet|cette|the|un) )?(?:l')?(?:airport|aeroport) .+/.test(q);
+      if (!given && namedAirport && !/\b(vols?|flights?|arrivals?|departures?|departs?|meteo|weather|metar|taf)\b/.test(q)) {
+        const place = identity.replace(/^aeroport international /, "");
+        const resolved = await findPlace(place, signal);
+        if (signal.aborted) return;
+        const hit = resolved.airports[0];
+        if (resolved.airports.length > 1) {
+          const options = resolved.airports.map((item) => item.iata || item.icao).join(", ");
+          respond((fr ? "Quel aéroport veux-tu ? " : "Which airport do you mean? ") + options, true);
+          return;
+        }
+        if (!hit) {
+          respond(t("noAirport"), true);
+          return;
+        }
+        setAbout(hit);
+        const country = new Intl.DisplayNames([fr ? "fr" : "en"], { type: "region" });
+        const region = /^[A-Z]{2}$/.test(hit.country) ? country.of(hit.country) : hit.country;
+        const location = [hit.city || hit.region, region].filter(Boolean).join(", ");
+        const codes = [hit.iata, hit.icao].filter(Boolean).join(" / ");
+        const name = fr && hit.icao === "VDTI" ? "Aéroport international Techo" : hit.name;
+        append({ question, fr, date: Date.now(), airport: hit, topic: hit.icao,
+          answer: [name, codes, location].filter(Boolean).join(" · "),
+          source: hit.icao === "VDTI" ? "techo" : undefined });
+        if (/^(ouvre|open) /.test(q)) await open(hit);
+        return;
+      }
       if (shown && !flight && opensLast(question)) {
         view(shown, question);
         return;
@@ -694,6 +755,10 @@ export default function JetPanel({
       }
       if (!reply && result?.text && (await act(result))) return;
       setFailed(!reply && online);
+      if (reply && /(?:humidite|humidity)[^.!?\n]{0,20}\d\s*°\s*[cf]\b/i.test(normalize(reply.answer))) {
+        respond(fr ? "Je ne peux pas confirmer l’humidité relative avec ces données." : "I can’t verify relative humidity from this report.", true);
+        return;
+      }
       if (reply) setSettled("found");
       respond(reply ? reply.answer : (deadEnd ?? t(online ? "offline" : "off")), !reply);
     } catch {
