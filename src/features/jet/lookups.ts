@@ -260,6 +260,8 @@ export async function dayAt(lookup: Extract<Lookup, { kind: "day" }>, fr: boolea
   const result = await api.flights(airport.icao, date, lookup.mode, signal);
   signal.throwIfAborted();
   const place = airports.length > 1 ? `${label} (${airport.iata || airport.icao})` : label;
+  // The source being down is not the same as no flight.
+  if (result.source === "unavailable") return { answer: t("dayDown", { date }), notice: true };
   if (!result.flights.length) return { answer: t("noDay", { place, date }), notice: true };
   return {
     answer: t(lookup.mode === "arrival" ? "dayArrivals" : "dayDepartures",

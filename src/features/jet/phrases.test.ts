@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../shared/api";
 import { countryCode, findPlace } from "./airportSearch";
 import { parse } from "./criteria";
-import { parseLookup } from "./lookups";
+import { dayAt, parseLookup } from "./lookups";
 import { mapCommand } from "./mapSettings";
 
 const signal = new AbortController().signal;
@@ -28,6 +28,13 @@ describe("sentences visitors typed", () => {
     search.mockImplementation(async (q) => [airport(q, "Seoul", "code")] as never);
     expect((await findPlace("corée du sud", signal)).airports.map((a) => a.icao)).toEqual(["RKSI", "RKSS", "RKPC"]);
     expect([countryCode("South Korea"), countryCode("maroc"), countryCode("orly")]).toEqual(["KR", "MA", undefined]);
+  });
+
+  it("says the history is down rather than that nothing flew", async () => {
+    vi.spyOn(api, "searchAirports").mockResolvedValue([airport("GMMX", "Marrakech", "name")] as never);
+    vi.spyOn(api, "flights").mockResolvedValue({ source: "unavailable", flights: [], count: 0 } as never);
+    const found = await dayAt({ kind: "day", place: "marrakech", mode: "departure", ago: 1 }, true, signal);
+    expect(found?.answer).toContain("pas disponible");
   });
 
   it("changes the map as asked", () => {
