@@ -3,6 +3,7 @@ import type {
   MetarReport, TrackPoint,
 } from "../../shared/types";
 import { emergencyInfo, flightNumberForCallsign } from "../../shared/utils";
+import { operationsMatchFlight } from "../flights/flightEvents";
 import { positionObservation } from "../flights/flightTelemetry";
 import { routeConfirmed, type flightCard } from "./flightCard";
 import { profile } from "./jet";
@@ -11,13 +12,25 @@ import { airportLabel, normalize } from "./places";
 /** The Worker refuses a body over 6,000 characters; the question and history take the rest. */
 const LIMIT = 2800;
 
+/** A change of place can keep the previous feed. Never copy the previous place. */
+export function airportTopic(question: string, previous?: string) {
+  if (!previous || !/^(?:et |and |what about |how about )/i.test(question)) return question;
+  const current = wanted(question);
+  if (current.conditions || current.board.length) return question;
+  const prior = wanted(previous);
+  const feed = prior.conditions ? (normalize(previous).match(/\b(?:metar|taf|speci|qnh)\b/)?.[0] ?? "weather")
+    : prior.board.length === 2 ? "flights" : prior.board[0];
+  const next = normalize(question).replace(/^(?:et |and |what about |how about )/, "");
+  return feed && /^(?:a |au |pour |in |at |for |sur |[a-z]{3,4}[? ]*$)/.test(next) ? feed + " " + next : question;
+}
+
 /** Which of the open airport's feeds a question is worth a request for. */
 export function wanted(question: string) {
   const q = normalize(question).replace(/combien de temps|temps de vol|en meme temps/g, "");
   const late = /\bretards?\b|\bdelay/.test(q);
   return {
     conditions:
-      late ||
+      late || /\b(?:metars?|speci|taf|forecast|previsions?|qnh|pression|pressure|dewpoint|rosee|plafond|ceiling|clouds?|nuages?|rafales?|gusts?|frequences?|frequenc(?:y|ies)|atis|elevation|cavok)\b/.test(q) ||
       /\bmeteo\b|\btemps\b|\btemperature|\bvent|\bpistes?\b|\bpluie|\bpleut\b|\bbrouillard|\bneige|\borage|\bil fait\b|\bweather\b|\bwind|\brunways?\b|\brain|\bfog|\bsnow|\bstorm|\bvisibilit/.test(q),
     /** The directions of the board the question is about. */
     board: ([
@@ -80,7 +93,9 @@ function best(traffic: readonly Flight[], field: "baro_altitude" | "velocity") {
 }
 
 /** Everything the model may state about this screen, each value marked for what it is. */
-export function buildContext({ flight, card, path, airport, airports, traffic, conditions, board, schedules, now, screen }: {
+export function buildContext({ question = "", requestedConditions = false, flight, card, path, airport, airports, traffic, conditions, board, schedules, now, screen }: {
+  question?: string;
+  requestedConditions?: boolean;
   flight?: Flight | null;
   card?: ReturnType<typeof flightCard> | null;
   path?: readonly TrackPoint[];
@@ -104,7 +119,10 @@ export function buildContext({ flight, card, path, airport, airports, traffic, c
   for (const item of traffic) if (item.aircraft_type) types.set(item.aircraft_type, (types.get(item.aircraft_type) ?? 0) + 1);
   const highest = best(traffic, "baro_altitude");
   const fastest = best(traffic, "velocity");
+  const ops = flight && operationsMatchFlight(flight, now * 1000) ? flight.flightaware : null;
   const weather = conditions?.weather;
+  const topic = normalize(question);
+  const infrastructure = requestedConditions || /\b(?:runways?|pistes?|frequences?|frequenc(?:y|ies)|atis|tower|tour|elevation)\b/.test(topic);
   const departures = timetable(schedules?.departure, "departure", airport?.timezone);
   const arrivals = timetable(schedules?.arrival, "arrival", airport?.timezone);
   const context = {
@@ -125,6 +143,27 @@ export function buildContext({ flight, card, path, airport, airports, traffic, c
           phase: card?.phase ?? undefined,
           altitudeFt: flight.on_ground || flight.baro_altitude == null ? undefined : feet(flight.baro_altitude),
           speedKmh: flight.velocity == null ? undefined : kmh(flight.velocity),
+          aircraftYear: flight.aircraft_year ?? undefined,
+          trackDeg: flight.true_track ?? undefined,
+          squawk: flight.squawk ?? undefined,
+          onGround: flight.on_ground ?? undefined,
+          source: flight.data_source,
+          operations: ops ? {
+            source: ops.provider,
+            scheduledOut: ops.scheduled_out ?? undefined,
+            actualOut: ops.actual_out ?? undefined,
+            scheduledIn: ops.scheduled_in ?? undefined,
+            estimatedIn: ops.estimated_in ?? undefined,
+            actualIn: ops.actual_in ?? undefined,
+            departureDelaySeconds: ops.departure_delay ?? undefined,
+            arrivalDelaySeconds: ops.arrival_delay ?? undefined,
+            departureGate: short(ops.gate_orig),
+            arrivalGate: short(ops.gate_dest),
+            departureTerminal: short(ops.terminal_orig),
+            arrivalTerminal: short(ops.terminal_dest),
+            baggageClaim: short(ops.baggage_claim),
+            diverted: ops.diverted ?? undefined,
+          } : undefined,
           verticalMps: flight.vertical_rate ?? undefined,
           minutesLeft: card?.etaSeconds == null ? undefined : Math.round(card.etaSeconds / 60),
           emergency: card?.emergency?.label,
@@ -134,11 +173,31 @@ export function buildContext({ flight, card, path, airport, airports, traffic, c
       : undefined,
     airport: airport
       ? {
+          icao: airport.icao,
+          timezone: airport.timezone,
+          country: airport.country,
+          elevationFt: conditions?.airport?.elevation_ft ?? undefined,
+          unavailable: conditions?.unavailable?.length ? conditions.unavailable : undefined,
+          runwayBasis: conditions?.runway_basis,
+          runwayDetails: infrastructure ? conditions?.runways?.slice(0, 6).map(({ ends, length_ft, surface, lighted }) => ({
+            ends: ends.map(end => end.ident), lengthFt: length_ft, surface, lighted,
+          })) : undefined,
+          frequencies: infrastructure ? conditions?.frequencies?.slice(0, 10) : undefined,
           code: airport.iata || airport.icao,
           name: short(airport.name),
           city: short(airport.city),
           weather: weather
             ? {
+                source: "NOAA AWC",
+                station: weather.station,
+                observedUnix: weather.observed_at ?? undefined,
+                rawMetar: weather.raw?.slice(0, 600),
+                rawTaf: requestedConditions || /\b(?:taf|forecast|previsions?|demain|tomorrow)\b/.test(topic) ? weather.taf?.slice(0, 1200) : undefined,
+                visibilityM: weather.visibility?.meters,
+                visibilityAtLeast: weather.visibility?.at_least,
+                variableWind: weather.wind_variable,
+                dewpointC: weather.dewpoint_c ?? undefined,
+                qnhHpa: weather.qnh_hpa ?? undefined,
                 category: weather.flight_category ?? undefined,
                 temperatureC: weather.temperature_c ?? undefined,
                 windDeg: weather.wind_dir ?? undefined,

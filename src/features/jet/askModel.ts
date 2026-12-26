@@ -1,6 +1,6 @@
 import { normalize } from "./places";
 
-const WANTS_DETAIL = /detail|developpe|en savoir plus|longuement|more about|in depth/;
+const WANTS_DETAIL = /detail|developpe|en savoir plus|longuement|more about|in depth|explique|explain|decode|decrypte|metar|\btaf\b/;
 /** Full stops that do not end a sentence. */
 const ABBREVIATION = /(?:\b(?:approx|env|etc|ex|vs|st|mr|mrs|dr|no|min|max)|\b[a-z])\.$/i;
 
@@ -27,7 +27,7 @@ export function paused() {
 export type Reply = { answer: string } | { action: object };
 
 /** Null means online answers are off for a while; a refused question throws and only costs itself. */
-export async function askModel(question: string, context: object, history: string[], signal: AbortSignal): Promise<Reply | null> {
+export async function askModel(question: string, context: object, history: string[], signal: AbortSignal, lookup = true): Promise<Reply | null> {
   if (paused()) return null;
   let refused = false;
   try {
@@ -36,7 +36,7 @@ export async function askModel(question: string, context: object, history: strin
       headers: { "Content-Type": "application/json" },
       credentials: "omit",
       referrerPolicy: "no-referrer",
-      body: encodeRequest(question, context, history),
+      body: encodeRequest(question, context, history, lookup),
       signal: AbortSignal.any([signal, AbortSignal.timeout(18000)]),
     });
     const data = await response.json();
@@ -59,15 +59,15 @@ export async function askModel(question: string, context: object, history: strin
  * `can` and `search` tell the Worker what this page knows how to carry out; an older Worker ignores `search`.
  * Keep full message pairs. The server checks both bytes and serialized characters.
  */
-export function encodeRequest(question: string, observations: object, history: string[]) {
+export function encodeRequest(question: string, observations: object, history: string[], lookup = true) {
   const recent = history.slice(-4).map((s) => s.slice(0, 320));
   if (recent.length % 2) recent.shift();
   const context = { ...observations } as Record<string, unknown>;
-  const encode = () => JSON.stringify({ question, context, history: recent, can: "act", search: true });
+  const encode = () => JSON.stringify({ question, context, history: recent, can: lookup ? "act" : undefined, search: lookup, lookup });
   const encoder = new TextEncoder();
   const fits = () => encode().length <= 6000 && encoder.encode(encode()).length <= 8192;
   while (recent.length && !fits()) recent.splice(0, 2);
-  for (const key of ["map", "airport", "flight"]) {
+  for (const key of ["map", "flight", "airport"]) {
     if (fits()) break;
     delete context[key];
   }

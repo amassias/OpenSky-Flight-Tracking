@@ -51,7 +51,7 @@ test("Jet filters traffic, explains a flight and falls back without repeated req
   await jet.click();
   await panel.getByText("Explain this").click();
   await expect(panel.locator(".jet-answer p").last()).toContainText("descending");
-  expect(calls).toBe(0);
+  expect(calls).toBe(1);
   await ask("What is a winglet?");
   await expect(panel.locator(".jet-answer p").last()).toContainText("Online AI is unavailable");
   await ask("What is a contrail?");
@@ -259,6 +259,7 @@ test("Jet runs a search the model proposes and answers a destination from the ai
 });
 
 test("Jet keeps the conversations of two tabs",async({context})=>{
+  await context.route("**/ask", route => route.fulfill({ json: { answer: "Hello" } }));
   const open=async()=>{
     const page=await context.newPage();
     await stubBasemap(page);
@@ -275,4 +276,34 @@ test("Jet keeps the conversations of two tabs",async({context})=>{
   await second.ask("thanks");
   await first.panel.getByRole("button",{name:"History",exact:true}).click();
   await expect(first.panel.locator(".jet-resume")).toHaveCount(2);
+});
+
+test("Jet grounds a French METAR explanation and a follow-up in the named airport", async ({ page }) => {
+  await stubBasemap(page);
+  const raw = "LFBD 261200Z 24008KT 9999 BKN020 12/08 Q1014";
+  await page.route("**/api/**", (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith("search-airports")) return route.fulfill({ json: url.searchParams.get("q") === "bordeaux"
+      ? [{ icao: "LFBD", iata: "BOD", name: "Bordeaux", match: "name" }] : [] });
+    if (url.pathname.endsWith("airport-conditions") && url.searchParams.get("airport") === "LFBD")
+      return route.fulfill({ json: { weather: { station: "LFBD", raw, qnh_hpa: 1014, clouds: [] } } });
+    return route.fulfill({ json: url.pathname.includes("airports") ? [] : { states: [], count: 0, time: 1, live_available: true } });
+  });
+  const calls: object[] = [];
+  await page.route("**/ask", route => {
+    const body = route.request().postDataJSON();
+    calls.push(body.context);
+    return route.fulfill({ json: calls.length === 2 ? { action: { do: "lookup", feed: "conditions" } }
+      : { answer: "Observation de Bordeaux. Vent du sud-ouest. Pression 1014 hPa." } });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Jet", exact: true }).click();
+  const box = page.locator(".jet-panel").getByRole("textbox");
+  for (const [i, question] of ["explique moi le METAR de l'aéroport de bordeaux", "Et ce dernier chiffre ?"].entries()) {
+    await box.fill(question);
+    await box.press("Enter");
+    await expect(page.getByText(/Pression 1014 hPa/)).toHaveCount(i + 1);
+    expect(calls.at(-1)).toMatchObject({ airport: { icao: "LFBD", weather: { rawMetar: raw, qnhHpa: 1014 } } });
+  }
+  expect(calls).toHaveLength(3);
 });

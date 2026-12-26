@@ -1,6 +1,6 @@
 # Jet on Workers Free
 
-SkyTrace runs the map commands in the browser. The browser only calls this Worker for a question it could not answer locally, when the visitor allows online AI. The app displays the response as plain text. The model never acts by itself: see the last paragraph.
+SkyTrace runs the map commands in the browser. When the visitor allows online AI, the browser prefers the Worker for explanations and factual answers. Local searches and map commands can run without inference. The app displays the response as plain text. The model never acts by itself: see the last paragraph.
 
 ## Deploying a copy
 
@@ -8,6 +8,8 @@ SkyTrace runs the map commands in the browser. The browser only calls this Worke
 2. Set the exact browser origins in worker.mjs. The development ports are 4173, 5173 and 5187. Preview URLs and other hosts run locally without model access.
 3. Run `node --test worker.test.mjs` from this folder. With an authenticated Wrangler installation, run `wrangler deploy`. The AI binding uses no client key.
 4. If the hostname changes, update the URL in src/features/jet/askModel.ts, the connect-src entry in vercel.json and the mocked endpoint in e2e/jet.spec.ts. Test a free-form question and a local filter separately.
+
+With `lookup: true`, the Worker may request airport conditions, arrivals, departures or both boards. The browser validates the requested airport and feed, then sends one additional request with actions and lookups disabled. Both calls count against the rate limit. Conditions may include a raw METAR, a TAF, station metadata, runway details and radio frequencies. Flight operations include gates and delays only when the flight matches.
 
 ## Model availability
 

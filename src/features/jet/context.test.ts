@@ -136,3 +136,13 @@ it("reports replay and the current filter state without exporting the operator i
  expect(data.map).toMatchObject(screen);
  expect(JSON.stringify(data).length).toBeLessThanOrEqual(2800);
 });
+
+it("only gives Jet gates and delays for matching flight operations", () => {
+  const details = { provider: "FlightAware", ident: flight.callsign, gate_dest: "B5", arrival_delay: 600,
+    actual_out: new Date((now - 3600) * 1000).toISOString() };
+  const read = (ident: string) => buildContext({
+    flight: { ...flight, flightaware: { ...details, ident } }, traffic: [], now,
+  }).flight?.operations;
+  expect(read(flight.callsign)).toMatchObject({ arrivalGate: "B5", arrivalDelaySeconds: 600 });
+  expect(read("OTHER")).toBeUndefined();
+});

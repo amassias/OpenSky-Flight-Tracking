@@ -1,6 +1,6 @@
 # How SkyTrace works
 
-The editable [C4 diagram](docs/architecture.drawio) shows the system context, containers, live traffic and flight traces in four views. [CONTEXT.md](CONTEXT.md) defines the terms used here. [docs/REPOSITORY.md](docs/REPOSITORY.md) maps them to the code.
+The editable [C4 diagram](docs/architecture.drawio) shows the system context, containers, live traffic, flight traces and Jet in five views. [CONTEXT.md](CONTEXT.md) defines the terms used here. [docs/REPOSITORY.md](docs/REPOSITORY.md) maps them to the code.
 
 ## Where it runs
 
@@ -13,6 +13,12 @@ The editable [C4 diagram](docs/architecture.drawio) shows the system context, co
 | Publisher and freshness check (`.github/workflows/global-snapshot.yml`) | GitHub Actions | Fetches OpenSky and replaces the commit on `data/global-snapshot`. Publishes every two to three minutes with OAuth or about 15 minutes in anonymous mode. Checks the production snapshot separately. |
 
 Provider credentials are held by the server, worker or workflow.
+
+## Jet
+
+The [fifth C4 view](docs/architecture.drawio) follows a question from the React panel to the Cloudflare Worker. Jet sends up to two recent exchanges and selected observations when online AI is enabled. The browser resolves airport names and codes through the SkyTrace API. It uses the same conditions cache as the airport panel. METAR observations include the raw report, station, observation time and measurements. Forecasts are separate.
+
+The Worker can request one additional airport lookup for conditions, arrivals, departures or both boards. The client validates the feed and place, calls the existing API and requests a text-only answer. The model cannot choose a URL. Map actions go through separate client validation. Deploy the Worker and web app separately to enable both sides of this exchange.
 
 ## Live traffic
 

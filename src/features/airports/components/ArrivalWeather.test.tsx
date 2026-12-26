@@ -33,3 +33,14 @@ describe("weather at the destination", () => {
     expect(spy).not.toHaveBeenCalled();
   });
 });
+
+it("does not mistake a missing wind observation for calm", async () => {
+  const { AirportConditions } = await import("./AirportLive");
+  const airport = { icao: "LOWW", iata: "VIE" } as AirportConditionsResponse["airport"];
+  vi.spyOn(api, "airportConditions").mockResolvedValue({ airport, weather: {
+    station: "LOWW", clouds: [], wind_kt: null, temperature_c: 14,
+  }, delays: [] } as unknown as AirportConditionsResponse);
+  render(<QueryClientProvider client={new QueryClient()}><AirportConditions airport={airport} /></QueryClientProvider>);
+  await screen.findByText("14°");
+  expect(screen.queryByText("Calm")).toBeNull();
+});

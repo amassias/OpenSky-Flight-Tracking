@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePersistentState } from "../../shared/hooks/usePersistentState";
 import { api } from "../../shared/api";
 import { useLanguage, useT } from "../../shared/i18n";
+import { airportConditionsQuery } from "../airports/airportQueries";
 import { setWeatherEnabled, useWeatherEnabled } from "../weather/weatherState";
 import { WEATHER_SECTIONS } from "../weather/weatherCatalogue";
 import { useNow } from "../../shared/hooks/useNow";
@@ -10,7 +11,7 @@ import { callsignsForFlightNumber, formatDuration, parseMapView } from "../../sh
 import { fromModel } from "./actions";
 import { filterMap, findOne } from "./answer";
 import { askModel, paused } from "./askModel";
-import { buildContext, wanted } from "./context";
+import { airportTopic, buildContext, wanted } from "./context";
 import { Conversation } from "./Conversation";
 import { fromProposal, isAgain, opensLast, parse, type Criteria } from "./criteria";
 import { boardOf } from "./destinations";
@@ -192,33 +193,46 @@ export default function JetPanel({
   }
 
   /** What the model gets to see: the screen, plus the airport the question is about. */
-  async function gather(question: string, subjectFlight: Flight | null, signal: AbortSignal) {
+  async function gather(question: string, subjectFlight: Flight | null, signal: AbortSignal, lookup?: { feed: string; place?: string }) {
     const needs = wanted(question);
-    let subject = airport ?? about ?? undefined;
+    if (lookup) {
+      needs.conditions ||= lookup.feed === "conditions";
+      needs.board = lookup.feed === "board" ? ["arrival", "departure"]
+        : lookup.feed === "arrival" || lookup.feed === "departure" ? [lookup.feed] : needs.board;
+    }
+    let subject = about ?? airport ?? undefined;
     if (needs.conditions || needs.board.length) {
-      for (const place of placeAsked(question)) {
+      const places = lookup ? (lookup.place ? [lookup.place] : []) : placeAsked(question);
+      if (places.length && subject && places[0].toUpperCase() === subject.icao) places.shift();
+      if (places.length) subject = undefined;
+      for (const place of places) {
+        signal.throwIfAborted();
         const hit = pickAirport(await api.searchAirports(place, signal).catch(() => []));
         if (!hit) continue;
         subject = hit;
         break;
       }
       // "Quel temps à l'arrivée ?" is about where the open flight is going.
-      subject ??= airports?.get(subjectFlight?.arrival_airport ?? "");
+      if (!places.length) subject ??= airports?.get(subjectFlight?.arrival_airport ?? "");
     }
+    signal.throwIfAborted();
     if (subject && (needs.conditions || needs.board.length)) setReading(subject.iata || subject.icao);
     const [conditions, ...schedules] = await Promise.all([
-      subject && needs.conditions ? api.airportConditions(subject.icao, signal).catch(() => null) : null,
+      subject && needs.conditions ? client.fetchQuery({ ...airportConditionsQuery(subject.icao), retry: false }).catch(() => null) : null,
       ...needs.board.map((direction) =>
         subject ? api.airportSchedule(subject.icao, direction, signal).catch(() => null) : null,
       ),
     ]);
     // Without a timetable, what the receivers hear around the airport is the next best thing.
+    signal.throwIfAborted();
     const missing = !schedules.every((schedule) => schedule?.available && schedule.flights.length);
     const board = subject && missing ? await api.airportBoard(subject.icao, signal).catch(() => null) : null;
     if (signal.aborted) return null;
     setReading(null);
     if (subject && subject.icao !== airport?.icao) setAbout(subject);
     return buildContext({
+      question,
+      requestedConditions: lookup?.feed === "conditions",
       flight: subjectFlight,
       card: subjectFlight ? flightCard(subjectFlight, airports, Date.now() / 1000) : null,
       path: flight ? path : undefined,
@@ -424,7 +438,9 @@ export default function JetPanel({
         view(shown, question);
         return;
       }
-      const criteria = given ?? parse(question, traffic, lastWith(turns, "criteria")?.criteria);
+      const topic = airportTopic(question, last && Date.now() - last.date < 30 * 60_000 ? last.question : undefined);
+      const report = topic !== question || /\b(?:metars?|speci|taf|qnh)\b/i.test(question);
+      const criteria = given ?? (!report && parse(question, traffic, lastWith(turns, "criteria")?.criteria));
       if (criteria) {
         await run(criteria);
         return;
@@ -434,7 +450,7 @@ export default function JetPanel({
         respond(shown ? t("noLonger") : t("pickOne"), true);
         return;
       }
-      const result = local(question, {
+      const result = report ? null : local(question, {
         flight: subject,
         fr,
         path: flight ? path : undefined,
@@ -443,16 +459,29 @@ export default function JetPanel({
         traffic: inView,
       });
       if (result && (result.type || result.query || result.flight || result.military) && !result.place && !live()) return;
-      if (result && (await act(result))) return;
+      if (result && !result.text && (await act(result))) return;
       if (signal.aborted) return;
       setActing("think");
-      const context = online && !paused() ? await gather(question, subject, signal) : null;
+      const context = online && !paused() ? await gather(topic, subject, signal) : null;
       if (signal.aborted) return;
       const said = turns
         .filter((turn) => (!turn.notice || turn.criteria) && Date.now() - turn.date < 30 * 60_000)
         .slice(-2)
         .flatMap((turn) => [turn.question, recall(turn)]);
-      const reply = context && (await askModel(question, context, said, signal));
+      let reply = context && (await askModel(question, context, said, signal));
+      if (signal.aborted) return;
+      if (reply && "action" in reply && "do" in reply.action && reply.action.do === "lookup") {
+        const { feed, place } = reply.action as { feed?: unknown; place?: unknown };
+        if (typeof feed !== "string" || !["conditions", "arrival", "departure", "board"].includes(feed)
+          || (place !== undefined && (typeof place !== "string" || !/^[\p{L}\p{M}0-9 .’'-]{2,64}$/u.test(place)))) {
+          respond(t("cannot"), true);
+          return;
+        }
+        const extra = await gather(topic, subject, signal, { feed, place: place ?? context?.airport?.icao });
+        if (!extra || signal.aborted) return;
+        reply = await askModel(question, extra, said, signal, false);
+        if (reply && "action" in reply) reply = null;
+      }
       if (signal.aborted) return;
       if (reply && "action" in reply) {
         // An action was meant for the map as it was; an answer in words still holds.
@@ -466,6 +495,7 @@ export default function JetPanel({
         if (!proposed || !(await act(proposed))) respond(deadEnd ?? t("cannot"), true);
         return;
       }
+      if (!reply && result?.text && (await act(result))) return;
       setFailed(!reply && online);
       if (reply) setSettled("found");
       respond(reply ? reply.answer : (deadEnd ?? t(online ? "offline" : "off")), !reply);

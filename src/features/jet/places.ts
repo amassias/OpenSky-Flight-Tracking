@@ -20,15 +20,19 @@ const NOT_PLACES =
 /** Places a question about weather or movements may name, the last one first. */
 export function placeAsked(question: string): string[] {
   const q = normalize(question)
+    .replace(/\b(?:l'|the )?(?:aeroport|airport) (?:de |d'|of )?/g, "")
+    .replace(/ airport\b/g, "")
     .replace(/[?.!,]+/g, " ")
     .replace(/\b(?:il )?y a(?:[- ]t[- ]il)?\b/g, " ")
     .replace(/\s+/g, " ")
     .replace(/ (?:demain|aujourd'hui|maintenant|ce soir|en ce moment|now|today|tomorrow|tonight|right now|stp|please)\b.*$/, "")
     .trim();
+  const report = q.match(/\b(?:metar|taf|speci|qnh) (?:a |au |de |d'|pour |in |at |for |of )?([a-z][a-z' -]{2,30})$/)
+    ?? q.match(/^([a-z][a-z' -]{2,30}) (?:metar|taf|speci|qnh)$/);
+  if (report && !NOT_PLACES.test(report[1]) && !/\b(?:explique|decode|explain|what|quel|le|the|un|and|et|is|of)\b/.test(report[1])) return [report[1]];
   const bare = q.match(/^(?:la )?(?:meteo|weather)(?: a| au| de| in| at)? ([a-z][a-z' -]+)$/);
   if (bare && !NOT_PLACES.test(bare[1])) return [bare[1]];
   const found = q
-    .replace(/\b(?:l'|the )?(?:aeroport|airport) (?:de |d'|of )?/g, "")
     .split(/\b(?:(?:a|au|aux|de|sur|pour|vers|in|at|for|from|to|near|over) |d'|l')/)
     .slice(1)
     .map((part) => part.trim())

@@ -62,7 +62,7 @@ export function AirportConditions({ airport }: { airport: Airport }) {
           <div><dt>{t("airportBoard.conditions")}</dt><dd>{sky && <SkyIcon kind={sky} />}<span>{sky ? t(`sky.${sky}`) : "—"}</span></dd></div>
           <div><dt>{t("airportBoard.temperatureShort")}</dt><dd><strong>{temperature(weather.temperature_c)}</strong></dd></div>
           <div><dt>{t("airportBoard.wind")}</dt><dd>
-            {!weather.wind_kt ? <span>{t("airportBoard.calm")}</span> : <>
+            {weather.wind_kt == null ? <span>—</span> : weather.wind_kt === 0 ? <span>{t("airportBoard.calm")}</span> : <>
               {weather.wind_dir != null && !weather.wind_variable && <WindArrow size={14} aria-label={t("airportBoard.windFrom", { degrees: weather.wind_dir })} role="img" style={{ transform: `rotate(${weather.wind_dir}deg)` }} />}
               <strong>{weather.wind_kt}</strong> kt
             </>}

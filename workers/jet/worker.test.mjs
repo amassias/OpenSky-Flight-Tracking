@@ -169,3 +169,26 @@ test("never searches for a how-to question", async () => {
 test("only accepts an exact action envelope", async () => {
   assert.equal((await ask("show flights", 'Text ACTION {"do":"reset"}')).body.action, undefined);
 });
+test("can request airport observations once without moving the map", async () => {
+  const request = 'ACTION {"do":"lookup","place":"Bordeaux","feed":"conditions"}';
+  const result = await ask("Explique le METAR", request, "act", { lookup: true });
+  assert.equal(result.body.action?.feed, "conditions");
+  assert.match(result.system, /"do":"lookup"/);
+  assert.equal((await ask("METAR", request)).body.action, undefined);
+});
+test("keeps the raw observation in the prompt and allows a full explanation", async () => {
+  const rawMetar = "LFBD 261200Z 24008KT 9999 BKN020 12/08 Q1014";
+  const request = await sent({
+    question: "explique moi le METAR de l'aéroport de bordeaux",
+    context: { airport: { icao: "LFBD", weather: { rawMetar } } },
+  });
+  assert.ok(request.messages.at(-1).content.includes(rawMetar));
+  assert.match(request.messages[0].content, /UTC observation time/);
+  assert.ok(request.max_tokens >= 400);
+});
+test("uses observations without interviewing the visitor or moving the map", async () => {
+  const request = await sent({ question: "Explique-moi le METAR de Bordeaux", can: "act", search: true,
+    lookup: true, context: { airport: { weather: { rawMetar: "LFBD 261200Z" } } } });
+  assert.match(request.messages[0].content, /Never ask the visitor/);
+  assert.doesNotMatch(request.messages[0].content, /"do":"(?:airport|search|lookup)"/);
+});
