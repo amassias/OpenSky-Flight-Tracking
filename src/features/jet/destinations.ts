@@ -25,6 +25,9 @@ export function airportsOf(place: string, hits: readonly Airport[]): Airport[] {
 }
 
 export const cityOf = (city?: string | null) => city?.split(/[,(/]/)[0].trim() ?? "";
+/** Say the place as it was asked, "Orly" and not its city; only a code is turned into a city. */
+export const placeLabel = (place: string, [first]: readonly Airport[]) =>
+  first.match === "code" ? cityOf(first.city) || first.iata || first.icao : place.replace(/(^|[ -])[a-z]/g, (letter) => letter.toUpperCase());
 const end = (airport: { icao: string; iata?: string | null; city?: string | null }) => ({ code: airport.iata || airport.icao, city: cityOf(airport.city) });
 
 /** The names one flight may be heard under. */
@@ -60,7 +63,7 @@ export async function boardOf(
 ): Promise<Traffic> {
   const airports = airportsOf(place, await api.searchAirports(place, signal));
   if (!airports.length) return { label: place, aircraft: null, known: false, flights: [], codes: [] };
-  const label = airports.length > 1 ? place.replace(/(^|[ -])[a-z]/g, (letter) => letter.toUpperCase()) : cityOf(airports[0].city) || airports[0].iata || airports[0].icao;
+  const label = placeLabel(place, airports);
   const codes = airports.flatMap((airport) => [airport.icao, airport.iata ?? ""]).filter(Boolean);
   const arriving = direction === "arrivals";
   const read = (icao: string, mode: FlightMode | "departed") => api.airportSchedule(icao, mode, signal).catch(() => null);

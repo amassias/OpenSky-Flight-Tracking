@@ -1,7 +1,7 @@
 import { api } from "../../shared/api";
 import type { Airport, Flight, FlightAwareDetails, FlightMode } from "../../shared/types";
 import { distanceKm, emergencyInfo, liveAircraftToFlight } from "../../shared/utils";
-import { airportsOf, cityOf } from "./destinations";
+import { airportsOf, placeLabel } from "./destinations";
 import { normalize } from "./places";
 import { jetText } from "./text";
 
@@ -129,10 +129,7 @@ export async function trip(lookup: Extract<Lookup, { kind: "trip" }>, fr: boolea
   }
   signal.throwIfAborted();
   if (!from.length || !to.length) return null;
-  // Say the place as it was asked, "Orly" and not its city; a code is turned into a city.
-  const title = (airports: Airport[], name: string) =>
-    airports[0].match === "code" ? cityOf(airports[0].city) || airports[0].iata || airports[0].icao : name.replace(/(^|[ -])[a-z]/g, (letter) => letter.toUpperCase());
-  const places = { from: title(from, names[0]), to: title(to, names[1]) };
+  const places = { from: placeLabel(names[0], from), to: placeLabel(names[1], to) };
   const [a, b] = [from[0], to[0]];
   const km = a.latitude != null && a.longitude != null && b.latitude != null && b.longitude != null
     ? Math.round(distanceKm([a.latitude, a.longitude], [b.latitude, b.longitude]))

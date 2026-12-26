@@ -236,7 +236,7 @@ const fr: Record<keyof typeof en, string> = {
   airFrom: "Je ne trouve aucun vol en l’air en provenance de {place} pour le moment.",
   nextFlight: "Prochain : {flight}, de {from} à {to}, prévu à {time} heure locale.",
   trip: "{from} → {to} : environ {time} de porte à porte (vols lus dans les horaires : {n}).",
-  tripReverse: "Je ne vois pas de {from} → {to} dans les horaires en ce moment. Le retour dure environ {time} (vols lus : {n}).",
+  tripReverse: "Je ne vois aucun vol {from} → {to} dans les horaires en ce moment. Le retour dure environ {time} (vols lus : {n}).",
   tripEstimate: "Je ne vois pas de vol entre {from} et {to} dans les horaires en ce moment. D’après la distance, j’estime environ {time}.",
   tripUnknown: "Je n’ai rien pour chronométrer un vol de {from} à {to}.",
   tripKm: "Distance : environ {km} km.",
