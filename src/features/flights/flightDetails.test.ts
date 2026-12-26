@@ -31,3 +31,13 @@ describe("mergeFlightDetails", () => {
     expect(merged?.registration).toBe("F-HBQE");
   });
 });
+
+it("keeps the active operator when details describe another callsign on the same airframe", () => {
+  const merged = mergeFlightDetails({
+    selectedFlight: { ...live, airline_code: "AFR", airline_name: "Air France" },
+    liveSelected: null,
+    route: undefined,
+    flightInfo: info({ callsign: "IBE456", airline_code: "IBE", airline_name: "Iberia" }),
+  });
+  expect(merged).toMatchObject({ callsign: live.callsign, airline_code: "AFR", airline_name: "Air France" });
+});

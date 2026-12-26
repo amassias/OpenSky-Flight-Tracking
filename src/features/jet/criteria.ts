@@ -199,8 +199,9 @@ export function parse(question: string, traffic: readonly Flight[], previous?: C
   for (const [pattern, sort] of SORTS) if (!slots.sort && take(pattern)) slots.sort = sort;
   if (take(/\b(?:en descente|descendent|descend|descendant|descending)\b/)) slots.moving = "descending";
   if (take(/\b(?:en montee|montent|climbing)\b/)) slots.moving = "climbing";
-  const from = take(fromPlace)?.[1];
-  const to = take(toPlace)?.[1];
+  const frenchRoute = take(/\b(?:vol|avion) de ([a-z][a-z -]{2,40}?) a ([a-z][a-z -]{2,40})(?:\?|$)/);
+  const from = frenchRoute?.[1] ?? take(fromPlace)?.[1];
+  const to = frenchRoute?.[2] ?? take(toPlace)?.[1];
   const countries: string[] = [];
   const unknown: string[] = [];
   for (const word of q.split(" ")) {
@@ -262,6 +263,9 @@ export function fromProposal(input: unknown, question: string, previous?: Criter
   if (!input || typeof input !== "object") return;
   const a = input as Record<string, unknown>;
   if (a.do !== "search" || Object.keys(a).some((key) => !FIELDS.has(key))) return;
+  const q = normalize(question);
+  const geography = /\b(?:au-dessus de|au dessus de|survole\w*|over|above) [\p{L}]/u;
+  if ((a.to || a.from) && geography.test(q) && !toPlace.test(q) && !fromPlace.test(q)) return;
   const slots: Slots = {};
   const words = (value: unknown) => (typeof value === "string" && /^[\p{L}\p{N}][\p{L}\p{N}' .,&!-]{1,39}$/u.test(value.trim()) ? value.trim() : undefined);
   const feet = (value: unknown) => (typeof value === "number" && value >= 0 && value <= 60_000 ? Math.round(value) : undefined);

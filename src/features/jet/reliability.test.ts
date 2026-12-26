@@ -1,11 +1,11 @@
 import { expect, test } from "vitest";
 import { mapCommand } from "./mapSettings";
-import { bare } from "./airportSearch";
+import { airportIdentity, bare } from "./airportSearch";
 import { explanation, recentPosition } from "./evidence";
 import type { Flight } from "../../shared/types";
-import { parse } from "./criteria";
+import { fromProposal, parse } from "./criteria";
 import { airportTopic, wanted } from "./context";
-import { parseLookup } from "./lookups";
+import { parseLookup, requestedHazard } from "./lookups";
 import { weatherCommand } from "./actions";
 
 test("a question about contrails leaves map settings alone", () => {
@@ -60,4 +60,45 @@ test.each(["radar", "clouds", "wind", "lightning", "turbulence", "icing"])("expl
 
 test.each(["Quelle est la vitesse en km/h ?", "Does this aircraft use satellite navigation?", "Can you explain terrain labels?", "Ne passe pas en vue satellite"])("keeps settings intact for %s", (question) => {
   expect(mapCommand(question)).toBeUndefined();
+});
+
+test.each([
+  ["KTI, c’est où ?", "kti"],
+  ["Where’s Techo Intl Airport?", "techo intl airport"],
+  ["Tell me the airport code for Paris Orly", "paris orly"],
+  ["techo aeroport", "techo aeroport"],
+])("resolves common airport identity phrasing %s", (question, place) => {
+  expect(airportIdentity(question)).toBe(place);
+});
+
+test("keeps both ends of a French route", () => {
+  expect(parse("Trouve un vol de Nice à Tokyo", [])).toMatchObject({ from: "nice", to: "tokyo", mode: "find" });
+});
+
+test("does not mistake an overflight for a destination", () => {
+  expect(fromProposal({ do: "search", mode: "find", country: "KR", to: "paris" }, "A Korean airline over Paris")).toBeUndefined();
+});
+
+test("gives a dimension and a source when discussing aircraft size records", () => {
+  expect(explanation("Quel est le plus gros avion dans le monde ?", true)).toMatchObject({ source: "roc" });
+  expect(explanation("Quel est le plus gros avion en vol ici ?", true)).toBeUndefined();
+});
+
+test("acknowledges negation locally before the model can propose a map action", () => {
+  expect(explanation("Ne passe pas en vue satellite", true)?.answer).toContain("garde");
+  expect(explanation("Don't switch to satellite", false)?.answer).toContain("keep");
+});
+
+test("distinguishes distance from timetable duration and recent history from aircraft lookup", () => {
+  expect(parseLookup("What is the distance from Tokyo to Seoul?")).toEqual({ kind: "trip", from: "tokyo", to: "seoul", distanceOnly: true });
+  expect(parseLookup("Quel est l’historique récent de CN-ROE ?")).toEqual({ kind: "history", ident: "CN-ROE" });
+});
+
+test("uses ash advisories for volcanic ash questions", () => {
+  expect(requestedHazard("any volcanic ash advisory right now?")).toBe("volcanic_ash");
+  expect(requestedHazard("any icing advisories in japan?")).toBe("icing");
+});
+
+test("uses the explicit airport in a mixed-language code request", () => {
+  expect(airportIdentity("Techo au Cambodge, IATA code please")).toBe("techo au cambodge");
 });

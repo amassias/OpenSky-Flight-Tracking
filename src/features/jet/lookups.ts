@@ -13,7 +13,7 @@ import { jetText } from "./text";
  */
 export type Lookup =
   /** `between` is the two places as typed, when nothing in the sentence separates them. */
-  | { kind: "trip"; from: string; to: string }
+  | { kind: "trip"; from: string; to: string; distanceOnly?: true }
   | { kind: "trip"; between: string[] }
   | { kind: "aircraft"; ident: string }
   | { kind: "emergencies" }
@@ -54,10 +54,12 @@ export function parseLookup(question: string): Lookup | undefined {
   }
 
   const ident = q.match(REGISTRATION)?.[1];
-  if (ident && /\b(?:derniers? vols?|ses vols|vols? recents?|historique des vols|ou (?:est|etait) (?:il )?alle|recent flights|last flights|flight history)\b/.test(q)) return { kind: "history", ident: ident.toUpperCase() };
+  if (ident && /\b(?:derniers? vols?|ses vols|vols? recents?|historique (?:des vols|recent)|ou (?:est|etait) (?:il )?alle|recent flights|last flights|flight history)\b/.test(q)) return { kind: "history", ident: ident.toUpperCase() };
   if (ident && (q === ident || ABOUT_AN_AIRFRAME.test(q))) return { kind: "aircraft", ident: ident.toUpperCase() };
 
-  if (!TRIP.test(q)) return;
+  const asksTime = TRIP.test(q);
+  const asksDistance = /\b(?:distance|how far|quelle distance)\b/.test(q);
+  if (!asksTime && !asksDistance) return;
   // "Combien de temps avant qu'il atterrisse" is about the open flight, not about two places.
   if (/\b(?:reste|avant|retard|delay|until|before|left|atterri\w*|landing)\b/.test(q)) return;
   const pair = q.match(/\b(?:entre|between) (.+?) (?:et|and) (.+)$/)
@@ -66,7 +68,7 @@ export function parseLookup(question: string): Lookup | undefined {
   const clean = (place: string) => place.replace(/'/g, " ").split(" ").filter((word) => word && !TRIP_WORDS.has(word)).join(" ");
   if (pair) {
     const from = clean(pair[1]), to = clean(pair[2]);
-    if (from && to) return { kind: "trip", from, to };
+    if (from && to) return { kind: "trip", from, to, ...(asksDistance && !asksTime ? { distanceOnly: true } : {}) };
   }
   // "Le temps de trajet d'un Orly Marrakech": what is left once the question's words are gone.
   const left = clean(q).split(" ").filter((word) => word !== "et" && word !== "and");
@@ -158,6 +160,10 @@ export async function trip(lookup: Extract<Lookup, { kind: "trip" }>, fr: boolea
   const km = a.latitude != null && a.longitude != null && b.latitude != null && b.longitude != null
     ? Math.round(distanceKm([a.latitude, a.longitude], [b.latitude, b.longitude]))
     : undefined;
+  if ("distanceOnly" in lookup && lookup.distanceOnly) {
+    if (km == null) return { answer: t("tripUnknown", places), notice: true };
+    return { answer: `${places.from} → ${places.to}. ${t("tripKm", { km: km.toLocaleString(fr ? "fr-FR" : "en-US") })}` };
+  }
   let reversed = false;
   let rows = await timetabled(from, to, signal);
   if (!rows.length) {
@@ -199,7 +205,9 @@ export async function airframe(ident: string, fr: boolean, world: readonly Fligh
   const year = history?.airframe.built?.toString().slice(0, 4);
   const facts = [model, owner && t("ownedBy", { owner }), year && t("builtIn", { year })].filter(Boolean).join(", ");
   const name = known.registration || ident;
-  const where = live ? t("flyingNow", { callsign: live.callsign || name }) : t("notFlying");
+  const where = live && recentPosition(live) && live.on_ground === false
+    ? t("flyingNow", { callsign: live.callsign || name })
+    : t("notFlying");
   return {
     answer: `${name}${facts ? ` : ${facts}` : ""}. ${where}`,
     flight: live && { ...live, registration: known.registration ?? live.registration, aircraft_type: live.aircraft_type ?? known.registry?.type_code },
@@ -222,14 +230,33 @@ export async function emergencies(fr: boolean, signal: AbortSignal): Promise<Fou
 
 const some = (items: readonly (string | null | undefined)[], max: number) => [...new Set(items.filter(Boolean) as string[])].slice(0, max).join(", ");
 
+export function requestedHazard(q: string) {
+  if (/\b(?:volcanic ash|cendres volcaniques)\b/.test(q)) return "volcanic_ash";
+  if (/\b(?:icing|givrage)\b/.test(q)) return "icing";
+  if (/\b(?:turbulence|turbulences)\b/.test(q)) return "turbulence";
+  if (/\b(?:thunderstorms?|orages?)\b/.test(q)) return "thunderstorm";
+  if (/\b(?:cyclones?)\b/.test(q)) return "tropical_cyclone";
+}
+
 /** SIGMET and AIRMET warnings in force, or the volcanoes of the weekly report. */
-export async function hazards(volcanoes: boolean, fr: boolean, signal: AbortSignal): Promise<Found> {
+export async function hazards(volcanoes: boolean, fr: boolean, signal: AbortSignal, question = ""): Promise<Found> {
   const t = jetText(fr);
-  if (volcanoes) {
+  const q = normalize(question);
+  const hazard = requestedHazard(q);
+  if (volcanoes && !hazard) {
     const report = await api.weather<VolcanoResponse>("volcanoes", undefined, signal);
     return { answer: t("volcanoList", { n: report.volcanoes.length, list: some(report.volcanoes.map((v) => `${v.name} (${v.country})`), 8) }) };
   }
-  const { advisories } = await api.weather<AdvisoryResponse>("advisories", undefined, signal);
+  const feed = await api.weather<AdvisoryResponse>("advisories", undefined, signal);
+  const now = Date.now() / 1000;
+  const advisories = feed.advisories.filter((item) => item.valid_from <= now && now < item.valid_to && (!hazard || item.hazard === hazard));
+  const local = /\b(?:in|near|over|at|au|aux|en|sur|pres de) (?!ce moment|cours|the world|cours de)[a-z]/.test(q);
+  if (hazard || feed.unavailable.length || local) {
+    const regions = some(advisories.map((item) => item.region), 5);
+    const summary = fr ? `${advisories.length} avis en cours dans les flux disponibles.` : `${advisories.length} current advisories in the available feeds.`;
+    const coverage = local ? (fr ? " Je ne peux pas confirmer la couverture locale à partir de ce relevé." : " This does not establish coverage for the requested area.") : "";
+    return { answer: summary + (regions ? " " + regions + "." : "") + coverage };
+  }
   if (!advisories.length) return { answer: t("noHazards") };
   const byHazard = new Map<string, string[]>();
   for (const item of advisories) byHazard.set(item.hazard, [...(byHazard.get(item.hazard) ?? []), item.region?.replace(/^[A-Z]{4} /, "") ?? ""]);

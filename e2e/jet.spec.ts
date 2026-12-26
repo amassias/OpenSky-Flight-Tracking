@@ -127,7 +127,7 @@ test("Jet changes the weather, the filters and the open flight when asked", asyn
   await page.route("**/api/**", (route) => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith("callsign-lookup"))
-      return route.fulfill({ json: { success: true, found: true, aircraft: { icao24: "39abcd", callsign: "AFR1234", latitude: 48, longitude: 2, on_ground: false, origin_country: "France" } } });
+      return route.fulfill({ json: { success: true, found: true, aircraft: { icao24: "39abcd", callsign: "AFR1234", latitude: 48, longitude: 2, time_position: Date.now() / 1000, on_ground: false, origin_country: "France" } } });
     return route.fulfill({ json: url.pathname.includes("airports") || url.pathname.includes("search") ? [] : { states: [], count: 0, time: 1, live_available: true } });
   });
   await page.route("https://skytrace-jet.arthur-massias.workers.dev/ask", (route) =>
@@ -326,7 +326,7 @@ test("Jet resolves Techo after a topic change and cites contrail evidence withou
   await page.getByRole("button", { name: "Jet", exact: true }).click();
   const panel = page.locator(".jet-panel");
   const box = panel.getByRole("textbox");
-  for (const q of ["What is the IATA code for Techo International Airport?", "Quel est le code OACI de Techo ?", "Techo International Airport", "Aéroport international Techo", "Airport kti in Cambodia", "trouve cette aéroport Aéroport international Techo", "Aéroport international Techo au cambodge"]) {
+  for (const q of ["Techo au Cambodge, IATA code please", "What is the IATA code for Techo International Airport?", "Quel est le code OACI de Techo ?", "Techo International Airport", "Aéroport international Techo", "Airport kti in Cambodia", "trouve cette aéroport Aéroport international Techo", "Aéroport international Techo au cambodge"]) {
     await box.fill(q);
     await box.press("Enter");
     await expect(panel.locator("article").last()).toContainText("KTI / VDTI");

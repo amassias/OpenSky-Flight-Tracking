@@ -97,7 +97,7 @@ describe("asking the panel", () => {
 it("finds an airframe that took off after the world snapshot", async () => {
   vi.spyOn(api, "aircraftLookup").mockResolvedValue({ success: true, icao24: "020066", registration: "CN-ROE", registry: null });
   vi.spyOn(api, "airframeHistory").mockResolvedValue({ history: [], airframe: {} } as never);
-  vi.spyOn(api, "flightInfo").mockResolvedValue({ live_state: { icao24: "020066", callsign: "RAM640B", latitude: 33, longitude: -7 } } as never);
+  vi.spyOn(api, "flightInfo").mockResolvedValue({ live_state: { icao24: "020066", callsign: "RAM640B", time_position: Date.now() / 1000, on_ground: false, latitude: 33, longitude: -7 } } as never);
   const found = await airframe("CN-ROE", true, [], new AbortController().signal);
   expect(found.answer).toContain("RAM640B");
   expect(found.flight?.icao24).toBe("020066");

@@ -35,8 +35,8 @@ export function mergeFlightDetails({ selectedFlight, liveSelected, route, flight
   return {
     ...enriched,
     callsign: current.callsign && current.callsign !== current.registration && current.callsign.toLowerCase() !== current.icao24 ? current.callsign : info.callsign || current.callsign,
-    airline_code: info.airline_code || current.airline_code,
-    airline_name: info.airline_name || current.airline_name,
+    airline_code: (historical || profileMatches ? info.airline_code : undefined) || current.airline_code,
+    airline_name: (historical || profileMatches ? info.airline_name : undefined) || current.airline_name,
     departure_airport: routeInfo.departure_airport ?? current.departure_airport,
     departure_airport_name: routeInfo.departure_airport_name ?? current.departure_airport_name,
     arrival_airport: routeInfo.arrival_airport ?? current.arrival_airport,

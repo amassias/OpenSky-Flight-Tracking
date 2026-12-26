@@ -33,9 +33,9 @@ export function airportsOf(place: string, hits: readonly Airport[]): Airport[] {
 export const bare = (place: string) =>
   normalize(place)
     .replace(/'/g, " ")
-    .replace(/^(?:(?:l|la|le|les|the|de|du|des|d|of|aeroports?|airports?|international|ville|city) )+/, "")
-    .replace(/(?: (?:international|airport|aeroport))+$/, "")
-    .replace(/ (?:airport|aeroport|international) /g, " ")
+    .replace(/^(?:(?:l|la|le|les|the|de|du|des|d|of|aeroports?|airports?|international|intl|ville|city) )+/, "")
+    .replace(/(?: (?:international|intl|airport|aeroport))+$/, "")
+    .replace(/ (?:airport|aeroport|international|intl) /g, " ")
     .trim();
 
 /** The busiest airports of the countries people ask about: a country has too many to read them all. */
@@ -78,9 +78,9 @@ export interface Place {
   country?: boolean;
 }
 
-export async function findPlace(asked: string, signal: AbortSignal): Promise<Place> {
+export async function findPlace(asked: string, signal: AbortSignal, identify = false): Promise<Place> {
   const qualified = normalize(asked).match(/^(.+?) (?:in|au|en|aux) (.+)$/);
-  const region = qualified && countryCode(qualified[2]);
+  const region = qualified && countryCode(qualified[2].replace(/^the /, ""));
   const place = bare(qualified && region ? qualified[1] : asked);
   const nothing = { label: asked, airports: [] };
   if (!place) return nothing;
@@ -100,7 +100,9 @@ export async function findPlace(asked: string, signal: AbortSignal): Promise<Pla
     if (hit && (!region || hit.country === region)) return { label: cityOf(hit.city) || hit.iata || hit.icao, airports: [hit] };
   }
   const hits = await api.searchAirports(place, signal);
-  const airports = airportsOf(place, region ? hits.filter((hit) => hit.country === region) : hits);
+  const scoped = region ? hits.filter((hit) => hit.country === region) : hits;
+  const exact = scoped.find((hit) => hit.match === "code");
+  const airports = identify && !exact ? scoped.filter((hit) => hit.match === "name") : airportsOf(place, scoped);
   if (!airports.length) return nothing;
   const [first] = airports;
   return { label: first.match === "code" ? cityOf(first.city) || first.iata || first.icao : titled(place), airports };
@@ -111,10 +113,12 @@ export function airportIdentity(question: string) {
   const q = normalize(question).replace(/[?.!]+$/, "").trim();
   if (/\b(vols?|flights?|arrivals?|departures?|departs?|meteo|weather|metar|taf|runways?|pistes?|delays?|retards?)\b/.test(q)) return;
   const code = q.match(/^(?:(?:what is|what's|give me|tell me|quel est|donne-moi|donne moi|c'est quoi) )?(?:(?:the|le) )?(?:(?:iata|icao|oaci|airport) code|code (?:iata|icao|oaci)) (?:for |of |de |du |d')?(.+)$/);
-  const subject = code?.[1] ?? q.replace(/^(?:trouve|cherche|ouvre|find|open|locate|where is|ou est) /, "");
+  const suffix = q.match(/^(.+?),? (?:iata|icao|oaci) code(?: please)?$/)?.[1].replace(/,$/, "");
+  const location = q.match(/^([a-z]{3,4}),? c'est ou$/)?.[1];
+  const subject = code?.[1] ?? suffix ?? location ?? q.replace(/^(?:trouve|cherche|ouvre|find|open|locate|where is|where's|ou est) /, "");
   const place = subject.replace(/^(?:(?:cet|cette|the|un|le) |l')/, "");
-  const explicit = /^(?:airport|aeroport) .+|^.+ (?:international )?airport$/.test(place);
-  if (!code && !explicit && !/^(?:techo|kti|vdti)$/.test(place)) return;
+  const explicit = /^(?:airport|aeroport) .+|^.+ (?:airport|aeroport)$/.test(place);
+  if (!code && !suffix && !location && !explicit && !/^(?:techo|kti|vdti)$/.test(place)) return;
   if (/\b(?:why|how|which|what|quels?|quelle|pourquoi|comment|nearest|closest|near me)\b/.test(place)) return;
   return place.replace(/^(?:airport|aeroport) (?=aeroport |airport )/, "");
 }
