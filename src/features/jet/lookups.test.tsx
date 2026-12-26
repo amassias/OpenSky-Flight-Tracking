@@ -103,3 +103,24 @@ it("finds an airframe that took off after the world snapshot", async () => {
   expect(found.flight?.icao24).toBe("020066");
   vi.restoreAllMocks();
 });
+
+describe("a search by type beyond the view", () => {
+  afterEach(() => vi.restoreAllMocks());
+  it.each(["trouve un A380", "montre les A380", "combien d'A380 en vol en ce moment ?"])("%s", async (question) => {
+    vi.spyOn(api, "globalSnapshot").mockResolvedValue({ states: [{ icao24: "896180", callsign: "UAE73", latitude: 40, longitude: 20, on_ground: false }] } as never);
+    const types = vi.spyOn(api, "aircraftByType").mockResolvedValue({ "896180": "A388" });
+    const setFilters = vi.fn();
+    render(<QueryClientProvider client={new QueryClient()}>
+      <JetPanel available replaying={false} viewKey="" flight={null} traffic={[]} filters={NO_FILTERS}
+        setFilters={setFilters} openFlight={vi.fn()} openAirport={vi.fn()} menu={vi.fn()} />
+    </QueryClientProvider>);
+    const box = screen.getAllByRole("textbox").at(-1)!;
+    await waitFor(() => expect(box).toBeEnabled());
+    fireEvent.click(screen.getAllByRole("button", { name: /new conversation|nouvelle conversation/i }).at(-1)!);
+    fireEvent.change(box, { target: { value: question } });
+    fireEvent.submit(box.closest("form")!);
+    expect(await screen.findByText("UAE73")).toBeTruthy();
+    expect(types).toHaveBeenCalledWith("A388", expect.anything());
+    expect(setFilters).not.toHaveBeenCalled();
+  });
+});

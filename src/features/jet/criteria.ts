@@ -155,9 +155,12 @@ export function parse(question: string, traffic: readonly Flight[], previous?: C
   const followUp = !!previous && /^(?:et|and|ou|plutot|what about|how about|only|seulement) /.test(q);
   if (followUp) q = q.replace(/^(?:what|how) about /, "");
   // "Combien d'A380 a Emirates ?" is about a fleet, not about the map.
+  let inAir = false;
   if (/\b(?:combien|how many)\b/.test(q)) {
-    if (!HERE.test(q)) return;
-    q = q.replace(/\b(?:combien|how many)\b/, " ");
+    // "En vol en ce moment" asks about the sky, wherever it is; a fleet count does not say that.
+    inAir = !HERE.test(q) && /\b(?:en vol|en ce moment|actuellement|in the air|right now|flying now)\b/.test(q);
+    if (!HERE.test(q) && !inAir) return;
+    q = q.replace(/\b(?:combien|how many)\b/, " ").replace(/\b(?:en vol|in the air|flying now)\b/, " ");
   }
   if (/\ba vole\b/.test(q)) return;
   const slots: Slots = {};
@@ -166,7 +169,7 @@ export function parse(question: string, traffic: readonly Flight[], previous?: C
     if (match) q = q.replace(match[0], " ").replace(/\s+/g, " ").trim();
     return match;
   };
-  const world = !!take(/\b(?:(?:dans|sur) (?:le monde|toute la planete)|(?:du|au) monde|in the world|worldwide)\b/);
+  const world = !!take(/\b(?:(?:dans|sur) (?:le monde|toute la planete)|(?:du|au) monde|in the world|worldwide)\b/) || inAir;
   const opens = /\b(?:ouvre|ouvres|ouvrir|open|suis|follow)\b/.test(q);
   if (opens) while (take(/\b(?:m )?(?:ouvre|ouvres|ouvrir|open|suis|follow)\b/));
 
@@ -221,7 +224,7 @@ export function parse(question: string, traffic: readonly Flight[], previous?: C
   const verb = /\b(?:trouve[rs]?|(?:re)?cherche[r]?|montre[rs]?|affiche[r]?|filtre[r]?|donne[r]?|voir|vois|veux|voudrais|garde[r]?|laisse[r]?|keep|find|search|show|filter|give|display|see|want|list)\b/.test(asked);
   const about = /\b(?:vols?|avions?|appareils?|compagnies?|comapgnies?|flights?|planes?|aircraft|airlines?|carriers?)\b/.test(asked);
   // "Ouvre Nice" is a place to fly to; "ouvre un vol pour Nice" asks for one of its flights.
-  if (opens && !(about && (slots.from || slots.to || slots.airline || slots.country))) return;
+  if (opens && !(slots.type || (about && (slots.from || slots.to || slots.airline || slots.country)))) return;
   if (!opens && !verb && !about && !HERE.test(asked)) return;
   // The biggest aircraft there is, or the biggest one here? Without a hint, that is general knowledge.
   if ((slots.sort === "largest" || slots.sort === "smallest") && !verb && !HERE.test(asked)) return;

@@ -16,6 +16,7 @@ import { airportTopic, buildContext, wanted } from "./context";
 import { Conversation } from "./Conversation";
 import { fromProposal, isAgain, opensLast, parse, type Criteria } from "./criteria";
 import { airportsOf, boardOf } from "./destinations";
+import { HEAVIEST, toFilters } from "./search";
 import { flightAsked, namedFlight } from "./flightLookup";
 import { flightCard } from "./flightCard";
 import { lastWith, recall, useHistory, type Turn } from "./history";
@@ -338,11 +339,18 @@ export default function JetPanel({
       respond(t(replaying ? "replaying" : "unavailable"), true);
       return false;
     };
-    /** Every aircraft in the world, as the map's widest view has them. */
-    const everywhere = async () => {
-      const snapshot = await client.fetchQuery({ queryKey: ["jet-world"], queryFn: ({ signal }) => api.globalSnapshot(signal), staleTime: 60_000, retry: false }).catch(() => null);
+    /** Every aircraft in the world, as the map's widest view has them; `types` names those of these types. */
+    const everywhere = async (types?: string) => {
+      const [snapshot, codes] = await Promise.all([
+        client.fetchQuery({ queryKey: ["jet-world"], queryFn: ({ signal }) => api.globalSnapshot(signal), staleTime: 60_000, retry: false }).catch(() => null),
+        types
+          ? client.fetchQuery({ queryKey: ["jet-types", types], queryFn: ({ signal }) => api.aircraftByType(types, signal), staleTime: Infinity, retry: false }).catch(() => null)
+          : ({} as Record<string, string>),
+      ]);
       signal.throwIfAborted();
-      return snapshot?.states.map(liveAircraftToFlight) ?? [];
+      // Without the types, a search by type over the world would wrongly find nothing.
+      if (!snapshot || !codes) return [];
+      return snapshot.states.map((state) => ({ ...liveAircraftToFlight(state), aircraft_type: codes[state.icao24] }));
     };
     const run = async (criteria: Criteria) => {
       if (!live()) return;
@@ -392,22 +400,34 @@ export default function JetPanel({
       }
       const { traffic, filters, viewKey } = latest.current;
       const world = { fr, traffic, filters, view: centre(viewKey), seen };
+      // The world feed carries no military flag, and sizes need the types.
+      const size = criteria.sort === "largest" ? HEAVIEST : undefined;
+      const worldwide = !criteria.military && criteria.sort !== "smallest";
+      /** The same search over every aircraft in the air. Null: the world could not be read. */
+      const beyond = async () => {
+        setActing("search");
+        const all = await everywhere(criteria.type?.replace(/ /g, "") ?? size);
+        if (!all.length) return null;
+        const found = findOne(criteria, { ...world, traffic: all, filters: NO_FILTERS, world: true });
+        if (found.result && (criteria.type || size)) found.answer += " " + jetText(fr)("typedOnly");
+        return { found, all };
+      };
       if (criteria.mode === "find") {
-        let found = criteria.world ? null : findOne(criteria, world);
-        let among: readonly Flight[] = traffic;
-        // The snapshot names operators and measures, but carries no type and no military flag.
-        const global = !criteria.type && !criteria.military;
-        if (global && (criteria.world || (!found!.result && !found!.hidden && (criteria.airline || criteria.country)))) {
-          setActing("search");
-          const all = await everywhere();
-          if (signal.aborted) return;
-          if (all.length) {
-            among = all;
-            found = findOne(criteria, { ...world, traffic: all, filters: NO_FILTERS, world: true });
-          }
-        }
-        finish(found ?? findOne(criteria, world), among);
+        const here = criteria.world ? null : findOne(criteria, world);
+        const further = worldwide && (criteria.world || (!here!.result && !here!.hidden && (criteria.airline || criteria.country || criteria.type)))
+          ? await beyond() : null;
+        if (signal.aborted) return;
+        finish(further?.found ?? here ?? findOne(criteria, world), further?.all ?? traffic);
         return;
+      }
+      // "Montre les A380" with none in view: show one from elsewhere and leave the map as it is.
+      if (criteria.type && worldwide && !filterAircraft(traffic, { ...NO_FILTERS, ...toFilters(criteria) }).length) {
+        const further = await beyond();
+        if (signal.aborted) return;
+        if (further?.found.result) {
+          finish(further.found, further.all);
+          return;
+        }
       }
       const { filters: next, ...said } = filterMap(criteria, world);
       if (next) {

@@ -34,6 +34,7 @@ A failure is `{"success": false, "error": "…"}` with an HTTP status: `400` bad
 | `/api/airports`, `/api/map-airports` | none | Busy airports; all airports with coordinates for map pins. |
 | `/api/airport-conditions` | `airport` (ICAO) | METAR and TAF, runways, frequencies, wind-favoured runway, FAA delays where covered. |
 | `/api/airport-board` | `airport` | Live arrivals and departures. |
+| `/api/aircraft-by-type` | `types` (comma-separated codes, a common start such as `A35`, or a maker) | The ICAO24 codes of the airframes of those types, from the bundled aircraft database. |
 | `/api/airport-schedule` | `airport`, `direction` (`departure`, `arrival` or `departed`) | Scheduled movements, or the flights that already left, when a timetable source covers the airport. |
 | `/api/flights` (alias `/api/fetch-flights`) | `airport`, `date` (UTC `YYYY-MM-DD`), `mode` (`departure` or `arrival`) | Recorded movements of a day. |
 | `/api/weather-advisories` | none | SIGMET worldwide and AIRMET for the United States now in force, as areas with their validity and levels. |

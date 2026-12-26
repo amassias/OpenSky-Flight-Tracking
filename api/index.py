@@ -154,6 +154,15 @@ def aircraft_lookup_route(q: str = ""):
     return JSONResponse(content=result, headers={"Cache-Control": "public, max-age=3600, s-maxage=86400"})
 
 
+@app.get("/api/aircraft-by-type")
+def aircraft_by_type_route(types: str = ""):
+    result = execute(lambda: service.handle_aircraft_by_type(types))
+    if isinstance(result, JSONResponse):
+        return result
+    # The index only changes with a deployment.
+    return JSONResponse(content=result, headers={"Cache-Control": "public, max-age=3600, s-maxage=86400"})
+
+
 @app.get("/api/emergencies")
 def emergencies_route():
     result = execute(service.handle_emergencies)

@@ -137,6 +137,9 @@ export const api = {
     const response = await request<AircraftFlightsResponse>("/api/aircraft-flights", { registration }, signal);
     return { ...response, flights: listOf(response.flights) };
   },
+  /** The airframes of a type, by ICAO24 code: the world feed carries none. */
+  aircraftByType: async (types: string, signal?: AbortSignal) =>
+    (await request<{ aircraft?: Record<string, string> }>("/api/aircraft-by-type", { types }, signal)).aircraft ?? {},
   aircraftLookup: (query: string, signal?: AbortSignal) => request<AircraftLookupResponse>("/api/aircraft-lookup", { q: query }, signal),
   airportSchedule: async (airport: string, direction: FlightMode | "departed", signal?: AbortSignal) => {
     const response = await request<AirportScheduleResponse>("/api/airport-schedule", { airport, direction }, signal);

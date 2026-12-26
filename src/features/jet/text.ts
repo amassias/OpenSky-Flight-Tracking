@@ -125,6 +125,7 @@ const en = {
   oneEmergency: "One aircraft is squawking an emergency code: {names}.",
   someEmergencies: "{n} aircraft are squawking an emergency code: {names}.",
   feedLate: "This feed is running late.",
+  typedOnly: "This counts only aircraft whose type is known.",
 };
 const fr: Record<keyof typeof en, string> = {
   another: "Un autre",
@@ -250,6 +251,7 @@ const fr: Record<keyof typeof en, string> = {
   oneEmergency: "Un avion émet un code d’urgence : {names}.",
   someEmergencies: "{n} avions émettent un code d’urgence : {names}.",
   feedLate: "Ce flux a du retard.",
+  typedOnly: "Je ne compte que les avions dont le type est connu.",
 };
 
 export function useJetText() {

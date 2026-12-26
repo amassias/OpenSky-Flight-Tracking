@@ -23,6 +23,7 @@ from backend.flight_logic import (
     _safe_float,
     _safe_int,
 )
+from backend.type_index import aircraft_of
 
 ALL_AIRPORTS = load_airports()
 
@@ -614,6 +615,10 @@ class ApiHandlersMixin:
         if not code:
             raise ValueError(f"No aircraft found for {text}.")
         return {"success": True, "icao24": code, "registration": (registry or {}).get("registration") or text, "registry": registry}
+
+    def handle_aircraft_by_type(self, types):
+        aircraft = aircraft_of(types)
+        return {"success": True, "count": len(aircraft), "aircraft": aircraft}
 
     def handle_emergencies(self):
         payload = self._client().get_emergency_states()
