@@ -188,7 +188,7 @@ export function buildContext({ question = "", requestedConditions = false, fligh
           city: short(airport.city),
           weather: weather
             ? {
-                source: "NOAA AWC",
+                source: weather.source ?? "NOAA AWC",
                 station: weather.station,
                 observedUnix: weather.observed_at ?? undefined,
                 rawMetar: weather.raw?.slice(0, 600),

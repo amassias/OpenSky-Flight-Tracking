@@ -19,10 +19,12 @@ burst of provider requests, and every section fails independently.
 import json
 import math
 import os
+import re
 import threading
 import time
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional
 
 import requests
@@ -230,17 +232,80 @@ def _normalise_metar(report: Dict[str, Any], icao: str, airport_lat: float, airp
     }
 
 
+def _station_metar(icao: str) -> Optional[Dict[str, Any]]:
+    """NOAA's independent station file. Keep the original groups for Jet."""
+    if not re.fullmatch(r"[A-Z0-9]{4}", icao):
+        return None
+    response = _get(f"https://tgftp.nws.noaa.gov/data/observations/metar/stations/{icao}.TXT", timeout=3)
+    if response.status_code == 404:
+        return None
+    response.raise_for_status()
+    header, _, body = response.text.partition("\n")
+    raw = " ".join(body.split()).rstrip("=")
+    match = re.match(rf"(?:(?:METAR|SPECI) )?{icao} (\d{{6}})Z ", raw)
+    if not match or "NIL" in raw.split() or len(raw) > 1024:
+        return None
+    stamp = datetime.strptime(header.strip(), "%Y/%m/%d %H:%M").replace(tzinfo=timezone.utc)
+    if stamp.strftime("%d%H%M") != match[1] or not -600 <= time.time() - stamp.timestamp() <= 7200:
+        return None
+    # Only basic observation groups, never trend forecasts or remarks.
+    obs = re.split(r" (?:RMK|TEMPO|BECMG|NOSIG)\b", raw)[0]
+    fields = obs[match.end():].split()
+    data = {"icaoId": icao, "obsTime": int(stamp.timestamp()), "rawOb": raw, "clouds": []}
+    for group in fields:
+        wind = re.fullmatch(r"(VRB|\d{3})(\d{2,3})(?:G(\d{2,3}))?KT", group)
+        layer = re.fullmatch(r"(FEW|SCT|BKN|OVC)(\d{3})(?:CB|TCU|///)?", group)
+        if wind:
+            data.update(wdir="VRB" if wind[1] == "VRB" else int(wind[1]), wspd=int(wind[2]),
+                        wgst=int(wind[3]) if wind[3] else None)
+        elif layer:
+            data["clouds"].append({"cover": layer[1], "base": int(layer[2]) * 100})
+        elif re.fullmatch(r"M?\d{2}/M?\d{2}", group):
+            data["temp"], data["dewp"] = map(int, group.replace("M", "-").split("/"))
+        elif re.fullmatch(r"Q\d{4}", group):
+            data["altim"] = int(group[1:])
+        elif group in ("CAVOK", "SKC", "CLR", "NSC", "NCD"):
+            data["cover"] = group
+        elif re.fullmatch(r"[-+]?(?:SH|TS|FZ|BC|MI|PR)?(?:RA|DZ|SN|FG|BR|HZ|GR|GS|PL|TS)+", group):
+            data["wxString"] = group
+    report = _normalise_metar(data, icao, None, None)
+    report["source"] = "NOAA NWS"
+    visibility = next((g for g in fields if re.fullmatch(r"\d{4}|CAVOK", g)), None)
+    if visibility in ("9999", "CAVOK"):
+        report["visibility"] = {"meters": 10000, "at_least": True}
+    elif visibility and visibility != "0000":
+        report["visibility"] = {"meters": int(visibility), "at_least": False}
+    return report
+
+
 def fetch_weather(icao: str, latitude: Optional[float], longitude: Optional[float]) -> Optional[Dict[str, Any]]:
     def load():
         url = "https://aviationweather.gov/api/data/metar"
-        response = _get(url, params={"ids": icao, "format": "json", "taf": "true"})
-        reports = response.json() if response.status_code == 200 and response.content else []
+        def read(params):
+            result = _get(url, params={**params, "format": "json", "taf": "true"}, timeout=3)
+            if result.status_code == 204:
+                return []
+            result.raise_for_status()
+            rows = result.json()
+            if not isinstance(rows, list):
+                raise ValueError("Invalid AWC observation response")
+            return [row for row in rows if isinstance(row, dict)]
+
+        try:
+            reports = [r for r in read({"ids": icao}) if r.get("icaoId") == icao and r.get("rawOb")]
+        except (requests.RequestException, ValueError):
+            reports = []
+        if not reports:
+            try:
+                backup = _station_metar(icao)
+                if backup:
+                    return backup
+            except (requests.RequestException, ValueError):
+                if latitude is None or longitude is None:
+                    raise
         if not reports and latitude is not None and longitude is not None:
-            # Many smaller airports have no METAR: use the nearest reporting
-            # station within ~50 km and say which one it is.
             box = f"{latitude - 0.5:.3f},{longitude - 0.7:.3f},{latitude + 0.5:.3f},{longitude + 0.7:.3f}"
-            response = _get(url, params={"bbox": box, "format": "json", "taf": "true"})
-            nearby = response.json() if response.status_code == 200 and response.content else []
+            nearby = read({"bbox": box})
             nearby = [item for item in nearby if isinstance(item.get("lat"), (int, float)) and isinstance(item.get("lon"), (int, float))]
             nearby.sort(key=lambda item: distance_km(latitude, longitude, item["lat"], item["lon"]))
             reports = [item for item in nearby[:1] if distance_km(latitude, longitude, item["lat"], item["lon"]) <= 50]

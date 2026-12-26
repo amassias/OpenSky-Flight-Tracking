@@ -180,3 +180,24 @@ def test_airport_board_falls_back_when_the_public_provider_is_rate_limited():
          patch.object(server.FlightServerHandler, "_cached_live_states_for_bbox", return_value=None):
         with pytest.raises(OpenSkyAPIError):
             handler().handle_airport_board("LFPG")
+
+
+def test_noaa_station_backup_after_awc_error():
+    raw = "LFBD 261430Z AUTO 24008KT 9999 BKN020 12/08 Q1014"
+    with patch.object(airport_live, "_cache", {}), patch.object(airport_live, "_get", side_effect=[
+        airport_live.requests.Timeout(), Mock(status_code=200, text="2026/12/26 14:30\n" + raw),
+    ]), patch.object(airport_live.time, "time", return_value=1798295700):
+        report = airport_live.fetch_weather("LFBD", 44.8, -0.7)
+    assert report["raw"] == raw
+    assert report["source"] == "NOAA NWS"
+    assert report["wind_kt"] == 8
+    assert report["qnh_hpa"] == 1014
+    assert report["ceiling_ft"] == 2000
+    assert report["visibility"] == {"meters": 10000, "at_least": True}
+
+
+@pytest.mark.parametrize("line", ["LFPG 261430Z 00000KT", "LFBD 251430Z 00000KT", "LFBD 261430Z NIL"])
+def test_backup_rejects_wrong_station_time_or_missing_observation(line):
+    with patch.object(airport_live, "_get", return_value=Mock(status_code=200, text="2026/12/26 14:30\n" + line)), \
+            patch.object(airport_live.time, "time", return_value=1798295700):
+        assert airport_live._station_metar("LFBD") is None

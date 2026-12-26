@@ -56,7 +56,7 @@ export function AirportConditions({ airport }: { airport: Airport }) {
           <button type="button" onClick={() => conditions.refetch()}>{t("airportBoard.weatherRetry")}</button>
         </div>
       ) : !weather ? (
-        <p className="conditions-empty">{t("airportBoard.noWeather")}</p>
+        <p className="conditions-empty">{t(data?.unavailable?.includes("weather") ? "airportBoard.weatherUnavailable" : "airportBoard.noWeather")}</p>
       ) : (
         <dl className="weather-tiles">
           <div><dt>{t("airportBoard.conditions")}</dt><dd>{sky && <SkyIcon kind={sky} />}<span>{sky ? t(`sky.${sky}`) : "—"}</span></dd></div>

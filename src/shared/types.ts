@@ -308,6 +308,7 @@ export interface Bounds {
 }
 
 export interface MetarReport {
+  source?: string;
   station: string;
   station_name?: string | null;
   /** Set when the report comes from a nearby station instead of the airport itself. */
