@@ -208,3 +208,47 @@ test("gives the model a formatted UTC timestamp instead of making it decode Unix
   assert.match(request.messages.at(-1).content, /2026-12-26T15:00:00.000Z/);
   assert.match(request.messages[0].content, /Never infer a calendar date/);
 });
+
+const streamRequest = (run, question = "METAR LFBD", options = {}) => worker.fetch(
+  new Request("https://jet.test/ask", { method: "POST", headers: { origin: "http://127.0.0.1:4173", "content-type": "application/json" },
+    body: JSON.stringify({ question, stream: true, context: { airport: { weather: { rawMetar: "LFBD 261500Z 24004KT 190V280 9999 OVC006 06/05 Q1031" } } }, ...options }) }),
+  { AI: { run }, LIMIT: { limit: async () => ({ success: true }) } },
+);
+const sse = (...parts) => new ReadableStream({ start(c) {
+  for (const part of parts) c.enqueue(new TextEncoder().encode(part));
+  c.close();
+} });
+test("streams model tokens and emits a terminal reply with the complete text", async () => {
+  const response = await streamRequest(async (_, input) => {
+    assert.equal(input.stream, true);
+    return sse('data: {"response":"Vent de "}', '\n\ndata: {"response":"240°."}\n\ndata: [DONE]\n\n');
+  });
+  assert.match(response.headers.get("Content-Type"), /application\/x-ndjson/);
+  const frames = (await response.text()).trim().split("\n").map(JSON.parse);
+  assert.ok(frames.some(f => f.delta));
+  assert.deepEqual(frames.at(-1), { answer: "Vent de 240°." });
+});
+test("never publishes command JSON as partial text; only a validated terminal action", async () => {
+  const response = await streamRequest(async () => sse(
+    "data: " + JSON.stringify({ response: "ACT" }) + "\n\n",
+    "data: " + JSON.stringify({ response: 'ION {"do":"reset"}' }) + "\n\ndata: [DONE]\n\n",
+  ), "reset filters", { can: "act", search: true });
+  assert.deepEqual((await response.text()).trim().split("\n").map(JSON.parse), [{ action: { do: "reset" } }]);
+});
+test("decodes the observed variation of wind direction separately from gust speed", async () => {
+  const input = await sent({ question: "METAR LFBD", context: { airport: { weather: {
+    rawMetar: "LFBD 261500Z 24004G12KT 190V280 9999 OVC006 06/05 Q1031",
+  } } } });
+  assert.match(input.messages.at(-1).content, /"windDirectionRangeDeg":\[190,280\]/);
+  assert.match(input.messages.at(-1).content, /"gustKt":12/);
+  assert.match(input.messages[0].content, /not gusts/);
+});
+test("rejects oversized streamed bodies before inference even with no content length", async () => {
+  let called = false;
+  const response = await worker.fetch(new Request("https://jet.test/ask", {
+    method: "POST", headers: { origin: "http://127.0.0.1:4173", "content-type": "application/json" },
+    body: sse(" ".repeat(8193)), duplex: "half",
+  }), {AI: {run: async () => { called = true; }}, LIMIT: {limit: async () => ({success:true})}});
+  assert.equal(response.status, 413);
+  assert.equal(called, false);
+});

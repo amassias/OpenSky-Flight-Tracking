@@ -10,12 +10,7 @@ import { useRefreshOnChange } from "../useRefreshOnChange";
 import { useReplay } from "../../flights/replay";
 import { ReplayMarker } from "./ReplayMarker";
 import { FrameListener } from "./FrameListener";
-import { OverlayLayers } from "./OverlayLayers";
-import { SatelliteLabels } from "./SatelliteLabels";
-import { DensityLayer } from "./DensityLayer";
-import { SurfaceLayer } from "./SurfaceLayer";
-import { TiltView } from "./TiltView";
-import { useDensityEnabled, useSurfaceEnabled, useTiltEnabled } from "../overlays";
+import { useDensityEnabled, useSurfaceEnabled, useTiltEnabled, useBasemap, useCloudsEnabled, useReliefEnabled } from "../overlays";
 import { translate, useT, type TranslationKey } from "../../../shared/i18n";
 import { useMapHandle, type MapHandle } from "../mapHandle";
 import { focusLabels, labelLevelForZoom, placeLabels, type FocusReason, type LabelLevel } from "../mapLabels";
@@ -49,6 +44,11 @@ import { useDomMarker } from "../useDomMarker";
 import { prefersReducedMotion, useTraceReveal } from "../traceReveal";
 import { AircraftHoverPreview } from "./AircraftHoverPreview";
 
+const OverlayLayers = lazy(() => import("./OverlayLayers").then(module => ({ default: module.OverlayLayers })));
+const SatelliteLabels = lazy(() => import("./SatelliteLabels").then(module => ({ default: module.SatelliteLabels })));
+const DensityLayer = lazy(() => import("./DensityLayer").then(module => ({ default: module.DensityLayer })));
+const SurfaceLayer = lazy(() => import("./SurfaceLayer").then(module => ({ default: module.SurfaceLayer })));
+const TiltView = lazy(() => import("./TiltView").then(module => ({ default: module.TiltView })));
 const WeatherOverlay = lazy(() => import("../../weather/components/WeatherOverlay").then((module) => ({ default: module.WeatherOverlay })));
 
 /** Recent positions kept per aircraft for its trail. */
@@ -1070,6 +1070,9 @@ export function FlightMap({
     onMapUnavailable?.();
   }, [onMapUnavailable]);
   // A context lost mid-session usually comes back; if it does not, the user can rebuild the map.
+  const satellite = useBasemap() === "satellite";
+  const relief = useReliefEnabled();
+  const clouds = useCloudsEnabled();
   const densityEnabled = useDensityEnabled();
   const surfaceEnabled = useSurfaceEnabled();
   const tiltEnabled = useTiltEnabled();
@@ -1245,11 +1248,11 @@ export function FlightMap({
         initialView={restartView ?? (initialView ? { center: [initialView.latitude, initialView.longitude], zoom: initialView.zoom } : undefined)}
         onUnavailable={handleMapUnavailable} onReady={setHandle}
         onContextLost={() => setContextLost(true)} onContextRestored={() => setContextLost(false)}>
-        <OverlayLayers />
-        <SatelliteLabels />
-        {densityEnabled && <DensityLayer aircraft={visibleStates} />}
-        {tiltEnabled && <TiltView />}
-        {surfaceEnabled && <SurfaceLayer airport={airport ?? null} />}
+        {(satellite || relief || clouds) && <Suspense fallback={null}><OverlayLayers /></Suspense>}
+        {satellite && <Suspense fallback={null}><SatelliteLabels /></Suspense>}
+        {densityEnabled && <Suspense fallback={null}><DensityLayer aircraft={visibleStates} /></Suspense>}
+        {tiltEnabled && <Suspense fallback={null}><TiltView /></Suspense>}
+        {surfaceEnabled && <Suspense fallback={null}><SurfaceLayer airport={airport ?? null} /></Suspense>}
         <RadarLayer />
         {weatherOn && <Suspense fallback={null}><WeatherOverlay /></Suspense>}
         <FrameListener />

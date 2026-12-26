@@ -18,7 +18,7 @@ const show = (turns: Turn[], traffic: Flight[], props = {}) => {
   const view = vi.fn();
   const { container } = render(
     <QueryClientProvider client={new QueryClient()}>
-      <Conversation asked="" reading={null} busy={false} turns={turns} traffic={traffic} view={view} {...props} />
+      <Conversation asked="" draft="" reading={null} busy={false} turns={turns} traffic={traffic} view={view} {...props} />
     </QueryClientProvider>,
   );
   return { container, view };
@@ -53,4 +53,10 @@ it("thinks with the small logo and never decorates with dots", () => {
   expect(container.querySelector(".jet-orbit")).toBeTruthy();
   expect(container.querySelector(".jet-dots")).toBeNull();
   expect(container.textContent).not.toMatch(/[·•…]/);
+});
+
+it("shows a streaming draft without treating it as a completed conversation", () => {
+  const { container } = show([], [], { asked: "What is a METAR?", draft: "A weather report" });
+  expect(container.querySelector(".jet-stream")?.textContent).toBe("A weather report");
+  expect(container.querySelector(".jet-orbit")).toBeNull();
 });

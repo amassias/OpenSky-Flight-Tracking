@@ -8,6 +8,7 @@ import { jetText, useJetText } from "./text";
 interface Props {
   turns: readonly Turn[];
   asked: string;
+  draft: string;
   reading: string | null;
   busy: boolean;
   traffic: readonly Flight[];
@@ -17,7 +18,7 @@ interface Props {
   undo?: () => void;
 }
 
-export function Conversation({ turns, asked, reading, busy, traffic, airports, view, undo }: Props) {
+export function Conversation({ turns, asked, draft, reading, busy, traffic, airports, view, undo }: Props) {
   const t = useJetText();
   const log = useRef<HTMLDivElement>(null);
   const following = useRef(true);
@@ -80,7 +81,7 @@ export function Conversation({ turns, asked, reading, busy, traffic, airports, v
       {asked && (
         <article>
           <span className="jet-asked">{asked}</span>
-          <JetThinking label={reading ? t("reading", { place: reading }) : t("wait")} />
+          {draft ? <p aria-live="off" className="jet-stream">{draft}</p> : <JetThinking label={reading ? t("reading", { place: reading }) : t("wait")} />}
         </article>
       )}
     </div>

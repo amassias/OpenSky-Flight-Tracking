@@ -1,0 +1,31 @@
+name: Measure browser performance
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Measure production in Chromium
+        shell: bash
+        run: |
+          node scripts/measure-browser.mjs | tee performance.json
+          printf '\n### Production browser measurement\n\n```json\n' >> "$GITHUB_STEP_SUMMARY"
+          cat performance.json >> "$GITHUB_STEP_SUMMARY"
+          printf '\n```\n' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser-performance
+          path: performance.json

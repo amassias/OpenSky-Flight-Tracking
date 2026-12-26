@@ -99,3 +99,24 @@ it("can cancel an in-flight response and submit another question", async () => {
   release(Response.json({ answer: "Réponse annulée" }));
   await waitFor(() => expect(screen.queryByText("Réponse annulée")).toBeNull());
 });
+
+it("renders a provisional response before the terminal frame and then stores it once", async () => {
+  let stream!: ReadableStreamDefaultController<Uint8Array>;
+  const encoder = new TextEncoder();
+  const body = new ReadableStream<Uint8Array>({ start(controller) { stream = controller; } });
+  vi.stubGlobal("fetch", async () => new Response(body, { headers: { "Content-Type": "application/x-ndjson" } }));
+  render(<QueryClientProvider client={new QueryClient()}>
+    <JetPanel available replaying={false} viewKey="test" flight={null} traffic={[]} filters={NO_FILTERS}
+      setFilters={vi.fn()} openFlight={vi.fn()} openAirport={vi.fn()} menu={vi.fn()} />
+  </QueryClientProvider>);
+  const box = screen.getByRole("textbox");
+  await waitFor(() => expect(box).toBeEnabled());
+  fireEvent.change(box, { target: { value: "Pourquoi les avions ont-ils un empennage ?" } });
+  fireEvent.submit(box.closest("form")!);
+  stream.enqueue(encoder.encode(JSON.stringify({ delta: "Stabilité" }) + "\n"));
+  expect((await screen.findByText("Stabilité")).className).toBe("jet-stream");
+  stream.enqueue(encoder.encode(JSON.stringify({ answer: "Stabilité et contrôle." }) + "\n"));
+  stream.close();
+  await screen.findByText("Stabilité et contrôle.");
+  expect(screen.queryByText("Stabilité")).toBeNull();
+});

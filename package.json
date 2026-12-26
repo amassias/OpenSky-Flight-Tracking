@@ -1,7 +1,7 @@
 {
   "name": "opensky-flight-tracking",
   "private": true,
-  "version": "3.0.1",
+  "version": "3.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,9 +9,10 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "test": "vitest run",
+    "test:worker": "node --test workers/jet/worker.test.mjs",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "check": "npm run lint && npm run test && npm run build",
+    "check": "npm run lint && npm run test && npm run test:worker && npm run build",
     "check:size": "node scripts/check-bundle-size.mjs",
     "verify": "npm run check && npm run check:size && python3 -m pytest -q",
     "capture:real": "node scripts/capture-real-tiles.mjs"

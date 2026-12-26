@@ -20,6 +20,7 @@ export interface Turn {
   /** Reference only, never a cached weather report. */
   airport?: Airport;
   topic?: string;
+  flightCallsign?: string;
   /** Said by the page, not an answer: left out of what the model reads. */
   notice?: boolean;
   criteria?: Criteria;

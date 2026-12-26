@@ -17,3 +17,12 @@ it("looks outside the visible map only for an explicitly named flight", async ()
   expect(spy).toHaveBeenCalledTimes(1);
   spy.mockRestore();
 });
+
+it.each(["AF123 est-il en retard ?", "Where is BA123?", "Quelle est la vitesse du vol U21234 ?", "Gate for flight 5O387?"])("resolves a flight code in %s", async question => {
+  const { flightAsked } = await import("./flightLookup");
+  expect(flightAsked(question)).toMatch(/^[A-Z0-9]+$/);
+});
+it.each(["Combien de sièges dans un A320 ?", "Show the A380", "Qu'est-ce qu'un CRJ900 ?"])("does not mistake an aircraft type for a flight in %s", async question => {
+  const { flightAsked } = await import("./flightLookup");
+  expect(flightAsked(question)).toBeUndefined();
+});
