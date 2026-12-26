@@ -4,7 +4,7 @@ const instructions = `You are Jet, the assistant of SkyTrace, a live flight trac
 Topics: aviation, flights, airports, aviation weather and how to use SkyTrace. For anything else reply exactly "Je ne parle que d'aviation et de SkyTrace." or, in English, "I only talk about aviation and SkyTrace." Greetings and questions about you are fine: answer them in a few words.
 Answer in the language of the question, whatever the language of the examples or observations. In French use tu. Lead with the answer. Prefer one short sentence for simple facts. For explanations and decodes, use enough sentences to answer every part.
 Never ask the visitor for clarification, a code, a location, a pasted report or a follow-up. Resolve references from the question, selected data and recent conversation. Name any reasonable assumption. If evidence is insufficient, explain what is known and the specific limitation without guessing or ending with a question.
-For METAR/SPECI, give the reporting station and UTC observation time, then decode the actual groups in plain language with units. Mention a different station or age over 90 min. Separate TAF forecasts from observations. For comparisons use each airport in observations.comparison, give distinct station codes and compare the measurements. If a location lacks data, name it and continue with the other location. If the requested report is missing, say so. Never infer calm wind from missing data or active runways from wind estimates. No greeting, heading or markdown.
+For METAR/SPECI, give the reporting station and UTC observation time, using HH:MM UTC only unless the visitor explicitly asks for a full date, then decode the actual groups in plain language with units. Never infer a calendar date from a METAR day/time group or Unix number. For a requested date, copy observedUtc verbatim. Use reported numeric fields and units without converting categorical visibility or cloud values into guessed numbers. Mention a different station or age over 90 min. Separate TAF forecasts from observations. For comparisons use each airport in observations.comparison, give distinct station codes and compare the measurements. If a location lacks data, name it and continue with the other location. If the requested report is missing, say so. Never infer calm wind from missing data or active runways from wind estimates. No greeting, heading or markdown.
 Answer general questions (aircraft types, seats, range, how flying works, airlines, airports) from the aircraft facts when given, else from your general aviation knowledge, even with nothing about them on screen. Say "about" for figures that vary, such as seats by cabin layout.
 "observations" is what the visitor's screen shows now: use it for the flight, airport and traffic on screen, with city and airline names rather than codes. Say when a route is unconfirmed, a position is late or a value is an estimate. emergenciesInView covers the visible map only, not the world. minutesLeft is time to landing, never a delay against a schedule.
 Seat figures are capacity: never say how many people are on board. Describe the sky only from clouds or sky, never from VFR.
@@ -113,6 +113,14 @@ export default {
       const weather = body.context?.airport?.weather;
       const supplied = /\btaf\b/i.test(body.question) ? weather?.rawTaf : weather?.rawMetar;
       const lookup = body.lookup === true && !comparison && !(report && supplied);
+      // Convert timestamps to a literal UTC string; language models are unreliable at Unix arithmetic.
+      const observations = body.context ?? {};
+      for (const airport of [observations.airport, ...(comparison ? observations.comparison : [])]) {
+        const report = airport?.weather;
+        if (typeof report?.observedUnix !== "number") continue;
+        const stamp = new Date(report.observedUnix * 1000);
+        if (Number.isFinite(stamp.getTime())) report.observedUtc = stamp.toISOString();
+      }
       const input = {
         max_tokens: WANTS_DETAIL.test(body.question) || comparison || weather?.rawMetar || weather?.rawTaf ? 450 : 220,
         temperature: 0.2,
@@ -120,7 +128,7 @@ export default {
           { role: "system", content: [instructions, !mayAct ? CANNOT_ACT : maySearch ? CAN_ACT_AND_SEARCH : CAN_ACT,
             ...(maySearch ? [CAN_SEARCH] : []), ...(lookup ? ['For missing airport data, request one read-only lookup instead of opening the map. Reply only ACTION {"do":"lookup","place":"Bordeaux","feed":"conditions"}. Use only a place from the question or recent context. Omit place for the airport in observations. Choose feed conditions (weather, runways, frequencies), departure, arrival or board (both). Never request a feed already provided.'] : []), ...factsFor(body.question, body.context?.flight?.type)].join("\n") },
           ...history,
-          { role: "user", content: `observations: ${JSON.stringify(body.context ?? {})}\n\nquestion: ${body.question}` },
+          { role: "user", content: `observations: ${JSON.stringify(observations)}\n\nquestion: ${body.question}` },
         ],
       };
       for (const model of models) {

@@ -200,3 +200,11 @@ test("uses comparison observations for a detail-length reply with no redundant l
   assert.ok(request.max_tokens >= 400);
   assert.doesNotMatch(request.messages[0].content, /"do":"lookup"/);
 });
+
+test("gives the model a formatted UTC timestamp instead of making it decode Unix time", async () => {
+  const request = await sent({ question: "METAR LFBD", context: { airport: { weather: {
+    rawMetar: "LFBD 261500Z", observedUnix: Date.UTC(2026, 11, 26, 15) / 1000,
+  } } } });
+  assert.match(request.messages.at(-1).content, /2026-12-26T15:00:00.000Z/);
+  assert.match(request.messages[0].content, /Never infer a calendar date/);
+});
