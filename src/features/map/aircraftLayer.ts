@@ -55,6 +55,7 @@ export function sameAircraftFrame(previous: readonly DrawnAircraft[], next: read
 /** Turns the latest live aircraft into drawable frames. Movement between fixes belongs to AircraftGlide. */
 export class AircraftFrames {
   private aircraft: readonly LiveAircraft[] = [];
+  private emergencyIds = new Set<string>();
   private glyphs = new Map<string, Pick<DrawnAircraft, "shape" | "glyph" | "size">>();
 
   constructor(private readonly glide: AircraftGlide = aircraftGlide) {}
@@ -63,7 +64,12 @@ export class AircraftFrames {
     if (this.aircraft === aircraft) return;
     this.aircraft = aircraft;
     // The silhouette only changes when a feed brings new identity, so it is resolved here, not per frame.
-    this.glyphs = new Map(aircraft.map(item => [item.icao24, aircraftGlyph(item)]));
+    this.glyphs = new Map();
+    this.emergencyIds = new Set();
+    for (const item of aircraft) {
+      this.glyphs.set(item.icao24, aircraftGlyph(item));
+      if (emergencyInfo(item)) this.emergencyIds.add(item.icao24);
+    }
   }
 
   frame(now: number, { theme, previewId, excludeId, excludeIds }: AircraftFrameOptions): DrawnAircraft[] {
@@ -77,7 +83,7 @@ export class AircraftFrames {
       const { shape, glyph, size } = this.glyphs.get(item.icao24)!;
       drawn.push({
         id: item.icao24, aircraft: item, lat: shown.position[0], lng: shown.position[1], rotation: shown.heading - 90,
-        color: item.icao24 === previewId ? colors.accent : emergencyInfo(item) ? colors.danger : item.on_ground ? colors.ground : colors.aircraft,
+        color: item.icao24 === previewId ? colors.accent : this.emergencyIds.has(item.icao24) ? colors.danger : item.on_ground ? colors.ground : colors.aircraft,
         opacity: age == null || age > OLD_FIX_SECONDS ? 0.55 : 1, size, shape, glyph,
       });
     }

@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
+import type { Airport } from "../../shared/types";
 import type { Criteria } from "./criteria";
 
 /** Both ends of a flight, as an airport board observed them. */
@@ -16,6 +17,9 @@ export interface Turn {
   answer: string;
   date: number;
   fr: boolean;
+  /** Reference only, never a cached weather report. */
+  airport?: Airport;
+  topic?: string;
   /** Said by the page, not an answer: left out of what the model reads. */
   notice?: boolean;
   criteria?: Criteria;

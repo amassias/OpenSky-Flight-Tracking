@@ -88,8 +88,24 @@ function clouds({ cover, clouds: layers }: MetarReport) {
   return words && (bases.length ? `${words}, lowest at ${Math.min(...bases)} ft` : words);
 }
 
-function best(traffic: readonly Flight[], field: "baro_altitude" | "velocity") {
-  return traffic.reduce<Flight | null>((a, b) => ((b[field] ?? -Infinity) > (a?.[field] ?? -Infinity) ? b : a), null);
+function summarize(traffic: readonly Flight[]) {
+  const counts = new Map<string, number>();
+  const types = new Map<string, number>();
+  let highest: Flight | undefined, fastest: Flight | undefined, onGround = 0, military = 0;
+  const emergencies: string[] = [];
+  for (const item of traffic) {
+    if (item.airline_name) counts.set(item.airline_name, (counts.get(item.airline_name) ?? 0) + 1);
+    if (item.aircraft_type) types.set(item.aircraft_type, (types.get(item.aircraft_type) ?? 0) + 1);
+    if ((item.baro_altitude ?? -Infinity) > (highest?.baro_altitude ?? -Infinity)) highest = item;
+    if ((item.velocity ?? -Infinity) > (fastest?.velocity ?? -Infinity)) fastest = item;
+    if (item.on_ground) onGround++;
+    if (item.military) military++;
+    if (emergencies.length < 3) {
+      const emergency = emergencyInfo(item);
+      if (emergency) emergencies.push(`${item.callsign || item.registration || item.icao24} ${emergency.label}`);
+    }
+  }
+  return { counts, types, highest, fastest, onGround, military, emergencies };
 }
 
 /** Everything the model may state about this screen, each value marked for what it is. */
@@ -113,12 +129,7 @@ export function buildContext({ question = "", requestedConditions = false, fligh
   const label = (item: Flight) => item.callsign || item.registration || item.icao24;
   // A schedule or a record has no live position, so nothing is said about its age.
   const seen = flight && positionObservation(flight, now);
-  const counts = new Map<string, number>();
-  for (const item of traffic) if (item.airline_name) counts.set(item.airline_name, (counts.get(item.airline_name) ?? 0) + 1);
-  const types = new Map<string, number>();
-  for (const item of traffic) if (item.aircraft_type) types.set(item.aircraft_type, (types.get(item.aircraft_type) ?? 0) + 1);
-  const highest = best(traffic, "baro_altitude");
-  const fastest = best(traffic, "velocity");
+  const { counts, types, highest, fastest, onGround, military, emergencies } = summarize(traffic);
   const ops = flight && operationsMatchFlight(flight, now * 1000) ? flight.flightaware : null;
   const weather = conditions?.weather;
   const topic = normalize(question);
@@ -225,14 +236,13 @@ export function buildContext({ question = "", requestedConditions = false, fligh
     map: {
       ...screen,
       aircraft: traffic.length,
-      onGround: traffic.filter((item) => item.on_ground).length || undefined,
+      onGround: onGround || undefined,
       types: [...types].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, n]) => `${name} ${n}`),
-      military: traffic.filter((item) => item.military).length || undefined,
+      military: military || undefined,
       highest: highest?.baro_altitude == null ? undefined : `${label(highest)} ${feet(highest.baro_altitude)} ft`,
       fastest: fastest?.velocity == null ? undefined : `${label(fastest)} ${kmh(fastest.velocity)} km/h`,
       airlines: [...counts].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name, n]) => `${short(name)} ${n}`),
-      emergenciesInView: traffic.filter((item) => emergencyInfo(item)).slice(0, 3)
-        .map((item) => `${label(item)} ${emergencyInfo(item)!.label}`),
+      emergenciesInView: emergencies,
     },
   };
   // Drop the bulkiest extras first; the flight and the weather matter most.

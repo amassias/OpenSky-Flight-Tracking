@@ -111,7 +111,7 @@ test("passes the conversation as turns and ignores anything that is not text", a
   assert.equal(messages[2].content, "Environ 500 places.");
 });
 test("leaves room for a detailed answer only when asked", async () => {
-  assert.equal((await sent({ question: "Pourquoi ?" })).max_tokens, 160);
+  assert.equal((await sent({ question: "Pourquoi ?" })).max_tokens, 220);
   assert.ok((await sent({ question: "Explique en détail" })).max_tokens >= 400);
 });
 const ask = async (question, answer, can = "act", extra = {}) => {
@@ -191,4 +191,12 @@ test("uses observations without interviewing the visitor or moving the map", asy
     lookup: true, context: { airport: { weather: { rawMetar: "LFBD 261200Z" } } } });
   assert.match(request.messages[0].content, /Never ask the visitor/);
   assert.doesNotMatch(request.messages[0].content, /"do":"(?:airport|search|lookup)"/);
+});
+
+test("uses comparison observations for a detail-length reply with no redundant lookup", async () => {
+  const request = await sent({ question: "Compare Bordeaux et Toulouse", lookup: true,
+    context: { comparison: [{ icao: "LFBD", weather: { rawMetar: "LFBD 261430Z" } }, { icao: "LFBO", weather: { rawMetar: "LFBO 261430Z" } }] } });
+  assert.match(request.messages.at(-1).content, /LFBD.*LFBO/);
+  assert.ok(request.max_tokens >= 400);
+  assert.doesNotMatch(request.messages[0].content, /"do":"lookup"/);
 });

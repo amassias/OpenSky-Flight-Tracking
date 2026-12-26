@@ -67,9 +67,9 @@ function compileQuery(filters: MapFilters): CompiledQuery {
   };
 }
 
-export function matchesFilters(aircraft: Flight, filters: MapFilters, query: CompiledQuery = compileQuery(filters)): boolean {
+export function matchesFilters(aircraft: Flight, filters: MapFilters, query: CompiledQuery = compileQuery(filters), keepEmergencies = true): boolean {
   // A declared emergency is never filtered out of sight.
-  if (emergencyInfo(aircraft)) return true;
+  if (keepEmergencies && emergencyInfo(aircraft)) return true;
   if (filters.country && (aircraft.military || !filters.operators?.includes(operatorCode(aircraft)))) return false;
   if (filters.hideGround && aircraft.on_ground) return false;
   if (filters.militaryOnly && !aircraft.military) return false;
@@ -101,9 +101,9 @@ export function matchesFilters(aircraft: Flight, filters: MapFilters, query: Com
   return true;
 }
 
-export function filterAircraft<T extends Flight>(aircraft: readonly T[], filters: MapFilters): readonly T[] {
+export function filterAircraft<T extends Flight>(aircraft: readonly T[], filters: MapFilters, keepEmergencies = true): readonly T[] {
   if (activeFilterCount(filters) === 0) return aircraft;
   // Parsed once per pass, not once per aircraft: a wide view holds thousands.
   const query = compileQuery(filters);
-  return aircraft.filter((item) => matchesFilters(item, filters, query));
+  return aircraft.filter((item) => matchesFilters(item, filters, query, keepEmergencies));
 }

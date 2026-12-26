@@ -13,6 +13,7 @@ const paths = {
   plane: <path d="M3 13l18-8-6 16-3.5-6.5z" />,
   chart: <path d="M4 18l5-7 4 4 7-9" />,
   trash: <path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7" />,
+  stop: <rect x="7" y="7" width="10" height="10" rx="1" />,
   up: <path d="M12 19V5M6 11l6-6 6 6" />,
 } satisfies Record<string, ReactNode>;
 export type LineIconName = keyof typeof paths;

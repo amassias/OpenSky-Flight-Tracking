@@ -2,12 +2,14 @@ import { translate, type Language } from "../shared/i18n";
 import type { Airport, Flight, FlightMode, FlightsResponse, LiveAircraft } from "../shared/types";
 
 export function liveSnapshotSummary(flights: readonly Flight[]) {
-  return {
-    total: flights.length,
-    live_airborne: flights.filter((flight) => flight.status === "airborne" || flight.on_ground === false).length,
-    live_on_ground: flights.filter((flight) => flight.status === "on_ground" || flight.on_ground === true).length,
-    unique_airlines: new Set(flights.map((flight) => flight.airline_code).filter(Boolean)).size,
-  };
+  let airborne = 0, onGround = 0;
+  const airlines = new Set<string>();
+  for (const flight of flights) {
+    if (flight.status === "airborne" || flight.on_ground === false) airborne++;
+    if (flight.status === "on_ground" || flight.on_ground === true) onGround++;
+    if (flight.airline_code) airlines.add(flight.airline_code);
+  }
+  return { total: flights.length, live_airborne: airborne, live_on_ground: onGround, unique_airlines: airlines.size };
 }
 
 export interface BoardRequest {

@@ -57,7 +57,7 @@ export function AircraftGlLayer({ aircraft, theme, previewId, excludeId, exclude
     const ready = new Set<string>();
     const loading = new Set<string>();
     const edge = () => mapColors(live.current.theme).aircraftEdge;
-    const iconKey = (item: DrawnAircraft) => `${item.shape}|${item.color}|${edge()}`;
+    const iconKey = (item: DrawnAircraft, stroke: string) => `${item.shape}|${item.color}|${stroke}`;
     const loadIcon = (item: DrawnAircraft, key: string) => {
       if (loading.has(key)) return;
       loading.add(key);
@@ -93,8 +93,9 @@ export function AircraftGlLayer({ aircraft, theme, previewId, excludeId, exclude
     const update = (now = Date.now() / 1000) => {
       const { theme: currentTheme, previewId: preview, excludeId: excluded, excludeIds: excludedMore } = live.current;
       const frame = frames.current.frame(now, { theme: currentTheme, previewId: preview, excludeId: excluded, excludeIds: excludedMore });
+      const stroke = edge();
       const shown = frame.filter((item) => {
-        const key = iconKey(item);
+        const key = iconKey(item, stroke);
         if (ready.has(key)) return true;
         loadIcon(item, key);
         return false;
@@ -107,7 +108,7 @@ export function AircraftGlLayer({ aircraft, theme, previewId, excludeId, exclude
 
       const features: GeoJSON.Feature[] = shown.map((item) => ({
         type: "Feature",
-        properties: { icon: iconKey(item), rot: item.rotation, scale: item.size / IMAGE_PIXELS, opacity: item.opacity },
+        properties: { icon: iconKey(item, stroke), rot: item.rotation, scale: item.size / IMAGE_PIXELS, opacity: item.opacity },
         geometry: { type: "Point", coordinates: [item.lng, item.lat] },
       }));
       source.setData({ type: "FeatureCollection", features });

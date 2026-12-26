@@ -37,13 +37,11 @@ import { emergencyInfo, liveAircraftToFlight, todayUtc } from "../shared/utils";
 
 // Panels that only appear after an interaction load on demand, keeping them out of the entry chunk.
 const AirportTab = lazy(() => import("../features/airports/components/AirportTab").then(module => ({ default: module.AirportTab })));
-// Fetch the likely next panels once the map is up, so opening them does not wait on the network.
-// Fetched as soon as the app runs, outside the entry chunk, so that the first selection opens at once.
+// Warm flight details only at idle; the less common airport panel loads on demand.
 const [FlightDetails, preloadFlightDetails] = preloadable(() => import("../features/flights/components/FlightDetails").then(module => module.FlightDetails));
-if (typeof window !== "undefined") void preloadFlightDetails().catch(() => undefined);
 if (typeof window !== "undefined") {
-  const prefetch = () => { void import("../features/airports/components/AirportTab"); };
-  if ("requestIdleCallback" in window) window.requestIdleCallback(prefetch, { timeout: 4000 });
+  const prefetch = () => preloadFlightDetails().catch(() => undefined);
+  if (window.requestIdleCallback) window.requestIdleCallback(prefetch);
   else setTimeout(prefetch, 2000);
 }
 import { embedMode } from "./embed";

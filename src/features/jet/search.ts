@@ -57,20 +57,20 @@ export function search(
   const asked = { ...NO_FILTERS, ...toFilters(criteria) };
   const ranked = criteria.sort && measures[criteria.sort];
   // The map never hides an emergency; a search only returns what was asked for.
-  const kept = new Set(filterAircraft(traffic.map((f) => ({ ...f, emergency: null, squawk: null })), asked).map((f) => f.icao24));
-  const matching = traffic.filter(
+  const matching = filterAircraft(traffic, asked, false).filter(
     (f) =>
-      kept.has(f.icao24) &&
       (!route || route.has(f.icao24)) &&
       (!criteria.moving || (!f.on_ground && f.vertical_rate != null && (criteria.moving === "climbing" ? f.vertical_rate > 1 : f.vertical_rate < -1))) &&
       (!ranked || ranked[0](f) != null),
   );
   const away = (f: Flight) =>
     view && f.latitude != null && f.longitude != null ? distanceKm([view.latitude, view.longitude], [f.latitude, f.longitude]) : 0;
-  const visible = [...filterAircraft(matching, active)].sort((a, b) =>
+  const candidates = filterAircraft(matching, active);
+  const distances = !ranked && view ? new Map(candidates.map(f => [f, away(f)])) : null;
+  const visible = [...candidates].sort((a, b) =>
     ranked
       ? ranked[1] * (ranked[0](a)! - ranked[0](b)!)
-      : Number(!!a.on_ground) - Number(!!b.on_ground) || Number(!a.callsign) - Number(!b.callsign) || away(a) - away(b),
+      : Number(!!a.on_ground) - Number(!!b.on_ground) || Number(!a.callsign) - Number(!b.callsign) || (distances?.get(a) ?? 0) - (distances?.get(b) ?? 0),
   );
   return {
     visible,

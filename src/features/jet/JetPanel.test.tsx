@@ -48,3 +48,54 @@ it("sends the named METAR to the LLM and supports a read-only follow-up", async 
   await screen.findByText(full);
   expect(open).not.toHaveBeenCalled();
 });
+
+it("fetches both METARs in parallel, and lets the model compare them", async () => {
+  const places = ["bordeaux", "toulouse"];
+  const codes = ["LFBD", "LFBO"];
+  vi.spyOn(api, "searchAirports").mockImplementation(async q => [{ icao: codes[places.indexOf(q)], name: q, match: "name" } as Airport]);
+  vi.spyOn(api, "airportConditions").mockImplementation(async icao => ({
+    weather: { station: icao, raw: icao + " 261430Z 00000KT 9999", clouds: [] },
+  } as unknown as AirportConditionsResponse));
+  let context: unknown;
+  vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+    context = JSON.parse(String(init.body)).context;
+    return Response.json({ answer: "Comparaison du modèle" });
+  });
+  const open = vi.fn();
+  render(<QueryClientProvider client={new QueryClient()}>
+    <JetPanel available replaying={false} viewKey="test" flight={null} traffic={[]} filters={NO_FILTERS}
+      setFilters={vi.fn()} openFlight={vi.fn()} openAirport={open} menu={vi.fn()} />
+  </QueryClientProvider>);
+  const box = screen.getByRole("textbox");
+  await waitFor(() => expect(box).toBeEnabled());
+  fireEvent.change(box, { target: { value: "Compare les METAR de Bordeaux et Toulouse" } });
+  fireEvent.submit(box.closest("form")!);
+  await screen.findByText("Comparaison du modèle");
+  expect(context).toMatchObject({ comparison: [
+    { icao: "LFBD", weather: { station: "LFBD" } },
+    { icao: "LFBO", weather: { station: "LFBO" } },
+  ] });
+  expect(open).not.toHaveBeenCalled();
+});
+
+it("can cancel an in-flight response and submit another question", async () => {
+  let release: (response: Response) => void = () => {};
+  const request = vi.fn().mockImplementationOnce(() => new Promise<Response>(resolve => { release = resolve; }))
+    .mockResolvedValue(Response.json({ answer: "Nouvelle réponse" }));
+  vi.stubGlobal("fetch", request);
+  render(<QueryClientProvider client={new QueryClient()}>
+    <JetPanel available replaying={false} viewKey="test" flight={null} traffic={[]} filters={NO_FILTERS}
+      setFilters={vi.fn()} openFlight={vi.fn()} openAirport={vi.fn()} menu={vi.fn()} />
+  </QueryClientProvider>);
+  const box = screen.getByRole("textbox");
+  await waitFor(() => expect(box).toBeEnabled());
+  fireEvent.change(box, { target: { value: "Pourquoi les avions ont-ils des ailes ?" } });
+  fireEvent.submit(box.closest("form")!);
+  await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+  fireEvent.click(screen.getByRole("button", { name: /stop response|arrêter la réponse/i }));
+  fireEvent.change(box, { target: { value: "Pourquoi le ciel est-il bleu ?" } });
+  fireEvent.submit(box.closest("form")!);
+  await screen.findByText("Nouvelle réponse");
+  release(Response.json({ answer: "Réponse annulée" }));
+  await waitFor(() => expect(screen.queryByText("Réponse annulée")).toBeNull());
+});

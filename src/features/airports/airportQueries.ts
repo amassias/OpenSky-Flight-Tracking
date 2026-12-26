@@ -20,3 +20,13 @@ export function airportBoardQuery(icao: string) {
     retry: 1,
   });
 }
+
+export function airportScheduleQuery(icao: string, mode: import("../../shared/types").FlightMode) {
+  return queryOptions({
+    queryKey: ["airport-schedule", icao, mode],
+    queryFn: ({ signal }) => api.airportSchedule(icao, mode, signal),
+    staleTime: 9 * 60_000,
+    refetchInterval: 10 * 60_000,
+    retry: false,
+  });
+}

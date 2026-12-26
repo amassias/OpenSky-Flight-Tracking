@@ -51,3 +51,16 @@ export function airportLabel(icao?: string | null, name?: string | null, airport
   const full = city && !normalize(label).includes(normalize(city)) ? `${label}, ${city}` : label;
   return `${full.slice(0, 80)} (${code})`;
 }
+
+/** Explicit comparisons of two named airports; a normal route is never a comparison. */
+export function comparisonPlaces(question: string): string[] {
+  const q = normalize(question).replace(/[?!.,]+$/g, "")
+    .replace(/\b(?:l'|the )?(?:aeroports?|airports?) (?:de |d'|of )?/g, "")
+    .replace(/\b(?:metars?|taf|weather|meteo|conditions|previsions?)\b/g, " ")
+    .replace(/\s+/g, " ");
+  if (!/\b(?:compar\w*|difference|vs|versus)\b/.test(q)) return [];
+  const pair = q.match(/(?:\b(?:de|in|at|entre|between|for|a) |\bcompare\s+)([a-z][a-z' -]*?) (?:et|and|vs|versus|avec|with) ([a-z][a-z' -]*)$/);
+  if (!pair) return [];
+  return pair.slice(1).map(place => place.trim().replace(/^(?:(?:les?|la|the|de|a|in|at|entre|between|for) )+/, ""))
+    .filter(place => place.length >= 3 && place.length <= 40 && !NOT_PLACES.test(place));
+}

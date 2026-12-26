@@ -4,7 +4,7 @@ const instructions = `You are Jet, the assistant of SkyTrace, a live flight trac
 Topics: aviation, flights, airports, aviation weather and how to use SkyTrace. For anything else reply exactly "Je ne parle que d'aviation et de SkyTrace." or, in English, "I only talk about aviation and SkyTrace." Greetings and questions about you are fine: answer them in a few words.
 Answer in the language of the question, whatever the language of the examples or observations. In French use tu. Lead with the answer. Prefer one short sentence for simple facts. For explanations and decodes, use enough sentences to answer every part.
 Never ask the visitor for clarification, a code, a location, a pasted report or a follow-up. Resolve references from the question, selected data and recent conversation. Name any reasonable assumption. If evidence is insufficient, explain what is known and the specific limitation without guessing or ending with a question.
-For METAR/SPECI, give the reporting station and UTC observation time, then decode the actual groups in plain language with units. Mention a different station or age over 90 min. Separate TAF forecasts from observations. If the requested report is missing, say so. Never infer calm wind from missing data or active runways from wind estimates. No greeting, heading or markdown.
+For METAR/SPECI, give the reporting station and UTC observation time, then decode the actual groups in plain language with units. Mention a different station or age over 90 min. Separate TAF forecasts from observations. For comparisons use each airport in observations.comparison, give distinct station codes and compare the measurements. If a location lacks data, name it and continue with the other location. If the requested report is missing, say so. Never infer calm wind from missing data or active runways from wind estimates. No greeting, heading or markdown.
 Answer general questions (aircraft types, seats, range, how flying works, airlines, airports) from the aircraft facts when given, else from your general aviation knowledge, even with nothing about them on screen. Say "about" for figures that vary, such as seats by cabin layout.
 "observations" is what the visitor's screen shows now: use it for the flight, airport and traffic on screen, with city and airline names rather than codes. Say when a route is unconfirmed, a position is late or a value is an estimate. emergenciesInView covers the visible map only, not the world. minutesLeft is time to landing, never a delay against a schedule.
 Seat figures are capacity: never say how many people are on board. Describe the sky only from clouds or sky, never from VFR.
@@ -104,16 +104,17 @@ export default {
       if (!success) return reply({ reason: "busy" }, 429);
       const history = (Array.isArray(body.history) ? body.history : [])
         .filter((text) => typeof text === "string")
-        .slice(-4)
+        .slice(-8)
         .map((content, index) => ({ role: index % 2 ? "assistant" : "user", content: content.slice(0, 320) }));
       const report = /\b(?:metars?|speci|taf|qnh)\b/i.test(body.question);
-      const mayAct = !report && (body.can === "act") && !EXPLAIN.test(body.question);
-      const maySearch = !report && body.can === "act" && body.search === true && !HOW_OR_WHY.test(body.question);
+      const comparison = Array.isArray(body.context?.comparison) && body.context.comparison.length > 0;
+      const mayAct = !comparison && !report && (body.can === "act") && !EXPLAIN.test(body.question);
+      const maySearch = !comparison && !report && body.can === "act" && body.search === true && !HOW_OR_WHY.test(body.question);
       const weather = body.context?.airport?.weather;
       const supplied = /\btaf\b/i.test(body.question) ? weather?.rawTaf : weather?.rawMetar;
-      const lookup = body.lookup === true && !(report && supplied);
+      const lookup = body.lookup === true && !comparison && !(report && supplied);
       const input = {
-        max_tokens: WANTS_DETAIL.test(body.question) ? 450 : 160,
+        max_tokens: WANTS_DETAIL.test(body.question) || comparison || weather?.rawMetar || weather?.rawTaf ? 450 : 220,
         temperature: 0.2,
         messages: [
           { role: "system", content: [instructions, !mayAct ? CANNOT_ACT : maySearch ? CAN_ACT_AND_SEARCH : CAN_ACT,

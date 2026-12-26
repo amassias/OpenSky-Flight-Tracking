@@ -4,7 +4,7 @@ import { ChevronDown, PlaneLanding, PlaneTakeoff, TriangleAlert } from "../../..
 import { WindArrow } from "../../../shared/components/customIcons";
 import { api, readableApiError } from "../../../shared/api";
 import { boardRowToFlight, localTime, mergeSchedule, minutesUntil, resolveScheduledEntry, relativeAge, runwayLength, scheduleEntryToFlight, sunTimes, surfaceName, utcOffsetLabel, visibilityText, type ScheduleEntry, type ScheduleTone } from "../airportLive";
-import { airportBoardQuery, airportConditionsQuery } from "../airportQueries";
+import { airportBoardQuery, airportConditionsQuery, airportScheduleQuery } from "../airportQueries";
 import { WeatherGuide } from "./WeatherGuide";
 import { SkyIcon } from "../../../shared/components/SkyIcon";
 import { isNight, skyKind } from "../../../shared/sky";
@@ -345,13 +345,7 @@ export function LiveBoard({ airport, mode, selectedIcao24, liveAircraft = NO_AIR
   const now = useNow(15_000);
   const board = useQuery(airportBoardQuery(airport.icao));
   // One AeroAPI page per airport and direction, shared through the CDN for ten minutes.
-  const schedule = useQuery({
-    queryKey: ["airport-schedule", airport.icao, mode],
-    queryFn: ({ signal }) => api.airportSchedule(airport.icao, mode, signal),
-    staleTime: 9 * 60_000,
-    refetchInterval: 10 * 60_000,
-    retry: false,
-  });
+  const schedule = useQuery(airportScheduleQuery(airport.icao, mode));
   // A scheduled flight that is not on the map yet is looked up by callsign
   // (it may be flying anywhere), then by its registration, so every row opens.
   const [resolvingId, setResolvingId] = useState<string | null>(null);
