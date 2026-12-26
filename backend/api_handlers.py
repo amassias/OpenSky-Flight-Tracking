@@ -642,8 +642,8 @@ class ApiHandlersMixin:
         """FlightAware's next airline departures or arrivals, with airline names filled in."""
         airport = _validate_airport_icao(airport_icao)
         direction = (direction or "departure").strip().lower()
-        if direction not in ("departure", "arrival"):
-            raise ValueError("direction must be either 'departure' or 'arrival'.")
+        if direction not in ("departure", "arrival", "departed"):
+            raise ValueError("direction must be 'departure', 'arrival' or 'departed'.")
         schedule = self._client().get_flightaware_airport_schedule(airport, direction)
         flights = []
         for flight in schedule.get("flights", []):

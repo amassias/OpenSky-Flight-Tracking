@@ -138,7 +138,7 @@ export const api = {
     return { ...response, flights: listOf(response.flights) };
   },
   aircraftLookup: (query: string, signal?: AbortSignal) => request<AircraftLookupResponse>("/api/aircraft-lookup", { q: query }, signal),
-  airportSchedule: async (airport: string, direction: FlightMode, signal?: AbortSignal) => {
+  airportSchedule: async (airport: string, direction: FlightMode | "departed", signal?: AbortSignal) => {
     const response = await request<AirportScheduleResponse>("/api/airport-schedule", { airport, direction }, signal);
     return { ...response, flights: response.flights ?? [] };
   },

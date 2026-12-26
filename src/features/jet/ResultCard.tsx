@@ -62,7 +62,7 @@ export function ResultCard({ turn, live, airports, full, disabled, open }: Props
           {live!.velocity != null && card.phase !== "ground" && <span>{speedText(live!.velocity, units)}</span>}
           {left && <span>{t("left", { time: left })}</span>}
           {card.late && <span>{t("late")}</span>}
-          {board ? <span>{t("board", { code: board.board })}</span> : card.unconfirmed && from && to && <span>{t("usual")}</span>}
+          {board ? <span>{board.source ? t("timetable") : t("board", { code: board.board })}</span> : card.unconfirmed && from && to && <span>{t("usual")}</span>}
         </span>
       )}
       {full && !live && <small>{t("noLonger")}</small>}

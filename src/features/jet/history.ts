@@ -10,6 +10,8 @@ export interface BoardRoute {
   toCity: string;
   /** The place whose board says so. */
   board: string;
+  /** From the FlightAware timetable rather than from the traffic heard around the airport. */
+  source?: "schedule";
 }
 
 export interface Turn {

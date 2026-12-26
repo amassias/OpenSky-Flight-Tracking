@@ -25,9 +25,9 @@ ACTION {"do":"airport","place":"Nice"}
 Any other question is not a request to change the map: answer it in words. When no action fits, say so in one sentence.`;
 /** A page that can search gets one way to select aircraft, not two that compete. */
 const CAN_ACT_AND_SEARCH = CAN_ACT.replace(/^ACTION \{"do":"filter".*$/m, 'ACTION {"do":"filter","hideGround":true} - hides aircraft on the ground, false shows them.');
-const CAN_SEARCH = `To find, count, compare, filter or show aircraft of the visible map ("how many", "the biggest", "any..."), never answer in words from the observations, which only hold a summary. Reply with nothing but:
+const CAN_SEARCH = `To find, count, compare, filter or show aircraft ("how many", "the biggest", "any...", "a flight from..."), never answer in words from the observations, which only hold a summary. Reply with nothing but:
 ACTION {"do":"search","mode":"find", ...only the fields asked for}
-Fields: "country":"FR" (ISO code of the airline's country, several as "FR,DE"), "airline":"Delta", "type":"A320" (or a maker such as "airbus"), "military":true, "minFt":30000, "maxFt":10000, "to":"Nice", "from":"Paris", "moving":"climbing" or "descending", "sort":"largest", "smallest", "highest", "lowest", "fastest" or "slowest".
+Fields: "country":"FR" (ISO code of the airline's country, several as "FR,DE"), "airline":"Delta", "type":"A320" (or a maker such as "airbus"), "military":true, "minFt":30000, "maxFt":10000, "to":"Nice", "from":"Paris", "moving":"climbing" or "descending", "sort":"largest", "smallest", "highest", "lowest", "fastest" or "slowest", "world":true to look beyond the visible map, "open":true when asked to open the flight. "to" and "from" already look at the whole world.
 "mode":"filter" only when asked to show or filter several aircraft on the map. The page runs the search on live data and writes the answer. Use the conversation to complete a follow-up. Never add a field, such as a type, that the visitor did not ask for. Altitudes in metres go in "minM" or "maxM", as given: never convert them.
 Q: y aurait pas un truc norvégien qui passe ? A: ACTION {"do":"search","mode":"find","country":"NO"}
 Q: c'est quoi le plus gros bestiau en vue ? A: ACTION {"do":"search","mode":"find","sort":"largest"}
@@ -35,6 +35,10 @@ Q: combien de Vueling en ce moment ? A: ACTION {"do":"search","mode":"find","air
 Q: laisse que les KLM au-dessus de 8000 m A: ACTION {"do":"search","mode":"filter","airline":"KLM","minM":8000}
 Q: qui se pose à Orly là ? A: ACTION {"do":"search","mode":"find","to":"Orly"}
 A country is never the registration or the departure country: when asked about those, say that SkyTrace cannot search on it. There is no destination filter on the map.`;
+const CAN_READ = `SkyTrace holds live traffic of the whole world, airport timetables and an aircraft registry: never say you cannot access them, and never guess what they contain. The page reads them and writes the answer. Reply with nothing but:
+ACTION {"do":"trip","from":"Orly","to":"Marrakech"} - flight time or distance between two places.
+ACTION {"do":"aircraft","query":"F-HXSD"} - where one airframe is, its type and operator, from its registration or ICAO24 code.
+ACTION {"do":"emergencies"} - aircraft squawking 7500, 7600 or 7700 right now, worldwide.`;
 /** "How do I filter?" asks for an explanation, not for the filter. */
 const EXPLAIN = /^\s*(?:comment|pourquoi|c.est quoi|qu.est|how|why|what is|what's)\b/i;
 /** "C'est quoi le plus gros ?" may still be about the aircraft in view; how and why never are. */
@@ -115,7 +119,7 @@ function groundWeather(report) {
 }
 
 /** The same validation boundary applies to streaming and legacy JSON replies. */
-function validated(answer, { mayAct, maySearch, lookup }) {
+function validated(answer, { mayAct, maySearch, mayRead, lookup }) {
   if (!answer?.trim()) return null;
   answer = answer.trim();
   if (!/\bACTION\b\s*\{/.test(answer)) return /^ACTION\b/i.test(answer) ? null : { answer };
@@ -123,6 +127,7 @@ function validated(answer, { mayAct, maySearch, lookup }) {
   if (action?.do === "lookup")
     return lookup && ["conditions", "departure", "arrival", "board"].includes(action.feed) ? { action } : null;
   if (action?.do === "search") return maySearch ? { action } : null;
+  if (["trip", "aircraft", "emergencies"].includes(action?.do)) return mayRead ? { action } : null;
   return action && mayAct ? { action } : null;
 }
 function failure(error) {
@@ -274,6 +279,7 @@ export default {
       const comparison = Array.isArray(body.context?.comparison) && body.context.comparison.length > 0;
       const mayAct = !comparison && !report && (body.can === "act") && !EXPLAIN.test(body.question);
       const maySearch = !comparison && !report && body.can === "act" && body.search === true && !HOW_OR_WHY.test(body.question);
+      const mayRead = !comparison && !report && body.data === true;
       const weather = body.context?.airport?.weather;
       const supplied = /\btaf\b/i.test(body.question) ? weather?.rawTaf : weather?.rawMetar;
       const lookup = body.lookup === true && !comparison && !(report && supplied);
@@ -285,12 +291,12 @@ export default {
         temperature: 0.2,
         messages: [
           { role: "system", content: [instructions, !mayAct ? CANNOT_ACT : maySearch ? CAN_ACT_AND_SEARCH : CAN_ACT,
-            ...(maySearch ? [CAN_SEARCH] : []), ...(lookup ? ['For missing airport data, request one read-only lookup instead of opening the map. Reply only ACTION {"do":"lookup","place":"Bordeaux","feed":"conditions"}. Use only a place from the question or recent context. Omit place for the airport in observations. Choose feed conditions (weather, runways, frequencies), departure, arrival or board (both). Never request a feed already provided.'] : []), ...factsFor(body.question, body.context?.flight?.type)].join("\n") },
+            ...(maySearch ? [CAN_SEARCH] : []), ...(mayRead ? [CAN_READ] : []), ...(lookup ? ['For missing airport data, request one read-only lookup instead of opening the map. Reply only ACTION {"do":"lookup","place":"Bordeaux","feed":"conditions"}. Use only a place from the question or recent context. Omit place for the airport in observations. Choose feed conditions (weather, runways, frequencies), departure, arrival or board (both). Never request a feed already provided.'] : []), ...factsFor(body.question, body.context?.flight?.type)].join("\n") },
           ...history,
           { role: "user", content: `observations: ${JSON.stringify(observations)}\n\nquestion: ${body.question}` },
         ],
       };
-      const permissions = { mayAct, maySearch, lookup };
+      const permissions = { mayAct, maySearch, mayRead, lookup };
       if (body.stream === true) return streamReply(request, env, input, permissions, headers);
       for (const model of models) {
         if (request.signal?.aborted) break;

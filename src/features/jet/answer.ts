@@ -13,6 +13,8 @@ interface World {
   view?: Pick<MapView, "latitude" | "longitude"> | null;
   /** Aircraft an airport board confirms, for a search by destination or origin. */
   route?: { label: string; aircraft: ReadonlyMap<string, BoardRoute | undefined> };
+  /** `traffic` is every aircraft in the world, not the view. */
+  world?: boolean;
   /** Results already shown, when the visitor asks for another one. */
   seen?: readonly Turn[];
 }
@@ -21,14 +23,14 @@ type Answer = Pick<Turn, "answer" | "notice" | "hidden" | "result" | "count">;
 const key = (criteria: Criteria) => JSON.stringify(Object.entries(criteria).filter(([name]) => name !== "mode").sort(([a], [b]) => a.localeCompare(b)));
 
 /** Finds one aircraft and says how it was chosen. */
-export function findOne(criteria: Criteria, { fr, traffic, filters, view, route, seen }: World): Answer {
+export function findOne(criteria: Criteria, { fr, traffic, filters, view, route, world, seen }: World): Answer {
   const t = jetText(fr);
   const { visible, hidden, unknown } = search(criteria, traffic, filters, view, route?.aircraft);
   const n = visible.length;
   if (!n) {
     if (hidden) return { answer: t(hidden === 1 ? "hiddenOne" : "hidden", { n: hidden }), hidden, notice: true };
-    if (route) return { answer: t(criteria.to ? "noneTo" : "noneFrom", { place: route.label }), notice: true };
-    return { answer: t(unknown ? "unknown" : "noneSeen"), notice: true };
+    if (route) return { answer: t(criteria.to ? "airTo" : "airFrom", { place: route.label }), notice: true };
+    return { answer: t(world ? "noneWorld" : unknown ? "unknown" : "noneSeen"), notice: true };
   }
   const shown = new Set((seen ?? []).filter((turn) => turn.criteria && key(turn.criteria) === key(criteria)).map((turn) => turn.result?.icao24));
   const flight = visible.find((item) => !shown.has(item.icao24));
@@ -38,8 +40,8 @@ export function findOne(criteria: Criteria, { fr, traffic, filters, view, route,
   const answer = seen
     ? t("nextOne")
     : criteria.sort
-      ? t(n === 1 ? "rankedOne" : "ranked", { n, place, how })
-      : t(n === 1 ? "foundOne" : "found", { n, place }) + (n > 1 && how ? " " + t("here", { how }) : "");
+      ? t(n === 1 ? "rankedOne" : world ? "rankedWorld" : "ranked", { n, place, how })
+      : t(n === 1 ? (world ? "foundOneWorld" : "foundOne") : world ? "foundWorld" : "found", { n, place }) + (n > 1 && how ? " " + t("here", { how }) : "");
   return {
     // The best of what the filters leave is not the best there is.
     answer: hidden && !seen ? `${answer} ${t("alsoHidden", { n: hidden })}` : answer,

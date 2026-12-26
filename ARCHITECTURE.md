@@ -20,6 +20,8 @@ The [fifth C4 view](docs/architecture.drawio) follows a question from the React 
 
 The Worker can request one additional airport lookup for conditions, arrivals, departures or both boards. The client validates the feed and place, calls the existing API and requests a text-only answer. The model cannot choose a URL. Map actions go through separate client validation. The Worker streams text deltas over NDJSON when requested. A map action is delivered only as a complete, validated proposal; interrupted text is not stored as a completed response. The Worker also labels variable wind direction separately from gust speed and bounds incoming request bytes. Deploy the Worker and web app separately to enable both sides of this exchange.
 
+Flights to or from a place are searched in the whole world: the airport boards, the FlightAware timetables (including the `departed` direction) and the Global snapshot, matched by callsign. Journey times, airframes and worldwide emergency squawks are read from the API by `lookups.ts`, and the page writes those answers itself. The model may only name what to look up. [ADR 0021](docs/adr/0021-jet-reads-the-site-data.md)
+
 ## Live traffic
 
 | Layer | Path |

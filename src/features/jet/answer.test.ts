@@ -33,7 +33,7 @@ describe("finding one aircraft", () => {
     expect(findOne({ type: "A320", mode: "find" }, { ...world, filters: { ...NO_FILTERS, query: "AFR1" } }).answer).toContain("Tes filtres en masquent 1 de plus");
     expect(findOne({ country: "PL", mode: "find" }, world).answer).toContain("aucun dans cette vue");
     expect(findOne({ country: "PL", mode: "find" }, { ...world, traffic: [plane("ZZZ9")] }).answer).toContain("aucun de sûr");
-    expect(findOne({ to: "nice", mode: "find" }, { ...world, route: { label: "Nice", aircraft: new Map() } }).answer).toContain("n’est connu pour aller à Nice");
+    expect(findOne({ to: "nice", mode: "find" }, { ...world, route: { label: "Nice", aircraft: new Map() } }).answer).toContain("aucun vol en l’air à destination de Nice");
   });
 });
 

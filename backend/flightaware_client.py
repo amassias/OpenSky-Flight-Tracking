@@ -109,12 +109,16 @@ class FlightAwareMixin:
         return result
 
     def get_flightaware_airport_schedule(self, airport_icao: str, direction: str) -> Dict[str, Any]:
-        """One page (15 airline flights) of an airport's scheduled departures or arrivals.
+        """One page (15 airline flights) of an airport's scheduled departures or arrivals,
+        or of the flights that have already left it ("departed").
 
         Cached ten minutes per airport and direction. The result says why it is
         empty ("unconfigured", "budget", "error") so the board can explain it.
         """
-        endpoint = "scheduled_arrivals" if direction == "arrival" else "scheduled_departures"
+        endpoint, hours_back = {
+            "arrival": ("scheduled_arrivals", 1),
+            "departed": ("departures", 12),
+        }.get(direction, ("scheduled_departures", 2))
         key = f"{airport_icao}:{endpoint}"
         now = time.time()
         cached = self._flightaware_schedule_cache.get(key)
@@ -137,7 +141,7 @@ class FlightAwareMixin:
         if not self._flightaware_budget_allows(1):
             return stale_or("budget")
 
-        start = datetime.now(timezone.utc) - timedelta(hours=1 if endpoint == "scheduled_arrivals" else 2)
+        start = datetime.now(timezone.utc) - timedelta(hours=hours_back)
         self._flightaware_spend(1)
         try:
             response = self.session.get(

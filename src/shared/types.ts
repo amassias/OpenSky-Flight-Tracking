@@ -410,7 +410,7 @@ export interface AirportBoardResponse {
 export interface AirportScheduleResponse {
   success: boolean;
   airport: string;
-  direction: FlightMode;
+  direction: FlightMode | "departed";
   provider: string;
   available: boolean;
   /** Why the schedule is empty: no key, budget reached or a provider error. */

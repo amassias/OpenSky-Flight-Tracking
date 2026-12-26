@@ -23,4 +23,6 @@ The client sends a question of at most 600 characters, up to four previous excha
 
 On a recognized daily quota response the current tab stops calling until midnight UTC. A refused question costs only itself; other failures cause a one-minute pause. Local commands remain available. Disable the Worker to stop remote inference for everyone. No paid fallback is configured.
 
+A page that also sends `data: true` may receive a `trip`, `aircraft` or `emergencies` action, which the page answers from the SkyTrace API (docs/adr/0021). Deploy the Worker after the web app or before it: each side ignores what it does not know.
+
 A page that sends `can: "act"` may receive `{ action }` instead of `{ answer }`. With `search: true` as well, the action can be a search of the visible aircraft (docs/adr/0020). The Worker only checks that the reply is a single JSON action; the page validates its content (`src/features/jet/actions.ts` and `criteria.ts`) before changing anything. Requests must fit 6,000 JSON characters and 8,192 bytes.

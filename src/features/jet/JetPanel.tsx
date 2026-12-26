@@ -8,19 +8,20 @@ import { setWeatherEnabled, useWeatherEnabled } from "../weather/weatherState";
 import { mergeFlightDetails } from "../flights/flightDetails";
 import { WEATHER_SECTIONS } from "../weather/weatherCatalogue";
 import { useNow } from "../../shared/hooks/useNow";
-import { callsignsForFlightNumber, formatDuration, parseMapView } from "../../shared/utils";
+import { callsignsForFlightNumber, formatDuration, liveAircraftToFlight, parseMapView } from "../../shared/utils";
 import { fromModel } from "./actions";
 import { filterMap, findOne } from "./answer";
 import { askModel, paused } from "./askModel";
 import { airportTopic, buildContext, wanted } from "./context";
 import { Conversation } from "./Conversation";
 import { fromProposal, isAgain, opensLast, parse, type Criteria } from "./criteria";
-import { boardOf } from "./destinations";
+import { airportsOf, boardOf } from "./destinations";
 import { flightAsked, namedFlight } from "./flightLookup";
 import { flightCard } from "./flightCard";
 import { lastWith, recall, useHistory, type Turn } from "./history";
 import { HistoryView } from "./HistoryView";
 import { local, type Result } from "./jet";
+import { airframe, emergencies, fromLookup, parseLookup, trip, type Found, type Lookup } from "./lookups";
 import { JetScene } from "./JetScene";
 import { isFrench } from "./language";
 import { LineIcon, type LineIconName } from "./lineIcons";
@@ -93,6 +94,13 @@ export default function JetPanel({
   const last = turns.at(-1);
   const shown = lastWith(turns, "result");
   const inView = useMemo(() => filterAircraft(traffic, filters), [traffic, filters]);
+  /** Aircraft found outside the view: their cards stay live and can be opened. */
+  const [elsewhere, setElsewhere] = useState<Flight[]>([]);
+  const known = useMemo(() => {
+    const seen = new Set(inView.map((item) => item.icao24));
+    return [...inView, ...elsewhere.filter((item) => !seen.has(item.icao24))];
+  }, [inView, elsewhere]);
+  const remember = (flight: Flight) => setElsewhere((list) => [flight, ...list.filter((item) => item.icao24 !== flight.icao24)].slice(0, 20));
   /** The question on its way, and what Jet is reading to answer it. */
   const [asked, setAsked] = useState("");
   const [draft, setDraft] = useState("");
@@ -178,7 +186,7 @@ export default function JetPanel({
   function view(turn: Turn, question = jetText(turn.fr)("view")) {
     const target = turn.result!;
     const words = jetText(turn.fr);
-    const match = traffic.find((item) => item.icao24 === target.icao24);
+    const match = traffic.find((item) => item.icao24 === target.icao24) ?? elsewhere.find((item) => item.icao24 === target.icao24);
     if (match && available && !replaying) openFlight(match);
     else append({ question, answer: words(replaying ? "replaying" : available ? "noLonger" : "unavailable"), date: Date.now(), fr: turn.fr, notice: true });
   }
@@ -330,29 +338,75 @@ export default function JetPanel({
       respond(t(replaying ? "replaying" : "unavailable"), true);
       return false;
     };
+    /** Every aircraft in the world, as the map's widest view has them. */
+    const everywhere = async () => {
+      const snapshot = await client.fetchQuery({ queryKey: ["jet-world"], queryFn: ({ signal }) => api.globalSnapshot(signal), staleTime: 60_000, retry: false }).catch(() => null);
+      signal.throwIfAborted();
+      return snapshot?.states.map(liveAircraftToFlight) ?? [];
+    };
     const run = async (criteria: Criteria) => {
       if (!live()) return;
       const answer = (found: Pick<Turn, "answer" | "notice" | "hidden" | "result" | "count">) =>
         append({ ...found, question, criteria, date: Date.now(), fr });
+      /** A card for what was found; "ouvre" also opens it. */
+      const finish = (found: ReturnType<typeof findOne>, among: readonly Flight[]) => {
+        const flight = found.result && among.find((item) => item.icao24 === found.result!.icao24);
+        setSettled(found.result ? "found" : "rest");
+        answer(found);
+        if (!flight) return;
+        remember(flight);
+        if (criteria.open) openFlight(flight);
+      };
       const place = criteria.to ?? criteria.from;
-      let route: Parameters<typeof findOne>[1]["route"];
+      const seen = isAgain(question) ? turns : undefined;
       if (place) {
         setActing("search");
         setReading(place.replace(/^[a-z]/, (letter) => letter.toUpperCase()));
-        const board = await boardOf(place, criteria.to ? "arrivals" : "departures", signal);
+        const board = await boardOf(place, criteria.to ? "arrivals" : "departures", signal, await everywhere());
         if (signal.aborted) return;
         if (!board.aircraft) {
           respond(board.known ? t("noBoard", { place: board.label }) : t("noAirport"), true);
           return;
         }
-        route = { label: board.label, aircraft: board.aircraft };
+        // Both ends named: keep only the flights seen to join them.
+        const other = criteria.to ? criteria.from : undefined;
+        let aircraft = board.aircraft;
+        if (other) {
+          const ends = airportsOf(other, await api.searchAirports(other, signal)).flatMap((hit) => [hit.icao, hit.iata]);
+          aircraft = new Map([...aircraft].filter(([, leg]) => leg && ends.includes(leg.from)));
+        }
+        const { viewKey } = latest.current;
+        const found = findOne(criteria, { fr, traffic: board.flights, filters: NO_FILTERS, route: { label: board.label, aircraft }, view: centre(viewKey), world: true, seen });
+        if (!found.result && board.next) {
+          const at = board.next.estimated_out ?? board.next.scheduled_out!;
+          const zone = board.next.origin?.timezone || "UTC";
+          found.answer += " " + t("nextFlight", {
+            flight: board.next.ident_iata || board.next.ident || "",
+            from: board.next.origin?.city || board.next.origin?.code_iata || "",
+            to: board.next.destination?.city || board.next.destination?.code_iata || "",
+            time: new Date(at).toLocaleTimeString(fr ? "fr-FR" : "en-GB", { hour: "2-digit", minute: "2-digit", timeZone: zone }),
+          });
+        }
+        finish(found, board.flights);
+        return;
       }
       const { traffic, filters, viewKey } = latest.current;
-      const world = { fr, traffic, filters, route, view: centre(viewKey), seen: isAgain(question) ? turns : undefined };
+      const world = { fr, traffic, filters, view: centre(viewKey), seen };
       if (criteria.mode === "find") {
-        const found = findOne(criteria, world);
-        setSettled(found.result ? "found" : "rest");
-        answer(found);
+        let found = criteria.world ? null : findOne(criteria, world);
+        let among: readonly Flight[] = traffic;
+        // The snapshot names operators and measures, but carries no type and no military flag.
+        const global = !criteria.type && !criteria.military;
+        if (global && (criteria.world || (!found!.result && !found!.hidden && (criteria.airline || criteria.country)))) {
+          setActing("search");
+          const all = await everywhere();
+          if (signal.aborted) return;
+          if (all.length) {
+            among = all;
+            found = findOne(criteria, { ...world, traffic: all, filters: NO_FILTERS, world: true });
+          }
+        }
+        finish(found ?? findOne(criteria, world), among);
         return;
       }
       const { filters: next, ...said } = filterMap(criteria, world);
@@ -362,6 +416,25 @@ export default function JetPanel({
       }
       setSettled("filter");
       answer(said);
+    };
+    /** A question for the site's data: the page reads it and writes the answer itself. */
+    const consult = async (lookup: Lookup) => {
+      setActing("search");
+      let found: Found | null;
+      if (lookup.kind === "trip") found = await trip(lookup, fr, signal);
+      else if (lookup.kind === "aircraft") found = await airframe(lookup.ident, fr, await everywhere(), signal);
+      else found = await emergencies(fr, signal);
+      if (signal.aborted) return true;
+      if (!found) return false;
+      const flight = found.flight;
+      if (flight) remember(flight);
+      setSettled(flight ? "found" : "rest");
+      append({
+        question, answer: found.answer, notice: found.notice, date: Date.now(), fr,
+        result: flight && { icao24: flight.icao24, callsign: flight.callsign || flight.registration || flight.icao24.toUpperCase(), label: flight.airline_name ?? "", details: flight.aircraft_type ?? "" },
+      });
+      if (flight && /\b(?:ouvre|ouvrir|open|suis|follow)\b/.test(normalize(question))) openFlight(flight);
+      return true;
     };
     const find = async (place: string) => pickAirport(await api.searchAirports(place, signal));
 
@@ -482,6 +555,9 @@ export default function JetPanel({
         && (ONE_AIRCRAFT.test(normalize(question)) || POINTS_BACK.test(normalize(question))) ? last.flightCallsign : undefined;
       const flightCode = flightAsked(question) ?? recentFlight;
       const namedQuestion = !!flightCode && !/^(?:ouvre|open|montre|show|affiche|find|trouve)\b/.test(normalize(question));
+      const lookup = given ? undefined : parseLookup(question);
+      // False: the words named nothing the site knows, so the question goes on as usual.
+      if (lookup && await consult(lookup)) return;
       const report = namedQuestion || comparisonPlaces(topic).length === 2 || topic !== question || /\b(?:metars?|speci|taf|qnh)\b/i.test(question);
       const criteria = given ?? (!report && parse(question, traffic, lastWith(turns, "criteria")?.criteria));
       if (criteria) {
@@ -539,6 +615,11 @@ export default function JetPanel({
       if (reply && "action" in reply) {
         // An action was meant for the map as it was; an answer in words still holds.
         if (!unchanged()) return;
+        const wantedData = fromLookup(reply.action);
+        if (wantedData) {
+          if (!(await consult(wantedData))) respond(t("noAirport"), true);
+          return;
+        }
         const search = fromProposal(reply.action, question, lastWith(turns, "criteria")?.criteria);
         if (search) {
           await run(search);
@@ -629,7 +710,7 @@ export default function JetPanel({
               draft={draft}
               reading={reading}
               busy={busy}
-              traffic={inView}
+              traffic={known}
               airports={airports}
               view={view}
               undo={

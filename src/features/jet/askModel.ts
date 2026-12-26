@@ -48,7 +48,7 @@ export function encodeRequest(question: string, observations: object, history: s
   const recent = history.slice(-8).map((s) => s.slice(0, 320));
   if (recent.length % 2) recent.shift();
   const context = { ...observations } as Record<string, unknown>;
-  const encode = () => JSON.stringify({ question, context, history: recent, can: lookup ? "act" : undefined, search: lookup, lookup, stream: stream || undefined });
+  const encode = () => JSON.stringify({ question, context, history: recent, can: lookup ? "act" : undefined, search: lookup, data: lookup, lookup, stream: stream || undefined });
   const encoder = new TextEncoder();
   const fits = () => encode().length <= 6000 && encoder.encode(encode()).length <= 8192;
   while (recent.length && !fits()) recent.splice(0, 2);

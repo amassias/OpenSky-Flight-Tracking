@@ -22,6 +22,7 @@ Shared vocabulary for code, docs, issues and agents. Use these words exactly; if
 | **Map dock** | The bar at the bottom of the map: Settings, Weather, Filters, Widgets and Playback. In code, `MapDock`. |
 | **Jet** | The assistant opened from the map dock. It handles commands in the browser and sends other questions to the online model. |
 | **Scene** | One of Jet's poses, with its props and caption, tied to what Jet is doing. |
+| **Lookup** | A question Jet answers from the site's data rather than the screen: a journey time, an airframe or the current emergencies (docs/adr/0021). |
 | **Result card** | The aircraft Jet found, in a conversation. It shows live values only while the aircraft is in view, and opens it. |
 | **Criteria** | What a search asks for: country of the operator, airline, type, altitude, place, order. They find one aircraft or filter the map. |
 | **Operator country** | The country of the airline behind a callsign. Never the registration or the departure airport. |

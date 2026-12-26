@@ -18,6 +18,10 @@ export interface Criteria {
   from?: string;
   moving?: "climbing" | "descending";
   sort?: Sort;
+  /** Search every aircraft in the world, not only the view. */
+  world?: boolean;
+  /** Open the one found, not only show its card. */
+  open?: boolean;
   /** Show one as a card, or filter the map on all of them. */
   mode: "find" | "filter";
 }
@@ -106,7 +110,7 @@ const SORTS: [RegExp, Sort][] = [
   [/\b(?:le |la |les |the )?(?:plus (?:lente?s?|lentement)|slowest)\b/, "slowest"],
 ];
 const TO = "vers|pour|a destination d[eu]|en direction d[eu]|(?:qui )?(?:vont|va|allant|arrivent|arrivant|atterrissent|se posent) (?:a|au|aux|en|vers)|(?:going|headed|bound|flying) (?:to|for)|(?:landing|arriving) (?:at|in)|to";
-const FROM = "depuis|en provenance d[eu]|(?:qui )?(?:viennent|vient|venant|partent|partant|partis?) d[eu]|(?:coming|departing|departed) from|from";
+const FROM = "depuis|en provenance d[eu]?|(?:qui )?(?:viennent|vient|venant|partent|partant|partis?) d[eu]|(?:coming|departing|departed) from|from";
 const END = "(?= (?:ici|la|here|now|maintenant|actuellement|en ce moment|stp|svp|please)\\b| (?:" + FROM + "|" + TO + ") |$)";
 const toPlace = new RegExp(`\\b(?:${TO}) (.+?)${END}`);
 const fromPlace = new RegExp(`\\b(?:${FROM}) (.+?)${END}`);
@@ -155,13 +159,16 @@ export function parse(question: string, traffic: readonly Flight[], previous?: C
     if (!HERE.test(q)) return;
     q = q.replace(/\b(?:combien|how many)\b/, " ");
   }
-  if (/\ba vole\b|\bdu monde\b|\bin the world\b/.test(q)) return;
+  if (/\ba vole\b/.test(q)) return;
   const slots: Slots = {};
   const take = (pattern: RegExp) => {
     const match = q.match(pattern);
     if (match) q = q.replace(match[0], " ").replace(/\s+/g, " ").trim();
     return match;
   };
+  const world = !!take(/\b(?:(?:dans|sur) (?:le monde|toute la planete)|(?:du|au) monde|in the world|worldwide)\b/);
+  const opens = /\b(?:ouvre|ouvres|ouvrir|open|suis|follow)\b/.test(q);
+  if (opens) while (take(/\b(?:m )?(?:ouvre|ouvres|ouvrir|open|suis|follow)\b/));
 
   const height = take(/\b(?:(?:volant |flying )?(?:(au dessus|plus haut que|above|over)|(en dessous|sous|plus bas que|below|under)))(?: d[eu]| of)? (?:(?:fl|niveau) ?(\d{2,3})|(\d{1,2} \d{3}|\d{3,5}) ?(ft|pieds|feet|m|metres|meters)?)\b/);
   if (height) {
@@ -211,15 +218,18 @@ export function parse(question: string, traffic: readonly Flight[], previous?: C
   if (!Object.keys(slots).length) return;
   if (followUp) return merge(previous!, slots);
 
-  const opens = /\b(?:ouvre|ouvrir|open|suis|follow)\b/.test(asked);
   const verb = /\b(?:trouve[rs]?|(?:re)?cherche[r]?|montre[rs]?|affiche[r]?|filtre[r]?|donne[r]?|voir|vois|veux|voudrais|garde[r]?|laisse[r]?|keep|find|search|show|filter|give|display|see|want|list)\b/.test(asked);
   const about = /\b(?:vols?|avions?|appareils?|compagnies?|comapgnies?|flights?|planes?|aircraft|airlines?|carriers?)\b/.test(asked);
-  if (opens || (!verb && !about && !HERE.test(asked))) return;
+  // "Ouvre Nice" is a place to fly to; "ouvre un vol pour Nice" asks for one of its flights.
+  if (opens && !(about && (slots.from || slots.to || slots.airline || slots.country))) return;
+  if (!opens && !verb && !about && !HERE.test(asked)) return;
   // The biggest aircraft there is, or the biggest one here? Without a hint, that is general knowledge.
   if ((slots.sort === "largest" || slots.sort === "smallest") && !verb && !HERE.test(asked)) return;
   const shows = /\b(?:filtre[r]?|filter|uniquement|seulement|only)\b/.test(asked)
     || (/\b(?:montre[rs]?|affiche[r]?|voir|show|display|see)\b/.test(asked) && !/\b(?:un|une|one|a|an)\b/.test(asked.replace(/\b(?:y )?a t (?:il|elle)\b/g, "")));
-  return { ...slots, mode: shows && filterable(slots) ? "filter" : "find" };
+  // "Le plus rapide du monde" with nothing else is general knowledge, not a search of the sky right now.
+  if (world && slots.sort && !verb && !/\b(?:en vol|en ce moment|actuellement|right now|flying)\b/.test(asked)) return;
+  return { ...slots, ...(world ? { world } : {}), ...(opens ? { open: true } : {}), mode: !opens && !world && shows && filterable(slots) ? "filter" : "find" };
 }
 
 /** A route, a ranking or a movement cannot be expressed as a map filter. */
@@ -234,7 +244,7 @@ function merge(previous: Criteria, slots: Slots): Criteria {
 }
 
 const SORT_NAMES = new Set<unknown>(SORTS.map(([, sort]) => sort));
-const FIELDS = new Set(["do", "mode", "country", "airline", "type", "military", "minFt", "maxFt", "minM", "maxM", "to", "from", "moving", "sort"]);
+const FIELDS = new Set(["do", "mode", "world", "open", "country", "airline", "type", "military", "minFt", "maxFt", "minM", "maxM", "to", "from", "moving", "sort"]);
 /** "10 000 m", but not "10 000 ft": the model tends to copy the number and drop the unit. */
 const inMetres = (question: string, value: number) =>
   [...normalize(question).replace(/(\d)[ \u00a0\u202f.,](?=\d{3}\b)/g, "$1").matchAll(/(\d+) ?m(?:etres?|eters?)?\b/g)].some((match) => +match[1] === value);
@@ -267,6 +277,11 @@ export function fromProposal(input: unknown, question: string, previous?: Criter
     const name = words(a.type)?.toLowerCase();
     if (!name || !/^[a-z0-9, -]{2,24}$/.test(name)) return;
     slots.type = families[name] ?? families["b" + name] ?? name.toUpperCase();
+  }
+  for (const key of ["world", "open"] as const) {
+    if (!given(a[key])) continue;
+    if (a[key] !== true) return;
+    slots[key] = true;
   }
   if (given(a.military)) {
     if (a.military !== true) return;

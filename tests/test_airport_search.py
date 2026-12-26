@@ -32,3 +32,11 @@ def test_a_partial_match_says_so():
     assert found["LFMN"] == "partial"
     assert dict(search_airports("nce"))["LFMN"] == "code"
     assert dict(search_airports("nice"))["LFMN"] == "name"
+
+
+def test_french_city_names_find_their_airport():
+    from backend.data_loader import CITY_ALIASES, search_airports
+
+    assert search_airports("Marrakech", limit=1) == [("GMMX", "name")]
+    missed = [name for name in CITY_ALIASES if not (hits := search_airports(name, limit=1)) or hits[0][1] == "partial"]
+    assert missed == []

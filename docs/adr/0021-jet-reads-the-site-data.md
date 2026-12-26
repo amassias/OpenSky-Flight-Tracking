@@ -1,0 +1,11 @@
+# Jet reads the site's data
+
+Jet only searched the aircraft in view, so "a flight from Marrakech" found no airport and a journey time came from the model's memory. SkyTrace already holds the answers: the Global snapshot, airport boards and timetables, the aircraft registry and the emergency feed.
+
+**The page reads, the page writes.** A flight to or from a place is found in the boards and the FlightAware timetables, then located in the Global snapshot by callsign. A journey time, an airframe or the current emergencies are read from the API and written from fixed sentences. The model only names what to look up, from a closed list; it never states the figure.
+
+**Cost.** A place search reads at most two timetables per feed and a journey time at most four, within the shared FlightAware budget and its ten-minute cache. The `departed` direction is new: it is the only way to know about flights far from the airport they left.
+
+**Limits.** The Global snapshot carries no aircraft type and no military flag, so those two searches still cover the view. A journey time that no timetable lists is an estimate from the distance, and says so. A flight missing from every timetable and board is unknown.
+
+Actions on the map stay as in ADR 0019 and searches as in ADR 0020. Opening a flight from a search happens only when the question asked to open it.

@@ -101,3 +101,10 @@ def test_operator_codes_are_not_used_as_airline_names(monkeypatch):
     handler = object.__new__(server.FlightServerHandler)
     with patch.object(server.api_client, "get_flightaware_airport_schedule", return_value={"available": True, "flights": [flight]}):
         assert handler.handle_airport_schedule("LFPG", "arrival")["flights"][0]["airline_name"] == "Air France"
+
+
+def test_departed_flights_come_from_the_departures_feed(monkeypatch):
+    client = client_with(ok({"departures": [ARRIVAL]}), monkeypatch)
+    result = client.get_flightaware_airport_schedule("EDDB", "departed")
+    assert result["flights"][0]["ident"] == "AFR1234"
+    assert client.session.get.call_args.args[0].endswith("/airports/EDDB/flights/departures")

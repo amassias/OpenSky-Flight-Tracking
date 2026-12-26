@@ -273,3 +273,24 @@ test("rejects oversized streamed bodies before inference even with no content le
   assert.equal(response.status, 413);
   assert.equal(called, false);
 });
+test("offers the site's data only to a page that can read it", async () => {
+  const ask = async (data) => {
+    let system;
+    const response = await worker.fetch(
+      new Request("https://jet.test/ask", {
+        method: "POST",
+        headers: { origin: "http://127.0.0.1:4173", "content-type": "application/json" },
+        body: JSON.stringify({ question: "How long from Orly to Marrakech?", can: "act", search: true, data }),
+      }),
+      { AI: { run: async (_, input) => { system = input.messages[0].content; return { response: 'ACTION {"do":"trip","from":"Orly","to":"Marrakech"}' }; } },
+        LIMIT: { limit: async () => ({ success: true }) } },
+    );
+    return { system, body: await response.json() };
+  };
+  const able = await ask(true);
+  assert.match(able.system, /never say you cannot access them/);
+  assert.deepEqual(able.body.action, { do: "trip", from: "Orly", to: "Marrakech" });
+  const old = await ask(undefined);
+  assert.doesNotMatch(old.system, /never say you cannot access them/);
+  assert.notDeepEqual(old.body.action, { do: "trip", from: "Orly", to: "Marrakech" });
+});

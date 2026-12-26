@@ -158,6 +158,16 @@ CITY_ALIASES = {
     "singapour": "singapore", "pekin": "beijing", "bale": "basel", "edimbourg": "edinburgh",
     "alger": "algiers", "la havane": "havana",
     "mexico": "mexico city", "nouvelle orleans": "new orleans", "philadelphie": "philadelphia", "le cap": "cape town",
+    "marrakech": "marrakesh", "tanger": "tangier", "louxor": "luxor", "beyrouth": "beirut", "damas": "damascus",
+    "bagdad": "baghdad", "teheran": "tehran", "abou dabi": "abu dhabi", "riyad": "riyadh", "djeddah": "jeddah",
+    "mascate": "muscat", "manille": "manila", "bombay": "mumbai", "calcutta": "kolkata", "katmandou": "kathmandu",
+    "addis abeba": "addis ababa", "johannesbourg": "johannesburg", "la nouvelle orleans": "new orleans",
+    "genes": "genoa", "bologne": "bologna", "palerme": "palermo", "catane": "catania", "salonique": "thessaloniki",
+    "cracovie": "krakow", "salzbourg": "salzburg", "bucarest": "bucharest", "anvers": "antwerp", "berne": "bern",
+    "hambourg": "hamburg", "hanovre": "hannover", "saint petersbourg": "st petersburg", "kiev": "kyiv",
+    "saragosse": "zaragoza", "grenade": "granada", "saint jacques de compostelle": "santiago de compostela",
+    "corfou": "corfu", "santorin": "santorini", "madere": "funchal", "majorque": "palma de mallorca",
+    "minorque": "menorca", "grande canarie": "gran canaria",
 }
 # The airport people mean when a city has several large ones and none is in the popular list.
 MAIN_AIRPORTS = ("LIMC", "KORD", "KIAH", "UUEE", "RJBB", "ZSPD", "SBGR", "SAEZ", "VTBS", "CYYZ", "KDFW", "KSFO")
