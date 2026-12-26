@@ -147,6 +147,13 @@ function streamReply(request, env, input, permissions, headers) {
           if (cancelled || request.signal?.aborted) break;
           let answer = "", sent = 0, finished = false, timer;
           try {
+            // Mistral's production SSE currently drops digit tokens even though
+            // its JSON output preserves them. Accuracy takes precedence over streaming.
+            if (model === models[0]) {
+              const result = validated(await generate(env.AI, model, input), permissions);
+              if (result) { send(result); return; }
+              continue;
+            }
             // A model that has not opened a stream in five seconds is replaced.
             const source = await Promise.race([
               env.AI.run(model, { ...input, stream: true }),

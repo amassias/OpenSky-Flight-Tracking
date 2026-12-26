@@ -220,7 +220,7 @@ const sse = (...parts) => new ReadableStream({ start(c) {
 } });
 test("streams model tokens and emits a terminal reply with the complete text", async () => {
   const response = await streamRequest(async (_, input) => {
-    assert.equal(input.stream, true);
+    if (!input.stream) throw Error("force fallback");
     return sse('data: {"response":"Vent de "}', '\n\ndata: {"response":"240°."}\n\ndata: [DONE]\n\n');
   });
   assert.match(response.headers.get("Content-Type"), /application\/x-ndjson/);
@@ -228,19 +228,32 @@ test("streams model tokens and emits a terminal reply with the complete text", a
   assert.ok(frames.some(f => f.delta));
   assert.deepEqual(frames.at(-1), { answer: "Vent de 240°." });
 });
+test("uses a complete primary provider reply to avoid production SSE digit loss", async () => {
+  const response = await streamRequest(async (_, input) => {
+    assert.equal(input.stream, undefined);
+    return { response: "LFBD: 16:00 UTC, QNH 1032 hPa." };
+  });
+  assert.deepEqual((await response.text()).trim().split("\n").map(JSON.parse), [{ answer: "LFBD: 16:00 UTC, QNH 1032 hPa." }]);
+});
 test("preserves numeric SSE tokens including zero", async () => {
-  const response = await streamRequest(async () => sse(
+  const response = await streamRequest(async (_, input) => {
+    if (!input.stream) throw Error("force fallback");
+    return sse(
     ...["Vent de ", 240, "° à ", 5, " kt. Visibilité ", 10, " km. ", 0, " rafale."].map(response => "data: " + JSON.stringify({ response }) + "\n\n"),
     "data: [DONE]\n\n",
-  ));
+    );
+  });
   const frames = (await response.text()).trim().split("\n").map(JSON.parse);
   assert.equal(frames.at(-1).answer, "Vent de 240° à 5 kt. Visibilité 10 km. 0 rafale.");
 });
 test("never publishes command JSON as partial text; only a validated terminal action", async () => {
-  const response = await streamRequest(async () => sse(
+  const response = await streamRequest(async (_, input) => {
+    if (!input.stream) throw Error("force fallback");
+    return sse(
     "data: " + JSON.stringify({ response: "ACT" }) + "\n\n",
     "data: " + JSON.stringify({ response: 'ION {"do":"reset"}' }) + "\n\ndata: [DONE]\n\n",
-  ), "reset filters", { can: "act", search: true });
+    );
+  }, "reset filters", { can: "act", search: true });
   assert.deepEqual((await response.text()).trim().split("\n").map(JSON.parse), [{ action: { do: "reset" } }]);
 });
 test("decodes the observed variation of wind direction separately from gust speed", async () => {
