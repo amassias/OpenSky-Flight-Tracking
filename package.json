@@ -1,7 +1,7 @@
 {
   "name": "opensky-flight-tracking",
   "private": true,
-  "version": "3.4.5",
+  "version": "3.5.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,7 +9,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:worker": "node --test workers/jet/worker.test.mjs",
+    "test:worker": "node --test workers/jet/*.test.mjs",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "check": "npm run lint && npm run test && npm run test:worker && npm run build",

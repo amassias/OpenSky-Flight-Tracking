@@ -16,7 +16,7 @@ import { useNow } from "../../shared/hooks/useNow";
 import { callsignsForFlightNumber, formatDuration, liveAircraftToFlight, parseMapView } from "../../shared/utils";
 import { fromModel, weatherCommand } from "./actions";
 import { filterMap, findOne } from "./answer";
-import { askModel, paused, quotaExhausted } from "./askModel";
+import { askModel, paused, quotaExhausted, resetOnlinePause } from "./askModel";
 import { airportTopic, buildContext, wanted } from "./context";
 import { Conversation } from "./Conversation";
 import { fromProposal, isAgain, opensLast, parse, type Criteria } from "./criteria";
@@ -94,6 +94,7 @@ export default function JetPanel({
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [online, setOnline] = usePersistentState("skytrace-jet-cloud", true);
+  const [fallback, setFallback] = usePersistentState("skytrace-jet-providers", false);
   const history = useHistory();
   const { turns, append } = history;
   const client = useQueryClient();
@@ -842,7 +843,7 @@ export default function JetPanel({
         .slice(-4)
         .flatMap((turn) => [turn.question, recall(turn)]);
       const update = (text: string) => { if (!signal.aborted) setDraft(text); };
-      let reply = online && context ? (await askModel(question, context, said, signal, true, update)) : null;
+      let reply = online && context ? (await askModel(question, context, said, signal, true, update, fallback)) : null;
       if (signal.aborted) return;
       if (reply && "action" in reply && !grounded(reply.action, question, context?.airport?.icao, context?.airport?.code)) {
         respond(fr ? "Je ne peux pas confirmer ces critères. Peux-tu préciser le trajet ou le lieu ?" : "I can’t confirm these criteria. Which route or location do you mean?", true);
@@ -858,7 +859,7 @@ export default function JetPanel({
         const extra = await gather(topic, subject, signal, { feed, place: place ?? context?.airport?.icao });
         if (!extra || signal.aborted) return;
         rememberAirport(extra.airport);
-        reply = await askModel(question, { ...extra, comparison: context?.comparison ?? extra.comparison }, said, signal, false, update);
+        reply = await askModel(question, { ...extra, comparison: context?.comparison ?? extra.comparison }, said, signal, false, update, fallback);
         if (reply && "action" in reply) reply = null;
       }
       if (signal.aborted) return;
@@ -956,8 +957,15 @@ export default function JetPanel({
         <HistoryView
           threads={history.threads}
           online={online}
+          fallback={fallback}
+          setFallback={(on) => {
+            setFallback(on);
+            resetOnlinePause();
+            setFailed(false);
+          }}
           setOnline={(on) => {
             setOnline(on);
+            resetOnlinePause();
             setFailed(false);
           }}
           resume={switchChat}

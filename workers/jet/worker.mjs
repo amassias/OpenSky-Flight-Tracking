@@ -1,4 +1,5 @@
 import { factsFor } from "./knowledge.mjs";
+import { fallbackReplies, ProviderBlocked } from "./providers.mjs";
 // The model never acts. It may propose one of the actions below; the page checks it and carries it out.
 const instructions = `You are Jet, the assistant of SkyTrace, a live flight tracking website.
 Topics: aviation, flights, airports, aviation weather and how to use SkyTrace. For anything else reply exactly "Je ne parle que d'aviation et de SkyTrace." or, in English, "I only talk about aviation and SkyTrace." Greetings and questions about you are fine: answer them in a few words.
@@ -136,14 +137,28 @@ function validated(answer, { mayAct, maySearch, mayRead, lookup }) {
 }
 function failure(error) {
   const message = String(error);
+  if (/content policy|moderation|safety|content.filter/i.test(message)) return { reason: "blocked", status: 403 };
   if (/daily|free allocation|neurons|quota|free tier/i.test(message)) return { reason: "quota", status: 429 };
   if (error?.status === 429 || /429|rate limit|too many requests/i.test(message)) return { reason: "busy", status: 429 };
-  if (/content policy|moderation|safety|content.filter|unauthorized|forbidden|billing/i.test(message)) return { reason: "blocked", status: 403 };
+  if (/unauthorized|forbidden|billing/i.test(message)) return { reason: "unavailable", status: 503 };
   return null;
 }
 
+/** Secondary replies pass through the same action validation as Cloudflare replies. */
+async function secondaryReply(env, input, permissions, signal) {
+  try {
+    for await (const answer of fallbackReplies(env, input, signal)) {
+      const result = validated(answer, permissions);
+      if (result) return { result };
+    }
+  } catch (error) {
+    if (error instanceof ProviderBlocked) return { reason: "blocked" };
+  }
+  return {};
+}
+
 /** Workers AI streams SSE. Emit only text deltas or the final validated reply as NDJSON. */
-function streamReply(request, env, input, permissions, headers) {
+function streamReply(request, env, input, permissions, headers, fallback) {
   const encoder = new TextEncoder();
   let cancelled = false, reader;
   const stream = new ReadableStream({
@@ -152,6 +167,7 @@ function streamReply(request, env, input, permissions, headers) {
       const abort = () => { cancelled = true; void reader?.cancel().catch(() => {}); };
       request.signal?.addEventListener("abort", abort, { once: true });
       try {
+        let unavailable = "unavailable";
         for (const model of models) {
           if (cancelled || request.signal?.aborted) break;
           let answer = "", sent = 0, finished = false, timer;
@@ -225,13 +241,20 @@ function streamReply(request, env, input, permissions, headers) {
           } catch (error) {
             if (cancelled) break;
             const known = failure(error);
-            if (known || sent) { send({ reason: known?.reason ?? "incomplete" }); return; }
+            if (sent) { send({ reason: known?.reason ?? "incomplete" }); return; }
+            if (known?.reason === "blocked") { send({ reason: "blocked" }); return; }
+            if (known) { unavailable = known.reason; break; }
           } finally {
             clearTimeout(timer);
             if (reader) { void reader.cancel().catch(() => {}); reader = undefined; }
           }
         }
-        send({ reason: "unavailable" });
+        if (fallback && !cancelled) {
+          const secondary = await secondaryReply(env, input, permissions, request.signal);
+          if (secondary.result) { send(secondary.result); return; }
+          if (secondary.reason) { send({ reason: secondary.reason }); return; }
+        }
+        send({ reason: unavailable });
       } finally {
         request.signal?.removeEventListener("abort", abort);
         if (!cancelled) controller.close();
@@ -301,7 +324,8 @@ export default {
         ],
       };
       const permissions = { mayAct, maySearch, mayRead, lookup };
-      if (body.stream === true) return streamReply(request, env, input, permissions, headers);
+      if (body.stream === true) return streamReply(request, env, input, permissions, headers, body.fallback === true);
+      let unavailable;
       for (const model of models) {
         if (request.signal?.aborted) break;
         try {
@@ -309,9 +333,16 @@ export default {
           if (result) return reply(result);
         } catch (error) {
           const known = failure(error);
-          if (known) return reply({ reason: known.reason }, known.status);
+          if (known?.reason === "blocked") return reply({ reason: known.reason }, known.status);
+          if (known) { unavailable = known; break; }
         }
       }
+      if (body.fallback === true && !request.signal?.aborted) {
+        const secondary = await secondaryReply(env, input, permissions, request.signal);
+        if (secondary.result) return reply(secondary.result);
+        if (secondary.reason) return reply({ reason: secondary.reason }, 403);
+      }
+      if (unavailable) return reply({ reason: unavailable.reason }, unavailable.status);
     } catch {
       // The rate limiter must be available before any model can run.
     }

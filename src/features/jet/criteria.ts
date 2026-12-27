@@ -342,14 +342,21 @@ export function fromProposal(input: unknown, question: string, previous?: Criter
     if (a.military !== true) return;
     slots.military = true;
   }
+  const hasAltitude = (value: unknown) => {
+    if (typeof value !== "number") return false;
+    const compact = normalize(question).replace(/(\d)[ \u00a0\u202f.,](?=\d{3}\b)/g, "$1");
+    return new RegExp("\\b" + value + "\\s*(?:ft|feet|foot|pieds?|m|metres?|meters?)\\b", "i").test(compact);
+  };
   for (const key of ["minFt", "maxFt"] as const) {
     if (!given(a[key])) continue;
+    if (!hasAltitude(a[key]) && previous?.[key] !== a[key]) return;
     const value = feet(inMetres(question, a[key] as number) ? (a[key] as number) * 3.28084 : a[key]);
     if (value === undefined) return;
     slots[key] = value;
   }
   for (const [key, field] of [["minM", "minFt"], ["maxM", "maxFt"]] as const) {
     if (!given(a[key])) continue;
+    if (!hasAltitude(a[key])) return;
     const value = typeof a[key] === "number" ? feet(a[key] * 3.28084) : undefined;
     if (value === undefined) return;
     slots[field] = value;
@@ -359,7 +366,7 @@ export function fromProposal(input: unknown, question: string, previous?: Criter
     slots.moving = a.moving;
   }
   if (given(a.sort)) {
-    if (!SORT_NAMES.has(a.sort)) return;
+    if (!SORT_NAMES.has(a.sort) || (previous?.sort !== a.sort && !SORTS.some(([pattern, sort]) => sort === a.sort && pattern.test(q)))) return;
     slots.sort = a.sort as Sort;
   }
   if (!Object.keys(slots).length) return;
