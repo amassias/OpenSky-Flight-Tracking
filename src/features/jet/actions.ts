@@ -18,16 +18,16 @@ const LAYERS: [WeatherLayerId, string][] = [
   ["lightning", "foudre|eclairs|orages|lightning|thunderstorms?|storms?"],
   ["turbulence", "(?:zones de )?turbulences?"],
   ["icing", "givrage|icing"],
-  ["volcanic", "volcans?|cendres(?: volcaniques)?|volcan(?:o|oes|ic ash)"],
+  ["volcanic", "activite volcanique|volcanic activity|volcans?|cendres(?: volcaniques)?|volcan(?:o|oes|ic ash)"],
   ["sigmet", "(?:airmet|sigmet)s?"],
   ["airportWeather", "meteo des aeroports|airport weather"],
 ];
 const ANY_LAYER = LAYERS.map(([, words]) => `(?:${words})`).join("|");
 const ON = "affiche|afficher|montre|montrer|active|activer|allume|allumer|mets|met|mettre|ajoute|ajouter|voir|show|turn on|enable|add|display";
 const OFF = "vire|virer|masque|masquer|cache|cacher|enleve|enlever|retire|retirer|desactive|desactiver|eteins|eteindre|supprime|supprimer|coupe|couper|hide|turn off|disable|remove";
-const THE = "(?:(?:aussi|also) )?(?:(?:la|le|les|des|du|de la|the|some|toute la|all the) |l')?(?:(?:couche|calque|layer)s? (?:de |des |du |d'|of )?)?";
+const THE = "(?:(?:aussi|also) )?(?:(?:la|le|les|des|du|de la|the|some|toute la|all the|all) |l')?(?:(?:couche|calque|layer)s? (?:de |des |du |d'|of )?)?";
 const layerSentence = new RegExp(
-  `^(${ON}|${OFF})(?:[- ]moi| me)? ${THE}((?:${ANY_LAYER}|meteo|weather)(?:(?: et | and |, )${THE}(?:${ANY_LAYER}))*)(?: (?:layer|couche))?(?: (?:(?:sur|de) la carte|(?:on|from|off) the map))?$`,
+  `^(${ON}|${OFF})(?:[- ]moi| me)? ${THE}((?:${ANY_LAYER}|meteo|weather)(?:(?: et | and |, )${THE}(?:${ANY_LAYER}))*)(?: (?:layers?|couches?))?(?: (?:(?:sur|de) la carte|(?:on|from|off) the map))?$`,
 );
 const off = new RegExp(`^(?:${OFF})$`);
 const whereItRains = /^(?:ou (?:pleut[- ]il|(?:est[- ]ce qu')?il pleut)|il pleut ou|(?:le )?radar(?: de)? pluie|where is it raining|rain radar)$/;

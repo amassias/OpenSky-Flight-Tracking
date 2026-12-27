@@ -25,7 +25,7 @@ export function placeAsked(question: string): string[] {
     .replace(/[?.!,]+/g, " ")
     .replace(/\b(?:il )?y a(?:[- ]t[- ]il)?\b/g, " ")
     .replace(/\s+/g, " ")
-    .replace(/ (?:demain|aujourd'hui|maintenant|ce soir|en ce moment|now|today|tomorrow|tonight|right now|stp|please)\b.*$/, "")
+    .replace(/ (?:demain|aujourd'hui|maintenant|bientot|tout a l'heure|ce soir|en ce moment|now|soon|later|today|tomorrow|tonight|right now|stp|please)\b.*$/, "")
     .trim();
   const station = q.match(/\b(?:a|at|for|de|in|pour) ([a-z]{4}) (?:en pouces|in inches|en hpa|in hpa|sans ouvrir|without opening)\b/)
     ?? q.match(/^(?:is|est-ce que) ([a-z]{4}) (?:experiencing|subit)\b/);

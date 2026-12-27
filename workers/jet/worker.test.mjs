@@ -295,3 +295,27 @@ test("offers the site's data only to a page that can read it", async () => {
   assert.doesNotMatch(old.system, /never say you cannot access them/);
   assert.notDeepEqual(old.body.action, { do: "trip", from: "Orly", to: "Marrakech" });
 });
+
+test("a truncated model reply is never served as a complete answer", async () => {
+  const cut = { choices: [{ finish_reason: "length", message: { content: "The METAR says the wind is" } }] };
+  let calls = 0;
+  const next = await call(async () => (++calls === 1 ? cut : { response: "Complete." }));
+  assert.equal((await next.json()).answer, "Complete.");
+  const none = await call(async () => cut);
+  assert.equal(none.status, 503);
+});
+
+test("a stream cut by the token limit ends as incomplete", async () => {
+  const sse = (chunks) => new Response(chunks.map((c) => "data: " + JSON.stringify(c) + "\n\n").join("")).body;
+  const response = await worker.fetch(
+    new Request("https://jet.test/ask", { method: "POST",
+      headers: { origin: "http://127.0.0.1:4173", "content-type": "application/json" },
+      body: JSON.stringify({ question: "Explain a holding pattern", stream: true }) }),
+    { LIMIT: { limit: async () => ({ success: true }) }, AI: { run: async (model) => {
+      if (model.includes("mistral")) throw Error("model unavailable");
+      return sse([{ response: "A holding pattern is" }, { choices: [{ finish_reason: "length", delta: {} }] }]);
+    } } },
+  );
+  const frames = (await response.text()).trim().split("\n").map((line) => JSON.parse(line));
+  assert.deepEqual(frames.at(-1), { reason: "incomplete" });
+});

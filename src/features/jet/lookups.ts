@@ -63,9 +63,11 @@ export function parseLookup(question: string): Lookup | undefined {
   if (!asksTime && !asksDistance) return;
   // "Combien de temps avant qu'il atterrisse" is about the open flight, not about two places.
   if (/\b(?:reste|avant|retard|delay|until|before|left|atterri\w*|landing)\b/.test(q)) return;
-  const pair = q.match(/\b(?:entre|between) (.+?) (?:et|and) (.+)$/)
-    ?? q.match(/\b(?:de|from|d') ?(.+?) (?:a|jusqu'a|vers|to) (.+)$/)
-    ?? q.match(/^(?:.* )?(\S+(?:[ -]\S+)?) ?(?:-|–|→|>) ?(\S+(?:[ -]\S+)?)$/);
+  // "... in nautical miles" names the unit, not the second place.
+  const spoken = q.replace(/ (?:in|en) (?:milles? nautiques?|nautical miles?|miles?|nm|km|kilometres?)$/, "");
+  const pair = spoken.match(/\b(?:entre|between) (.+?) (?:et|and) (.+)$/)
+    ?? spoken.match(/\b(?:de|from|d') ?(.+?) (?:a|jusqu'a|vers|to) (.+)$/)
+    ?? spoken.match(/^(?:.* )?(\S+(?:[ -]\S+)?) ?(?:-|–|→|>) ?(\S+(?:[ -]\S+)?)$/);
   const clean = (place: string) => place.replace(/'/g, " ").split(" ").filter((word) => word && !TRIP_WORDS.has(word)).join(" ");
   if (pair) {
     const from = clean(pair[1]), to = clean(pair[2]);
@@ -225,7 +227,11 @@ export async function emergencies(fr: boolean, signal: AbortSignal): Promise<Fou
   const t = jetText(fr);
   const feed = await api.emergencies(signal);
   const flights = feed.states.map(liveAircraftToFlight).filter(recentPosition);
-  if (feed.states.length && !flights.length) return { answer: fr ? "Les dernières positions associées aux alertes sont trop anciennes ou inconnues." : "Alert positions are stale or unavailable." };
+  // An old position does not erase the code: name the aircraft and say how old the data is.
+  if (feed.states.length && !flights.length) {
+    const heard = feed.states.slice(0, 5).map((state) => `${state.callsign?.trim() || state.icao24.toUpperCase()} (${state.squawk ?? "?"})`).join(", ");
+    return { answer: fr ? `Codes d’urgence relevés, mais avec des positions trop anciennes pour situer les avions : ${heard}.` : `Emergency codes were received, but the positions are too old to place the aircraft: ${heard}.` };
+  }
   const late = feed.status === "delayed" ? " " + t("feedLate") : "";
   if (!flights.length) return { answer: t("noEmergency") + late };
   const names = flights.slice(0, 5)

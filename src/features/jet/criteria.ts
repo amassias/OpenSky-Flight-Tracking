@@ -115,7 +115,7 @@ const SORTS: [RegExp, Sort][] = [
 ];
 const TO = "vers|pour|a destination d(?:es|e|u)?|en direction d(?:es|e|u)?|(?:qui )?(?:vont|va|allant|arrivent|arrivant|atterrissent|se posent) (?:a|au|aux|en|vers)|(?:going|headed|bound|flying) (?:to|for)|(?:landing|arriving) (?:at|in)|to";
 const FROM = "au depart d(?:e|u|es)?|depuis|en provenance d(?:es|e|u)?|(?:qui )?(?:viennent|vient|venant|partent|partant|partis?) d[eu]|(?:coming|departing|departed) from|from";
-const END = "(?= (?:ici|la|here|now|maintenant|actuellement|en ce moment|stp|svp|please)\\b| (?:" + FROM + "|" + TO + ") |$)";
+const END = "(?= (?:ici|la|here|now|soon|bientot|maintenant|actuellement|en ce moment|stp|svp|please)\\b| (?:" + FROM + "|" + TO + ") |$)";
 const toPlace = new RegExp(`\\b(?:${TO}) (.+?)${END}`);
 const fromPlace = new RegExp(`\\b(?:${FROM}) (.+?)${END}`);
 

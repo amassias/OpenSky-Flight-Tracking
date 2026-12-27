@@ -1,6 +1,6 @@
 # Jet on Workers Free
 
-SkyTrace runs the map commands in the browser. When the visitor allows online AI, the browser prefers the Worker for explanations and factual answers. Local searches and map commands can run without inference. The app displays the response as plain text, progressively over NDJSON when the browser requests streaming. A terminal frame carries the completed answer or validated action. A partial response is never saved as completed. The model never acts by itself: see the last paragraph.
+SkyTrace runs the map commands in the browser. When the visitor allows online AI, the browser prefers the Worker for explanations and factual answers. Local searches and map commands can run without inference. The app displays the response as plain text, progressively over NDJSON when the browser requests streaming. A terminal frame carries the completed answer or validated action. A partial response is never saved as completed, and a reply cut off by the token limit is not served as an answer. A question that only asks for an airport's codes or city is answered from the airport catalogue, without inference. The model never acts by itself: see the last paragraph.
 
 ## Deploying a copy
 

@@ -32,6 +32,11 @@ const types = [
   [/\b(e190|embraer)\b/, /^E190/, "Embraer E190: 2 engines, one aisle, about 96 seats, up to 114, range about 4,500 km, 36.3 m long"],
   [/\be175\b/, /^E75/, "Embraer E175: 2 engines, one aisle, about 76 seats, up to 88, range about 4,100 km, 31.7 m long"],
 ];
+// Definitions models get wrong. FAA AC 91-70A, altimetry procedures.
+const ALTIMETRY = [
+  /\b(qnh|qfe|qne|altimet\w*|flight levels?|niveaux? de vol)\b/,
+  "QNH is the local altimeter setting corrected to sea level: the altimeter reads altitude above mean sea level, so airfield elevation on the ground, never height above ground. QFE gives height above the aerodrome or runway threshold, zero on the ground. QNE is the standard 1013.25 hPa (29.92 inHg) used for flight levels.",
+];
 const ABOUT_THE_AIRCRAFT =
   /\b(places?|sieges?|passagers?|seats?|passengers?|gros|grand|petit|taille|big|large|small|size|long|longueur|autonomie|range|moteurs?|reacteurs?|engines?|quel avion|quel type|what (?:plane|aircraft|type))\b/;
 
@@ -45,6 +50,7 @@ export function factsFor(question, screenType) {
   const aircraft = named.length ? named : types.filter(([, code]) => onScreen && code.test(onScreen));
   return [
     ...cards.filter(([pattern]) => pattern.test(text)).slice(0, 2).map(([, fact]) => "SkyTrace fact - " + fact),
+    ...(ALTIMETRY[0].test(text) ? ["Reference fact - " + ALTIMETRY[1]] : []),
     ...aircraft.slice(0, 2).map(([, , fact]) => "Aircraft fact - " + fact + "."),
   ];
 }

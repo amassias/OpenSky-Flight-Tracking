@@ -28,6 +28,8 @@ export type Result = {
   soft?: boolean;
   flight?: Flight;
   menu?: "Weather" | "Filters" | "Widgets" | "Settings";
+  /** The text is complete as it stands: no model would improve on it, and none is asked. */
+  final?: boolean;
 };
 
 /** What Jet can read off the screen. */
@@ -82,7 +84,7 @@ const goes = new RegExp(`^(?:${GO})$`);
 const opens = new RegExp(`^(?:${GO}|${OPEN})$`);
 /** Words that make a sentence a question or name a part of the screen, not something to filter on. */
 const NOT_A_FILTER =
-  /\b(?:how|why|what|which|comment|pourquoi|quel(?:le)?s?|combien|infos?|informations?|places?|sieges?|seats?|sa|son|ses|its|trajectoires?|traces?|routes?|alertes?|alerts?|graphique|courbe|chart|photos?|blague|joke|meteo|weather|au sol|on the ground)\b/;
+  /\b(?:squawk|transpondeur|transponder|quoi|koi|how|why|what|which|comment|pourquoi|quel(?:le)?s?|combien|infos?|informations?|places?|sieges?|seats?|sa|son|ses|its|trajectoires?|traces?|routes?|alertes?|alerts?|graphique|courbe|chart|photos?|blague|joke|meteo|weather|au sol|on the ground)\b/;
 
 // Evenly sample the displayed altitude profile. Do not send the map centre or coordinates.
 export function profile(path: readonly TrackPoint[] = []) {
@@ -111,17 +113,18 @@ export function local(input: string, { flight: f, traffic, fr, path, etaSeconds,
     .replace(/^(?:mets|met|mettre|ajoute|applique|active|add|apply|set)(?:[- ]moi| me)? (?:(?:un|le|a|the) )?(?:filtre|filter)(?: (?:sur|pour|on|for))?(?= )/, "filtre");
   const say = (a: string, b: string) => ({ text: fr ? a : b });
   const number = (n: number) => Math.round(n).toLocaleString(fr ? "fr-FR" : "en-US");
+  const fixed = (a: string, b: string) => ({ ...say(a, b), final: true });
   const said = q.match(verb)?.[1];
   if (/^(?:bonjour|salut|coucou|bonsoir|hello|hi|hey)(?: jet)?$/.test(q))
-    return say("Salut ! Demande-moi un vol, un aéroport ou une question d’aviation.", "Hi! Ask me for a flight, an airport or anything about aviation.");
-  if (/^(?:merci|thanks|thank you|super|top|parfait|great)(?: (?:beaucoup|jet|a lot))?$/.test(q)) return say("Avec plaisir !", "Any time!");
+    return fixed("Salut ! Demande-moi un vol, un aéroport ou une question d’aviation.", "Hi! Ask me for a flight, an airport or anything about aviation.");
+  if (/^(?:merci|thanks|thank you|super|top|parfait|great)(?: (?:beaucoup|jet|a lot))?$/.test(q)) return fixed("Avec plaisir !", "Any time!");
   if (/^(?:aide|aide[- ]moi|help|tu sais faire quoi|que sais[- ]tu faire|(?:qu'est[- ]ce que )?tu peux faire(?: quoi)?|faire quoi|what can you do|do)$/.test(q))
-    return say(
+    return fixed(
       "Je filtre la carte, j’ouvre un vol ou un aéroport et je réponds sur l’aviation. Essaie « Montre les A380 », « Ouvre Nice » ou « Quel temps fait-il à Lyon ? ».",
       "I filter the map, open a flight or an airport and answer aviation questions. Try “Show A380s”, “Open Nice” or “What’s the weather in Lyon?”.",
     );
   if (
-    /^(?:reset(?: filters)?|(?:clear|remove|drop) (?:(?:all )?(?:the |my )?)?filters?|(?:reinitialis|effac|enlev|retir|supprim|vir|annul|desactiv)(?:e|er|ez) (?:les |le |tous les |mes |ce )?filtres?|tout (?:afficher|montrer)|(?:affiche|montre)(?:[- ]moi)? tout|show (?:all|everything)|(?:affiche|montre|show)(?:[- ]moi| me)? (?:tous les |all (?:the )?)(?:avions|vols|planes|aircraft|flights))$/.test(q)
+    /^(?:reset(?: filters)?|(?:clear|remove|drop) (?:(?:all )?(?:the |my )?)?filters?|(?:reinitialis|effac|enlev|retir|supprim|vir|annul|desactiv)(?:e|er|ez) (?:les |le |tous les |mes |ce )?filtres?|tout (?:afficher|montrer)|(?:affiche|montre)(?:[- ]moi)? tout|show (?:all|everything)|remets? tout|remettre tout|(?:affiche|montre|show)(?:[- ]moi| me)? (?:tous les |all (?:the )?)(?:avions|vols|planes|aircraft|flights))$/.test(q)
   )
     return { reset: true };
   if (
@@ -135,7 +138,7 @@ export function local(input: string, { flight: f, traffic, fr, path, etaSeconds,
   if (/^(?:mets|met|ajoute|change|changer|applique|add|set)(?: (?:un|les|des|a|the))? (?:filtres?|filters?)$/.test(q)) return { menu: "Filters" };
   if (said) {
     // A weather sentence that names a place is a question, not a panel to open.
-    if (/^\S+(?:[- ]moi| me)? (?:(?:la|the) )?(?:carte )?(?:meteo|weather)(?: (?:map|sur la carte))?$/.test(q)) return { menu: "Weather" };
+    if (/^\S+(?:[- ]moi| me)? (?:(?:la|le|the) )?(?:(?:panneau|onglet) )?(?:carte )?(?:meteo|weather)(?: (?:map|panel|tab|sur la carte))?$/.test(q)) return { menu: "Weather" };
     if (/\b(meteo|weather)\b/.test(q)) return null;
     if (/\b(?:without|sans) (?:les )?(?:filtres|filters)\b/.test(q)) return null;
     if (/\b(filtres|filters)\b/.test(q)) return { menu: "Filters" };
@@ -154,7 +157,7 @@ export function local(input: string, { flight: f, traffic, fr, path, etaSeconds,
     const metric = /ft|pieds|feet/.test(unit)
       ? number(+value * 0.3048) + " m"
       : number(+value * 1.852) + (unit === "nm" ? " km" : " km/h");
-    return { text: value + " " + unit + " ≈ " + metric };
+    return { text: value + " " + unit + " ≈ " + metric, final: true };
   }
   if (rank.test(q)) {
     const high = /haut|highest/.test(q);
@@ -245,7 +248,7 @@ export function local(input: string, { flight: f, traffic, fr, path, etaSeconds,
       q,
     )
   )
-    return say(
+    return fixed(
       "Ces codes résument la visibilité et la hauteur du plafond nuageux. De la meilleure visibilité aux conditions les plus limitées, on passe de VFR à MVFR, puis IFR et LIFR.",
       "These codes describe visibility and cloud ceiling. From least to most restrictive they go VFR, MVFR, IFR and LIFR.",
     );

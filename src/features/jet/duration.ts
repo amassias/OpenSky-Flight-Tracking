@@ -29,6 +29,7 @@ export function readDuration(q: string): { duration: Duration; rest: string } | 
     .replace(/\b(?:qui a decolle il y a|aloft for|in flight for)\b/g, "airborne for")
     .replace(/\bsomething airborne for\b/, "a flight airborne for")
     .replace(/\bd[' ]une duree\b/, "duree")
+    .replace(/\bd[' ](?=\d)/g, "de ")
     .replace(/\b(?:long courrier|long haul flight)\b/, "flight")
     .replace(/\btu as ca$/, "")
     .trim();

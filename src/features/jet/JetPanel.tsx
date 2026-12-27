@@ -466,6 +466,13 @@ export default function JetPanel({
         return timed(area?.flights ?? []);
       }
       const world = { fr, traffic, filters, view: centre(viewKey), seen };
+      // Only aircraft heard around the view say whether they are military.
+      if (criteria.military && criteria.world && criteria.mode === "find") {
+        const found = findOne(criteria, { ...world, world: false });
+        found.answer = jetText(fr)("militaryHere") + " " + found.answer;
+        finish(found, traffic);
+        return;
+      }
       // The world feed carries no military flag, and sizes need the types.
       const size = criteria.sort === "largest" ? HEAVIEST : undefined;
       const worldwide = !criteria.military && criteria.sort !== "smallest";
@@ -597,12 +604,17 @@ export default function JetPanel({
       }
       if (result.place) setActing(result.soft ? "think" : "airport");
       // A guess must not cost the visitor an answer when the search is down.
-      const focus = result.place
+      let focus = result.place
         ? await find(result.place).catch((error) => {
             if (result.soft) return undefined;
             throw error;
           })
         : undefined;
+      // A guess of several words must name that airport: a last word that happens to be a code is not enough.
+      if (result.soft && focus && result.place!.includes(" ")) {
+        const own = normalize(`${focus.name} ${focus.city ?? ""}`);
+        if (!result.place!.split(" ").some((word) => word.length > 2 && own.includes(word))) focus = undefined;
+      }
       if (!unchanged()) return true;
       if (result.place && !focus && !result.soft) {
         deadEnd = t("noAirport");
@@ -691,12 +703,19 @@ export default function JetPanel({
           return;
         }
       }
-      const identityFollowUp = last?.airport && Date.now()-last.date < 30*60_000 && /^(?:et |and )?(?:son |its |le |the )?(?:code (?:iata|oaci|icao)|(?:iata|icao) code)$/.test(q.trim());
+      const onlyTheCode = /^(?:et |and )?(?:son |its |le |the )?(?:code (?:iata|oaci|icao)|(?:iata|icao) code)$/.test(q.trim());
+      const identityFollowUp = onlyTheCode && last?.airport && Date.now()-last.date < 30*60_000;
+      // A code with no airport named or just shown: ask, rather than let a model pick one.
+      if (onlyTheCode && !identityFollowUp) {
+        respond(t("whichAirport"), true);
+        return;
+      }
       const place = !given && (identityFollowUp ? last.airport?.icao : airportIdentity(question));
       if (place) {
         const resolved = await findPlace(place, signal, true);
         if (signal.aborted) return;
         const hit = resolved.airports[0];
+        const also = resolved.others?.map((item) => `${item.iata || item.icao} (${item.country})`).join(", ");
         if (resolved.airports.length > 1) {
           const options = resolved.airports.slice(0, 5).map((item) =>
             [item.iata || item.icao, item.city || item.region, item.country].filter(Boolean).join(" · ")
@@ -716,7 +735,7 @@ export default function JetPanel({
         const zone = /\b(?:time ?zone|fuseau horaire)\b/.test(q) ? hit.timezone || (fr ? "Fuseau horaire indisponible" : "Time zone unavailable") : "";
         const name = fr && hit.icao === "VDTI" ? "Aéroport international Techo" : hit.name;
         append({ question, fr, date: Date.now(), airport: hit, topic: hit.icao,
-          answer: [name, codes, location, zone].filter(Boolean).join(" · "),
+          answer: [name, codes, location, zone, also && `${fr ? "Autres" : "Others"} : ${also}`].filter(Boolean).join(" · "),
           source: hit.icao === "VDTI" ? "techo" : undefined });
         if (/^(ouvre|open) /.test(q)) await open(hit);
         return;
@@ -789,6 +808,11 @@ export default function JetPanel({
         return;
       }
       if (result && (result.type || result.query || result.flight || result.military) && !result.place && !live()) return;
+      if (result?.final && result.text) {
+        setSettled(topicScene(question));
+        respond(result.text);
+        return;
+      }
       if (result && !result.text && (await act(result))) return;
       if (signal.aborted) return;
       setActing("think");

@@ -48,10 +48,11 @@ export async function* fallbackReplies(env, input, signal) {
               ? { reasoning_effort: "low", max_completion_tokens: input.max_tokens + 400 }
               : { max_tokens: input.max_tokens }) };
       const response = await fetch(provider.url, {
-        method: "POST", headers, body: JSON.stringify(body), signal: controller.signal, redirect: "error",
+        method: "POST", headers, body: JSON.stringify(body), signal: controller.signal, redirect: "manual",
       });
       const data = await response.json();
       if (!response.ok) {
+        console.warn("Jet provider failed", provider.key ?? "OLLAMA", "HTTP", response.status);
         const error = data.error;
         const description = typeof error === "string" ? error : JSON.stringify(error ?? {});
         if (/content[_ .-]?(?:policy|filter)|safety[_ .-]?(?:violation|blocked)|moderation/i.test(description))
@@ -67,6 +68,7 @@ export async function* fallbackReplies(env, input, signal) {
       if (typeof answer === "string" && answer.trim() && answer.length <= 12000) yield answer;
     } catch (error) {
       if (error instanceof ProviderBlocked) throw error;
+      console.warn("Jet provider failed", provider.key ?? "OLLAMA", error?.name ?? "Error");
       // A network error, invalid response or timeout affects only this provider.
     } finally {
       clearTimeout(timer);

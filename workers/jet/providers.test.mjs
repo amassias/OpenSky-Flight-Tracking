@@ -67,7 +67,7 @@ test("Ollama requires a configured HTTPS server and model", async (t) => {
   assert.equal(calls[0][0], "https://ollama.example/api/chat");
   assert.equal(JSON.parse(calls[0][1].body).model, "qwen2.5:3b");
   assert.equal(calls[0][1].headers.Authorization, "Bearer secret");
-  assert.equal(calls[0][1].redirect, "error");
+  assert.equal(calls[0][1].redirect, "manual");
 });
 
 test("stops on an explicit secondary safety refusal", async (t) => {

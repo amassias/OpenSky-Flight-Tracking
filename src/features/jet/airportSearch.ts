@@ -64,7 +64,8 @@ export function countryCode(place: string): string | undefined {
       for (const a of letters)
         for (const b of letters) {
           const name = regions.of(a + b);
-          if (name && a + b !== "ZZ") names.set(normalize(name).replace(/[-']/g, " "), a + b);
+          // Retired codes share a name with today's: "FX" must not take "France" from "FR".
+          if (name && a + b !== "ZZ" && Intl.getCanonicalLocales("und-" + a + b)[0] === "und-" + a + b) names.set(normalize(name).replace(/[-']/g, " "), a + b);
         }
     }
   }
@@ -76,12 +77,20 @@ export interface Place {
   label: string;
   airports: Airport[];
   country?: boolean;
+  /** Smaller airports that answer to the same name, to be named beside the main one. */
+  others?: Airport[];
 }
+
+/** Cities served by airports whose own name does not say the city. */
+const METRO: Record<string, string> = { tokyo: "HND NRT" };
+/** French names of cities the catalogue only knows in English. */
+const EXONYMS: Record<string, string> = { caire: "cairo" };
 
 export async function findPlace(asked: string, signal: AbortSignal, identify = false): Promise<Place> {
   const qualified = normalize(asked).match(/^(.+?) (?:in|au|en|aux) (.+)$/);
   const region = qualified && countryCode(qualified[2].replace(/^the /, ""));
-  const place = bare(qualified && region ? qualified[1] : asked);
+  const spoken = bare(qualified && region ? qualified[1] : asked);
+  const place = EXONYMS[spoken] ?? spoken;
   const nothing = { label: asked, airports: [] };
   if (!place) return nothing;
   const country = !region && countryCode(place);
@@ -93,6 +102,11 @@ export async function findPlace(asked: string, signal: AbortSignal, identify = f
       : (await api.mapAirports(signal)).filter((hit) => hit.country === country && (hit as { airport_type?: string }).airport_type === "large_airport").slice(0, 3);
     if (airports.length) return { label: titled(place), airports, country: true };
   }
+  if (identify && !region && Object.hasOwn(METRO, place)) {
+    const airports = (await Promise.all(METRO[place].split(" ").map((code) => api.searchAirports(code.toLowerCase(), signal).then((hits) => hits.find((hit) => hit.iata === code)))))
+      .filter((hit): hit is Airport => !!hit);
+    if (airports.length) return { label: titled(place), airports };
+  }
   // A code written after the name settles it: "Incheon ICN".
   const code = place.match(/^.+ \(?([a-z]{3,4})\)?$/)?.[1];
   if (code) {
@@ -102,15 +116,39 @@ export async function findPlace(asked: string, signal: AbortSignal, identify = f
   const hits = await api.searchAirports(place, signal);
   const scoped = region ? hits.filter((hit) => hit.country === region) : hits;
   const exact = scoped.find((hit) => hit.match === "code");
-  const airports = identify && !exact ? scoped.filter((hit) => hit.match === "name") : airportsOf(place, scoped);
+  let others: Airport[] | undefined;
+  let airports: Airport[];
+  if (identify) {
+    // "Goa" is a city and also Genoa's code: both are candidates. A code nobody shares stays alone.
+    const named = scoped.filter((hit) => hit.match === "name" && hit !== exact);
+    airports = exact ? [exact, ...named.filter((hit) => normalize(`${hit.name} ${hit.city ?? ""}`).split(/[^a-z]+/).includes(place))] : named;
+    const main = airports.filter((hit) => hit.airport_type === "large_airport" && hit.scheduled_service);
+    if (!exact && main.length === 1 && airports.length > 1) {
+      others = airports.filter((hit) => hit !== main[0]).slice(0, 3);
+      airports = main;
+    }
+  } else airports = airportsOf(place, scoped);
   if (!airports.length) return nothing;
   const [first] = airports;
-  return { label: first.match === "code" ? cityOf(first.city) || first.iata || first.icao : titled(place), airports };
+  return { label: first.match === "code" ? cityOf(first.city) || first.iata || first.icao : titled(place), airports, ...(others ? { others } : {}) };
 }
 
 /** Only identity requests belong here. A report, route or timetable has its own resolver. */
 export function airportIdentity(question: string) {
-  const q = normalize(question).replace(/[?.!]+$/, "").trim();
+  const q = normalize(question).replace(/[?.!]+$/, "").trim()
+    .replace(/,? (?:s'il (?:te|vous) plait|stp|svp|please)$/, "")
+    .replace(/^(?:et|and|puis|ok|alors) /, "")
+    .replace(/^(?:est-ce que )?(?:tu peux|peux-tu|pourrais-tu|can you|could you) (?:me |m')?(?:dire|donner|tell me|give me) /, "");
+  // "The IATA code of Techo is TEH, right?": the premise is checked, not searched for.
+  const premise = q.match(/^(?:(?:the|le) )?(?:(?:iata|icao|oaci) code|code (?:iata|icao|oaci)) (?:of|for|de|du|d') ?(.+?),? (?:is|est|c'est) [a-z]{3,4},? (?:right|correct|non|c'est ca|n'est-ce pas)$/)
+    ?? q.match(/^(.+?)(?:'s)? (?:(?:iata|icao|oaci) code) is [a-z]{3,4},? (?:right|correct)$/);
+  if (premise) return premise[1];
+  // "No, I meant Dublin. What is its IATA code?"
+  const corrected = q.match(/^(?:no|non),? (?:i meant|i mean|je voulais dire|je parlais de|je pensais a|plutot) (.+?)[.,;]? (?:(?:what is|what's|quel est) )?(?:(?:its|son) )?(?:(?:iata|icao|oaci) code|code (?:iata|icao|oaci))$/)?.[1];
+  if (corrected) return corrected;
+  // A four-letter code written in capitals is an ICAO code, whatever the verb.
+  const icao = /\b[A-Z]{4}\b/.test(question) ? q.match(/^(?:locate|where is|where's|ou est) ([a-z]{4})$/)?.[1] : undefined;
+  if (icao) return icao;
   if (/\b(vols?|flights?|arrivals?|departures?|departs?|meteo|weather|metar|taf|runways?|pistes?|delays?|retards?)\b/.test(q)) return;
   if (/^(?:does|do|can|are|est-ce|pourquoi|why)\b/.test(q) && !/^can you identify /.test(q)) return;
   if (/\b(?:meme aeroport|same airport|sont-ils|tous les aeroports)\b/.test(q)) return;

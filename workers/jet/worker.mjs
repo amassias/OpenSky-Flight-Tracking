@@ -1,4 +1,5 @@
 import { factsFor } from "./knowledge.mjs";
+import { airportCodeQuestion, airportCodeReply } from "./airportFacts.mjs";
 import { fallbackReplies, ProviderBlocked } from "./providers.mjs";
 // The model never acts. It may propose one of the actions below; the page checks it and carries it out.
 const instructions = `You are Jet, the assistant of SkyTrace, a live flight tracking website.
@@ -66,6 +67,8 @@ async function generate(ai, model, input) {
       }),
     ]);
     if (result?.choices?.[0]?.finish_reason === "content_filter") throw new Error("content policy");
+    // Cut at the token limit: the next model gets the question, this text is not an answer.
+    if (result?.choices?.[0]?.finish_reason === "length") return;
     return (result?.response ?? result?.choices?.[0]?.message?.content)?.trim();
   } finally {
     clearTimeout(timer);
@@ -170,7 +173,7 @@ function streamReply(request, env, input, permissions, headers, fallback) {
         let unavailable = "unavailable";
         for (const model of models) {
           if (cancelled || request.signal?.aborted) break;
-          let answer = "", sent = 0, finished = false, timer;
+          let answer = "", sent = 0, finished = false, truncated = false, timer;
           try {
             // Mistral's production SSE currently drops digit tokens even though
             // its JSON output preserves them. Accuracy takes precedence over streaming.
@@ -188,6 +191,7 @@ function streamReply(request, env, input, permissions, headers, fallback) {
             if (cancelled) { void source?.cancel?.(); break; }
             if (!source?.getReader) {
               if (source?.choices?.[0]?.finish_reason === "content_filter") throw Error("content policy");
+              if (source?.choices?.[0]?.finish_reason === "length") continue;
               const result = validated(source?.response ?? source?.choices?.[0]?.message?.content, permissions);
               if (result) { send(result); return; }
               continue;
@@ -204,7 +208,8 @@ function streamReply(request, env, input, permissions, headers, fallback) {
               const part = JSON.parse(data);
               if (part.error) throw Error(part.error.message ?? "Model stream error");
               if (part.choices?.[0]?.finish_reason === "content_filter") throw Error("content policy");
-              if (part.choices?.[0]?.finish_reason === "stop" || part.choices?.[0]?.finish_reason === "length") finished = true;
+              if (part.choices?.[0]?.finish_reason === "stop") finished = true;
+              if (part.choices?.[0]?.finish_reason === "length") truncated = true;
               const delta = part.response ?? part.choices?.[0]?.delta?.content;
               // Some Workers AI SSE serializers emit digit-only tokens as JSON numbers.
               // Never silently drop them (especially for weather, times and altitudes).
@@ -232,10 +237,10 @@ function streamReply(request, env, input, permissions, headers, fallback) {
                 line(pending.slice(0, end).replace(/\r$/, ""));
                 pending = pending.slice(end + 1);
               }
-              if (finished) break;
+              if (finished || truncated) break;
             }
             if (cancelled) break;
-            const result = finished && validated(answer, permissions);
+            const result = finished && !truncated && validated(answer, permissions);
             if (result) { send(result); return; }
             if (sent) { send({ reason: "incomplete" }); return; }
           } catch (error) {
@@ -298,6 +303,14 @@ export default {
     try {
       const { success } = await env.LIMIT.limit({ key: request.headers.get("CF-Connecting-IP") || "unknown" });
       if (!success) return reply({ reason: "busy" }, 429);
+      const airportQuestion = airportCodeQuestion(body.question);
+      if (airportQuestion) {
+        const result = { answer: await airportCodeReply(airportQuestion) };
+        if (body.stream === true) return new Response(JSON.stringify(result) + "\n", {
+          headers: { ...headers, "Content-Type": "application/x-ndjson; charset=utf-8" },
+        });
+        return reply(result);
+      }
       const history = (Array.isArray(body.history) ? body.history : [])
         .filter((text) => typeof text === "string")
         .slice(-8)

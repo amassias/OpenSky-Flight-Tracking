@@ -1,5 +1,5 @@
 import { OPERATORS } from "./criteria";
-import { definition, termSources } from "./terms";
+import { altimetry, definition, termSources } from "./terms";
 import type { Flight } from "../../shared/types";
 import { positionAge } from "../flights/flightTelemetry";
 import { normalize } from "./places";
@@ -37,10 +37,10 @@ export function explanation(question: string, fr: boolean) {
       return {source:"operatorIndex" as const, answer:`${name}, ${region}. ${fr?"OACI":"ICAO"} ${id}.`};
     }
   }
-  const term = definition(q,fr);
+  const term = definition(q,fr) ?? altimetry(q,fr);
   if (term) return term;
   if (/\b(?:vols?|avions?|appareils?|flights?|planes?|aircraft|freighters?)\b/.test(q)
-      && /\b(?:survol\w*|au[- ]dessus (?:de |du |des |d')|(?:crossing|over|above) )(?!(?:fl|niveau|flight level|niveau de vol) ?\d|(?:me|moi|my|ma|the|un|une|an?)\b)[a-z]/.test(q)
+      && /\bcrossing (?:the )?(?:atlantic|pacific)\b|\b(?:survol\w*|au[- ]dessus (?:de |du |des |d')|(?:crossing|over|above) )(?!(?:fl|niveau|flight level|niveau de vol) ?\d|(?:me|moi|my|ma|the|un|une|an?)\b)[a-z]/.test(q)
       && !/\b(?:pourquoi|why|how|explain|comment|winds?|meteo|weather)\b/.test(q)) {
     return {answer:fr ? "Je ne peux pas confirmer un survol de cette zone avec les positions disponibles. Je peux rechercher un départ ou une arrivée si tu précises un aéroport."
       : "I can’t verify an overflight of that area from the available positions. I can check departures or arrivals for a specific airport."};
@@ -97,6 +97,9 @@ export function explanation(question: string, fr: boolean) {
       answer: fr ? "Un winglet est une petite surface en bout d’aile, souvent relevée. Il modifie l’écoulement de l’air pour réduire la traînée induite par la portance, ce qui peut diminuer la consommation."
         : "A winglet is a small surface at the wingtip, often angled upwards. It changes the airflow to reduce lift-induced drag, which can save fuel.",
     };
+  }
+  if (/\b(?:pilote|pilot|captain|commandant)\b/.test(q) && /\b(?:qui est|who is|who's|nom|name)\b/.test(q)) {
+    return { answer: fr ? "Je n’ai pas accès au nom de l’équipage : les données de suivi ne le donnent pas." : "I don’t have the crew’s names: tracking data does not carry them." };
   }
   if (/\b(passagers?|passengers?|people)\b/.test(q) && /\b(a bord|on board|aboard|onboard)\b/.test(q)) {
     return { answer: fr ? "Je n’ai pas accès au nombre réel de passagers à bord." : "I don’t have the actual passenger count on board." };
