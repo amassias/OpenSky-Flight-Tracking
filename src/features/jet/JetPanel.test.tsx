@@ -120,3 +120,22 @@ it("renders a provisional response before the terminal frame and then stores it 
   await screen.findByText("Stabilité et contrôle.");
   expect(screen.queryByText("Stabilité")).toBeNull();
 });
+
+it("never sends a question to the model when a local airport lookup fails with online AI off", async()=>{
+  localStorage.setItem("skytrace-jet-cloud","false");
+  const fetcher=vi.fn(async()=>Response.json({answer:"Unexpected model request"}));
+  vi.stubGlobal("fetch",fetcher);
+  try {
+    render(<QueryClientProvider client={new QueryClient()}>
+      <JetPanel available replaying={false} viewKey="" flight={null} traffic={[]} filters={NO_FILTERS}
+        setFilters={vi.fn()} openFlight={vi.fn()} openAirport={vi.fn()} menu={vi.fn()}/>
+    </QueryClientProvider>);
+    const box=screen.getByRole("textbox");
+    await waitFor(()=>expect(box).toBeEnabled());
+    fireEvent.change(box,{target:{value:"Next departures there?"}});
+    fireEvent.submit(box.closest("form")!);
+    await waitFor(()=>expect(screen.queryByText("Next departures there?")).toBeTruthy());
+    expect(await screen.findByText(/I need online AI|il me faut l.IA/i)).toBeTruthy();
+    expect(fetcher).not.toHaveBeenCalled();
+  } finally {localStorage.removeItem("skytrace-jet-cloud");}
+});

@@ -137,6 +137,7 @@ export function local(input: string, { flight: f, traffic, fr, path, etaSeconds,
     // A weather sentence that names a place is a question, not a panel to open.
     if (/^\S+(?:[- ]moi| me)? (?:(?:la|the) )?(?:carte )?(?:meteo|weather)(?: (?:map|sur la carte))?$/.test(q)) return { menu: "Weather" };
     if (/\b(meteo|weather)\b/.test(q)) return null;
+    if (/\b(?:without|sans) (?:les )?(?:filtres|filters)\b/.test(q)) return null;
     if (/\b(filtres|filters)\b/.test(q)) return { menu: "Filters" };
     if (/\bwidgets\b/.test(q)) return { menu: "Widgets" };
     if (/\b(reglages|parametres|settings)\b/.test(q)) return { menu: "Settings" };

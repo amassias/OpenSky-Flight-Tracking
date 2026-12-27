@@ -244,3 +244,7 @@ it("keeps oversized UTF-8 histories inside both Worker limits",async()=>{
  expect(body.length).toBeLessThanOrEqual(6000);
  expect(JSON.parse(body).history.length%2).toBe(0);
 });
+
+it("does not open filter controls when a zoom request excludes them",()=>{
+  expect(read("Zoom to Iceland without filters",{fr:false,flight:null,traffic:[]})?.menu).toBeUndefined();
+});

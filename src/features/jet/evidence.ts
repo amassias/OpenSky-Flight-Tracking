@@ -1,3 +1,5 @@
+import { OPERATORS } from "./criteria";
+import { definition, termSources } from "./terms";
 import type { Flight } from "../../shared/types";
 import { positionAge } from "../flights/flightTelemetry";
 import { normalize } from "./places";
@@ -8,6 +10,8 @@ export function recentPosition(flight: Flight) {
 }
 
 export const references = {
+  ...termSources,
+  operatorIndex: ["SkyTrace", "https://github.com/amassias/OpenSky-Flight-Tracking/blob/fff1ad7/src/features/jet/operators.json"],
   lift: ["NASA", "https://www.nasa.gov/aeronautics/aeronautics-stem/bga/equal-transit-theory-interactive/"],
   airspeed: ["FAA", "https://www.faa.gov/Air_Traffic/publications/media/AIM_Basic_w_Chg_1_dtd_8-7-25.pdf#page=760"],
   wake: ["FAA", "https://www.faa.gov/air_traffic/publications/aim_html/chap7_section_4.html"],
@@ -21,11 +25,31 @@ export const references = {
 
 export function explanation(question: string, fr: boolean) {
   const q = normalize(question).replace(/[?.!]+$/, "").trim();
+  if (/\b(?:sauf|hormis|exclure|except|excluding|exclude)\b/.test(q) && /\b(?:montre|trouve|affiche|filtre|avions?|vols?|departs?|flights?|show|find|filter|exclude)\b/.test(q)) {
+    return {answer:fr ? "Je ne peux pas garantir cette exclusion. Je garde les filtres actuels." : "I can’t verify this exclusion. I’ll keep the current filters."};
+  }
+  const company = q.match(/^(?:what is the icao (?:designator|code) (?:of|for)|origine de la compagnie|c'est quelle compagnie|quelle compagnie utilise le code|which airline uses|what airline uses the code|which country is|code oaci de la compagnie) (.+?)(?: based in)?$/)?.[1];
+  if (company) {
+    const matches = Object.entries(OPERATORS).filter(([id,[,name]]) => id.toLowerCase()===company || normalize(name)===company);
+    if (matches.length===1) {
+      const [id,[country,name]] = matches[0];
+      const region = new Intl.DisplayNames([fr?"fr":"en"],{type:"region"}).of(country);
+      return {source:"operatorIndex" as const, answer:`${name}, ${region}. ${fr?"OACI":"ICAO"} ${id}.`};
+    }
+  }
+  const term = definition(q,fr);
+  if (term) return term;
+  if (/\b(?:vols?|avions?|appareils?|flights?|planes?|aircraft|freighters?)\b/.test(q)
+      && /\b(?:survol\w*|au[- ]dessus (?:de |du |des |d')|(?:crossing|over|above) )(?!(?:fl|niveau|flight level|niveau de vol) ?\d|(?:me|moi|my|ma|the|un|une|an?)\b)[a-z]/.test(q)
+      && !/\b(?:pourquoi|why|how|explain|comment|winds?|meteo|weather)\b/.test(q)) {
+    return {answer:fr ? "Je ne peux pas confirmer un survol de cette zone avec les positions disponibles. Je peux rechercher un départ ou une arrivée si tu précises un aéroport."
+      : "I can’t verify an overflight of that area from the available positions. I can check departures or arrivals for a specific airport."};
+  }
   if (/^(?:is every (?:airplane|plane|aircraft) worldwide on this map|est-ce que tous les avions du monde sont sur (?:cette|la) carte|combien d'avions exactement sur terre)\b/.test(q)) {
     return { answer: fr ? "SkyTrace affiche des observations issues des flux de suivi disponibles. La couverture varie selon le lieu et l’heure. Ces données ne permettent pas de compter tous les avions dans le monde."
       : "SkyTrace displays observations from the available tracking feeds. Coverage varies with location and time, so those feeds cannot count every aircraft worldwide." };
   }
-  if (/^(?:ne (?:passe|mets|change|active|affiche|masque|desactive|ouvre|filtre)\b.+\bpas\b|(?:do not|don't) (?:switch|turn|use|enable|disable|open|filter|show|hide)\b)/.test(q)) {
+  if (/^(?:ne (?:deplace|centre|zoome|passe|mets|change|active|affiche|masque|desactive|ouvre|filtre)\b.+\bpas\b|(?:do not|don't) (?:move|zoom|center|switch|turn|use|enable|disable|open|filter|show|hide)\b)/.test(q)) {
     return { answer: fr ? "D’accord, je garde l’affichage actuel." : "Okay, I’ll keep the current view." };
   }
   if (/^(?:comment (?:activer|mettre|passer en)|how (?:do i|to) (?:enable|turn on|switch to))\b.*\b(?:mode sombre|theme sombre|dark mode|dark theme)\b/.test(q)) {

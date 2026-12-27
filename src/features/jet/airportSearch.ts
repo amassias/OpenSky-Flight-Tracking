@@ -112,7 +112,11 @@ export async function findPlace(asked: string, signal: AbortSignal, identify = f
 export function airportIdentity(question: string) {
   const q = normalize(question).replace(/[?.!]+$/, "").trim();
   if (/\b(vols?|flights?|arrivals?|departures?|departs?|meteo|weather|metar|taf|runways?|pistes?|delays?|retards?)\b/.test(q)) return;
-  const code = q.match(/^(?:(?:what is|what's|give me|tell me|quel est|donne-moi|donne moi|c'est quoi) )?(?:(?:the|le) )?(?:(?:iata|icao|oaci|airport) code|code (?:iata|icao|oaci)) (?:for |of |de |du |d')?(.+)$/);
+  if (/^(?:does|do|can|are|est-ce|pourquoi|why)\b/.test(q) && !/^can you identify /.test(q)) return;
+  if (/\b(?:meme aeroport|same airport|sont-ils|tous les aeroports)\b/.test(q)) return;
+  const property = q.match(/^(?:which city does|what city does|quelle ville dessert|what is the time ?zone (?:of|at|for)|(?:donne|quel est) le fuseau horaire de|(?:can you )?identify|is) ([a-z]{3,4})(?: serve| and cite a source| a country or an airport code)?$/);
+  if (property && (!q.startsWith("is ") || q.endsWith("airport code"))) return property[1];
+  const code = q.replace(/ (?:exactement|please|svp)$/, "").match(/^(?:(?:what is|what's|give me|tell me|quel est|donne-moi|donne moi|c'est quoi) )?(?:(?:the|le) )?(?:(?:iata|icao|oaci|airport) code|code (?:iata|icao|oaci)) (?:for |of |de |du |d')?(.+)$/);
   const suffix = q.match(/^(.+?),? (?:iata|icao|oaci) code(?: please)?$/)?.[1].replace(/,$/, "");
   const location = q.match(/^([a-z]{3,4}),? c'est ou$/)?.[1];
   const subject = code?.[1] ?? suffix ?? location ?? q.replace(/^(?:trouve|cherche|ouvre|find|open|locate|where is|where's|ou est) /, "");

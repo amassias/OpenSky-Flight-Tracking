@@ -27,6 +27,9 @@ export function placeAsked(question: string): string[] {
     .replace(/\s+/g, " ")
     .replace(/ (?:demain|aujourd'hui|maintenant|ce soir|en ce moment|now|today|tomorrow|tonight|right now|stp|please)\b.*$/, "")
     .trim();
+  const station = q.match(/\b(?:a|at|for|de|in|pour) ([a-z]{4}) (?:en pouces|in inches|en hpa|in hpa|sans ouvrir|without opening)\b/)
+    ?? q.match(/^(?:is|est-ce que) ([a-z]{4}) (?:experiencing|subit)\b/);
+  if (station) return [station[1]];
   const report = q.match(/\b(?:metar|taf|speci|qnh) (?:a |au |de |d'|pour |in |at |for |of )?([a-z][a-z' -]{2,30})$/)
     ?? q.match(/^([a-z][a-z' -]{2,30}) (?:metar|taf|speci|qnh)$/);
   if (report && !NOT_PLACES.test(report[1]) && !/\b(?:explique|decode|explain|what|quel|le|the|un|and|et|is|of)\b/.test(report[1])) return [report[1]];

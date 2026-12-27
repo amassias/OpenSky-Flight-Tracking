@@ -7,6 +7,7 @@ import { fromProposal, parse } from "./criteria";
 import { airportTopic, wanted } from "./context";
 import { parseLookup, requestedHazard } from "./lookups";
 import { weatherCommand } from "./actions";
+import { stationAnswer } from "./stationAnswer";
 
 test("a question about contrails leaves map settings alone", () => {
   expect(mapCommand("Selon toi, pourquoi les avions laissent-ils des traînées blanches ? Cite une source.")).toBeUndefined();
@@ -101,4 +102,60 @@ test("uses ash advisories for volcanic ash questions", () => {
 
 test("uses the explicit airport in a mixed-language code request", () => {
   expect(airportIdentity("Techo au Cambodge, IATA code please")).toBe("techo au cambodge");
+});
+
+test.each([
+  ["Which city does HND serve?", "hnd"],
+  ["Quel est le code OACI de KTI exactement ?", "kti"],
+  ["What is the time zone of LHR?", "lhr"],
+  ["Donne le fuseau horaire de SFO", "sfo"],
+  ["Can you identify ZRH and cite a source?", "zrh"],
+])("resolves explicit airport properties without changing the map: %s", (q,code)=>{
+  expect(airportIdentity(q)).toBe(code);
+});
+test.each(["Ne déplace pas la carte vers Dakar","Do not open an airport in Paris","Ne filtre pas les avions"])("keeps a negative command read-only: %s", q=>{
+  expect(explanation(q,true)?.answer).toContain("affichage");
+});
+
+test.each(["ILS","VOR","DME","GPS","TCAS","ACARS","RNAV","ADS-B"])("defines %s with an official reference",term=>{
+  expect(explanation("What does "+term+" stand for in aviation?",false)?.source).toBeTruthy();
+  expect(explanation("Explique "+term+" à un débutant et cite une source",true)?.answer).toContain(term);
+});
+test("keeps live and geographic requests out of a dictionary and off the map",()=>{
+  expect(explanation("What is the ILS frequency at CDG?",false)).toBeUndefined();
+  expect(explanation("Montre un avion en descente au-dessus de Bretagne",true)?.answer).toMatch(/survol/);
+  expect(explanation("Un avion au-dessus de 30000 pieds",true)).toBeUndefined();
+});
+
+test("provides measured values offline and distinguishes unavailable gusts",()=>{
+  const weather={station:"TEST",source:"NOAA",windKt:11,windDeg:270,observedUnix:1700000000,visibilityAtLeast:true,visibilityM:10000};
+  expect(stationAnswer("Quel vent ?",true,{weather})).toContain("270°");
+  expect(stationAnswer("What wind gusts are reported?",false,{weather})).toContain("not reported");
+  expect(stationAnswer("Visibilité ?",true,{weather})).toContain("≥ 10000 m");
+  expect(stationAnswer("Runway length?",false,{runwayDetails:[{lengthFt:8800,ends:["18","36"]}]})).toContain("8800 ft");
+  expect(stationAnswer("What is the TAF?",false,{weather})).toBeUndefined();
+});
+
+test("uses the operator catalogue only for unambiguous airline identities",()=>{
+  expect(explanation("What is the ICAO designator of Korean Air?",false)?.answer).toContain("KAL");
+  expect(explanation("Origine de la compagnie Air France ?",true)?.answer).toContain("AFR");
+  expect(explanation("C’est quelle compagnie SIA ?",true)?.answer).toContain("Singapore Airlines");
+  expect(explanation("What is the callsign of Korean Air?",false)).toBeUndefined();
+});
+test("keeps station context and requested pressure units",()=>{
+  expect(airportTopic("Plutôt à LFBO","Quel est le vent à LFPG ?")).toBe("weather a lfbo");
+  expect(wanted("How old is that observation?").conditions).toBe(true);
+  expect(stationAnswer("Pression en pouces de mercure ?",true,{weather:{qnhHpa:1013.25}})).toContain("29.92 inHg");
+  expect(stationAnswer("How old is that observation?",false,{weather:{minutesAgo:33}})).toContain("33 min");
+});
+test("does not apply a partial filter with an exclusion",()=>{
+  expect(explanation("Montre un départ de CDG sauf vers NRT",true)?.answer).toContain("exclusion");
+});
+
+test("does not treat general questions about codes or multiple airports as a place",()=>{
+  expect(airportIdentity("Does every airport have an IATA code?")).toBeUndefined();
+  expect(airportIdentity("KIX et ITM sont-ils le même aéroport ?")).toBeUndefined();
+});
+test("an altitude expressed as a flight level is not a region",()=>{
+  expect(explanation("Above flight level 200",false)).toBeUndefined();
 });

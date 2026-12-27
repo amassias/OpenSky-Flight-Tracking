@@ -63,6 +63,7 @@ export function search(
   const matching = filterAircraft(traffic, asked, false).filter(
     (f) =>
       (!route || route.has(f.icao24)) &&
+      (criteria.heading == null || (f.true_track != null && Math.abs(((f.true_track - criteria.heading + 540) % 360) - 180) <= 45)) &&
       (!criteria.moving || (!f.on_ground && f.vertical_rate != null && (criteria.moving === "climbing" ? f.vertical_rate > 1 : f.vertical_rate < -1))) &&
       (!ranked || ranked[0](f) != null),
   );

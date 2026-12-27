@@ -1,3 +1,4 @@
+import { nationality } from "./criteria";
 import { api } from "../../shared/api";
 import type { Airport, Flight, FlightAwareDetails, FlightMode } from "../../shared/types";
 import { recentPosition } from "./evidence";
@@ -13,7 +14,7 @@ import { jetText } from "./text";
  */
 export type Lookup =
   /** `between` is the two places as typed, when nothing in the sentence separates them. */
-  | { kind: "trip"; from: string; to: string; distanceOnly?: true }
+  | { kind: "trip"; from: string; to: string; distanceOnly?: true; unit?: "NM" | "mi" }
   | { kind: "trip"; between: string[] }
   | { kind: "aircraft"; ident: string }
   | { kind: "emergencies" }
@@ -68,7 +69,8 @@ export function parseLookup(question: string): Lookup | undefined {
   const clean = (place: string) => place.replace(/'/g, " ").split(" ").filter((word) => word && !TRIP_WORDS.has(word)).join(" ");
   if (pair) {
     const from = clean(pair[1]), to = clean(pair[2]);
-    if (from && to) return { kind: "trip", from, to, ...(asksDistance && !asksTime ? { distanceOnly: true } : {}) };
+    const unit = /\b(?:milles? nautiques?|nautical miles?|nm)\b/.test(q) ? "NM" as const : /\bmiles?\b/.test(q) ? "mi" as const : undefined;
+    if (from && to) return { kind: "trip", from, to, ...(unit ? {unit} : {}), ...(asksDistance && !asksTime ? { distanceOnly: true } : {}) };
   }
   // "Le temps de trajet d'un Orly Marrakech": what is left once the question's words are gone.
   const left = clean(q).split(" ").filter((word) => word !== "et" && word !== "and");
@@ -162,6 +164,10 @@ export async function trip(lookup: Extract<Lookup, { kind: "trip" }>, fr: boolea
     : undefined;
   if ("distanceOnly" in lookup && lookup.distanceOnly) {
     if (km == null) return { answer: t("tripUnknown", places), notice: true };
+    if (lookup.unit) {
+      const converted = Math.round(km / (lookup.unit === "NM" ? 1.852 : 1.609344));
+      return { answer: `${places.from} → ${places.to} ≈ ${converted.toLocaleString(fr ? "fr-FR" : "en-US")} ${lookup.unit}` };
+    }
     return { answer: `${places.from} → ${places.to}. ${t("tripKm", { km: km.toLocaleString(fr ? "fr-FR" : "en-US") })}` };
   }
   let reversed = false;
@@ -296,4 +302,38 @@ export async function dayAt(lookup: Extract<Lookup, { kind: "day" }>, fr: boolea
     answer: t(lookup.mode === "arrival" ? "dayArrivals" : "dayDepartures",
       { n: result.count, place, date, list: some(result.flights.map((flight) => flight.callsign), 8) }),
   };
+}
+
+/** A schema-valid model action can still refer to a city copied from an example. */
+export function grounded(action: object, question: string, ...context: (string | undefined)[]) {
+  const a = action as Record<string, unknown>;
+  const tokens = (s:string) => normalize(s).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const q = tokens(question);
+  const mentioned = (s:unknown) => typeof s === "string" && !!tokens(s) && (" "+q+" ").includes(" "+tokens(s)+" ");
+  if (/^(?:what happens|how do|how can|comment|que se passe|ne .* pas|do not|don t)\b/.test(q) && !["trip","lookup","aircraft","history","day"].includes(String(a.do))) return false;
+  if (a.do === "search" || a.do === "filter") {
+    if (a.world && /\b(?:ici|here|near me|autour de moi|dans cette vue|in this view)\b/.test(q)) return false;
+    if (!a.from && /\b(?:from|au depart de|en provenance de)\b/.test(q)) return false;
+    if (!a.to && /\b(?:vers|bound for|headed to|a destination de)\b/.test(q)) return false;
+    if (/\b(?:except|excluding|without|sauf|hormis|exclure|excepte)\b/.test(q)) return false;
+    if (typeof a.country === "string") {
+      const countries = new Set(q.split(" ").map(nationality));
+      if (/\bscandinav/.test(q)) for (const code of ["NO","SE","DK"]) countries.add(code);
+      if (a.country.split(/[, ]+/).some(code => !countries.has(code.toUpperCase()))) return false;
+    }
+    const numbers = tokens(question).replace(/(\d) (?=\d{3}\b)/g,"$1").match(/\d+/g)?.map(Number) ?? [];
+    for (const limit of [a.minFt,a.maxFt,a.minM,a.maxM]) {
+      if (typeof limit === "number" && !numbers.includes(limit)) return false;
+    }
+  }
+  const explicit = /\b(?:ouvre|ouvrir|open|select|follow|suis|centre|center|zoom|montre|show|affiche)\b/.test(q);
+  if ((a.open || a.do === "airport" || a.do === "flight") && !explicit) return false;
+  if (a.do === "day" && /\b(?:demain|tomorrow|tonight|ce soir|next)\b/.test(q)) return false;
+  if (a.do === "trip" && (!mentioned(a.from) || !mentioned(a.to))) return false;
+  if (a.do === "aircraft" || a.do === "history") return mentioned(a.query);
+  for (const value of [a.place,a.airport]) {
+    if (value == null || mentioned(value)) continue;
+    if (typeof value !== "string" || !context.some(code=>code && tokens(code)===tokens(value))) return false;
+  }
+  return true;
 }

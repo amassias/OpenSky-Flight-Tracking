@@ -1,6 +1,8 @@
 import { readStreamReply } from "./streamReply";
 
 let resumeAt = 0;
+let quotaUntil = 0;
+export const quotaExhausted = () => Date.now() < quotaUntil;
 export function paused() {
   return Date.now() < resumeAt;
 }
@@ -28,7 +30,7 @@ export async function askModel(question: string, context: object, history: strin
     if (response.ok && typeof data.answer === "string" && data.answer.trim()) return { answer: data.answer.trim() };
     if (response.ok && data.action && typeof data.action === "object") return { action: data.action };
     if ((response.status === 429 || streamed) && data.reason === "quota") {
-      resumeAt = (Math.floor(Date.now() / 86400000) + 1) * 86400000;
+      quotaUntil = resumeAt = (Math.floor(Date.now() / 86400000) + 1) * 86400000;
       return null;
     }
     refused = response.status === 400 || response.status === 403 || data.reason === "blocked";

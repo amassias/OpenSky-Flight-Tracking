@@ -29,3 +29,14 @@ it("does not deliver data after abort", async () => {
   await expect(readStreamReply(body('{"answer":"late"}\n'), controller.signal, update)).rejects.toThrow();
   expect(update).not.toHaveBeenCalled();
 });
+
+it("reports an exhausted quota even behind HTTP 200 without retrying",async()=>{
+  const { askModel, quotaExhausted } = await import("./askModel");
+  const fetcher = vi.fn(async()=>new Response('{"reason":"quota"}\n',{headers:{"Content-Type":"application/x-ndjson"}}));
+  vi.stubGlobal("fetch",fetcher);
+  try {
+    for(let i=0;i<2;i++) await askModel("Test",{},[],new AbortController().signal);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(quotaExhausted()).toBe(true);
+  } finally { vi.unstubAllGlobals(); }
+});

@@ -14,13 +14,13 @@ const LIMIT = 2800;
 
 /** A change of place can keep the previous feed. Never copy the previous place. */
 export function airportTopic(question: string, previous?: string) {
-  if (!previous || !/^(?:et |and |what about |how about )/i.test(question)) return question;
+  if (!previous || !/^(?:et |and |plut[oô]t |instead |what about |how about )/i.test(question)) return question;
   const current = wanted(question);
   if (current.conditions || current.board.length) return question;
   const prior = wanted(previous);
   const feed = prior.conditions ? (normalize(previous).match(/\b(?:metar|taf|speci|qnh)\b/)?.[0] ?? "weather")
     : prior.board.length === 2 ? "flights" : prior.board[0];
-  const next = normalize(question).replace(/^(?:et |and |what about |how about )/, "");
+  const next = normalize(question).replace(/^(?:et |and |plut[oô]t |instead |what about |how about )/, "");
   return feed && /^(?:a |au |pour |in |at |for |sur |[a-z]{3,4}[? ]*$)/.test(next) ? feed + " " + next : question;
 }
 
@@ -30,7 +30,7 @@ export function wanted(question: string) {
   const late = /\bretards?\b|\bdelay/.test(q);
   return {
     conditions:
-      late || /\b(?:metars?|speci|taf|forecast|previsions?|qnh|pression|pressure|dewpoint|rosee|plafond|ceiling|clouds?|nuages?|rafales?|gusts?|frequences?|frequenc(?:y|ies)|atis|elevation|cavok)\b/.test(q) ||
+      late || /\b(?:observation|thunderstorms?|metars?|speci|taf|forecast|previsions?|qnh|pression|pressure|dewpoint|rosee|plafond|ceiling|clouds?|nuages?|rafales?|gusts?|frequences?|frequenc(?:y|ies)|atis|elevation|cavok)\b/.test(q) ||
       /\bmeteo\b|\btemps\b|\btemperature|\bvent|\bpistes?\b|\bpluie|\bpleut\b|\bbrouillard|\bneige|\borage|\bil fait\b|\bweather\b|\bwind|\brunways?\b|\brain|\bfog|\bsnow|\bstorm|\bvisibilit/.test(q),
     /** The directions of the board the question is about. */
     board: ([
