@@ -57,8 +57,11 @@ export async function airportCodeReply(query, fetchCatalogue = fetch) {
           !/^[A-Z]{2}$/.test(hit.country ?? "") || (query.country && hit.country !== query.country)) return false;
       if (exactCode && (hit.iata === query.place.toUpperCase() || hit.icao === query.place.toUpperCase())) return true;
       if (hit.match !== "name") return false;
-      return [hit.name, hit.city ?? "", hit.region ?? ""].some((name) =>
-        (` ${plain(name)} `).includes(` ${query.place} `));
+      const fields = [hit.name, hit.city ?? "", hit.region ?? ""].map((name) => ` ${plain(name)} `);
+      // "Tokyo Haneda" is spread over two fields: every word must be in one of them.
+      const words = query.place.split(" ");
+      return fields.some((field) => field.includes(` ${query.place} `)) ||
+        (words.length > 1 && words.every((word) => fields.some((field) => field.includes(` ${word} `))));
     });
     const unique = [...new Map(matches.map((hit) => [hit.icao, hit])).values()];
     if (!unique.length) return unavailable;

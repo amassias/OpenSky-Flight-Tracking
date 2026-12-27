@@ -67,3 +67,9 @@ test("a metropolitan area is never narrowed to the only airport that carries its
 test("retired region codes do not hide today's country", () => {
   assert.equal(airportCodeQuestion("code IATA de Nice en France").country, "FR");
 });
+
+test("a city said before the airport name still finds it", async () => {
+  const hits = [hit("RJTT", "HND", "Haneda Airport", "large_airport", "Tokyo", "JP")];
+  const reply = await airportCodeReply(airportCodeQuestion("What is the IATA code of Tokyo Haneda?"), async () => response(hits));
+  assert.match(reply, /IATA HND/);
+});
