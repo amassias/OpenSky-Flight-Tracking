@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Map as GlMap } from "maplibre-gl";
 import type { MapTheme } from "../../../shared/types";
+import { useLanguage } from "../../../shared/i18n";
 import { webglAvailable } from "../aircraftLayer";
-import { basemapPaint } from "../basemap";
 import { toGlZoom } from "../mapCamera";
 import { loadMapLibre, MapContext, type MapHandle } from "../mapHandle";
 
@@ -24,15 +24,18 @@ interface MapCanvasProps {
 }
 
 /**
- * The map (ADR 0010): MapLibre GL with a raster basemap. It loads as its own chunk
+ * The map (ADR 0010): MapLibre GL with a vector street map. It loads as its own chunk
  * after the first paint, and its layers, markers and controls mount as children
  * once the style is ready.
  */
 export function MapCanvas({ theme, initialView, onUnavailable, onReady, onContextLost, onContextRestored, children }: MapCanvasProps) {
   const container = useRef<HTMLDivElement>(null);
   const [handle, setHandle] = useState<MapHandle | null>(null);
-  const latest = useRef({ theme, initialView, onUnavailable, onReady, onContextLost, onContextRestored });
-  latest.current = { theme, initialView, onUnavailable, onReady, onContextLost, onContextRestored };
+  /** The street map's style comes with the library, not with the page. */
+  const basemap = useRef<typeof import("../basemap") | null>(null);
+  const language = useLanguage();
+  const latest = useRef({ theme, language, initialView, onUnavailable, onReady, onContextLost, onContextRestored });
+  latest.current = { theme, language, initialView, onUnavailable, onReady, onContextLost, onContextRestored };
 
   useEffect(() => {
     const host = container.current;
@@ -40,18 +43,22 @@ export function MapCanvas({ theme, initialView, onUnavailable, onReady, onContex
     let cancelled = false;
     let created: GlMap | null = null;
     let releaseContextListeners: (() => void) | null = null;
+    let releaseBasemap: (() => void) | null = null;
     if (!webglAvailable()) { latest.current.onUnavailable(); return; }
 
-    loadMapLibre().then((gl) => {
+    Promise.all([loadMapLibre(), import("../basemap")]).then(([gl, street]) => {
       if (cancelled) return;
+      basemap.current = street;
       try {
         const view = latest.current.initialView;
         created = new gl.Map({
           container: host,
           style: {
             version: 8,
-            sources: { osm: { type: "raster", tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 19, attribution: ATTRIBUTION } },
-            layers: [{ id: "basemap", type: "raster", source: "osm", paint: basemapPaint(latest.current.theme) }],
+            glyphs: street.STREET_GLYPHS,
+            // The land colour alone is ready at once: the aircraft do not wait for the street map.
+            sources: {},
+            layers: [street.landLayer(latest.current.theme)],
           },
           center: [(view?.center ?? DEFAULT_CENTER)[1], (view?.center ?? DEFAULT_CENTER)[0]],
           zoom: toGlZoom(view?.zoom ?? 6),
@@ -69,7 +76,7 @@ export function MapCanvas({ theme, initialView, onUnavailable, onReady, onContex
       }
       const map = created;
       map.touchZoomRotate.disableRotation();
-      map.addControl(new gl.AttributionControl({ compact: false }), "bottom-right");
+      map.addControl(new gl.AttributionControl({ compact: false, customAttribution: ATTRIBUTION }), "bottom-right");
       map.getCanvas().dataset.aircraftRenderer = "maplibre-gl";
       // preventDefault on "lost" is what lets the browser restore the context later.
       const canvas = map.getCanvas();
@@ -86,6 +93,7 @@ export function MapCanvas({ theme, initialView, onUnavailable, onReady, onContex
         if (cancelled) return;
         // Development builds expose the map so a browser test can switch a layer off to measure it.
         if (import.meta.env.DEV) (window as unknown as { __skytraceMap?: GlMap }).__skytraceMap = map;
+        releaseBasemap = street.drawBasemap(map, () => latest.current);
         const next = { map, gl };
         setHandle(next);
         latest.current.onReady?.(next);
@@ -98,6 +106,7 @@ export function MapCanvas({ theme, initialView, onUnavailable, onReady, onContex
       latest.current.onReady?.(null);
       releaseContextListeners?.();
       releaseContextListeners = null;
+      releaseBasemap?.();
       created?.remove();
       created = null;
     };
@@ -105,8 +114,8 @@ export function MapCanvas({ theme, initialView, onUnavailable, onReady, onContex
 
   useEffect(() => {
     if (!handle) return;
-    for (const [name, value] of Object.entries(basemapPaint(theme))) handle.map.setPaintProperty("basemap", name, value);
-  }, [handle, theme]);
+    basemap.current?.repaintBasemap(handle.map, theme, language);
+  }, [handle, theme, language]);
 
   // The map follows its container when a panel slides or the window changes size.
   useEffect(() => {

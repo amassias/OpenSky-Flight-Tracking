@@ -4,6 +4,7 @@ export const termSources = {
   surveillance: ["FAA", "https://www.faa.gov/about/office_org/headquarters_offices/avs/offices/afx/afs/afs400/afs410/ads-b"],
   traffic: ["FAA", "https://www.faa.gov/documentlibrary/media/advisory_circular/ac_20-151b.pdf"],
   messages: ["FAA", "https://www.faa.gov/sites/faa.gov/files/2021-11/A056_Application_Guide.pdf#page=37"],
+  codes: ["FAA", "https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap4_section_1.html"],
   altimetry: ["FAA", "https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC%2091-70A.pdf#page=31"],
 } as const;
 
@@ -58,7 +59,24 @@ const terms: Record<string, [keyof typeof termSources, string, string, string]> 
   ],
 };
 
+const CODES: Record<string, [fr: string, en: string]> = {
+  7500: ["7500 signale un acte illicite à bord, comme un détournement.", "7500 signals unlawful interference on board, such as a hijacking."],
+  7600: ["7600 signale une panne de radio.", "7600 signals a radio failure."],
+  7700: ["7700 signale une urgence générale. Le code n’en donne pas la cause : panne, passager malade ou autre problème.", "7700 signals a general emergency. The code does not say why: a technical fault, a sick passenger or something else."],
+};
+
+/** "c'est quoi un squawk 7700", "what does 7600 mean". */
+function transponderCode(q: string, fr: boolean) {
+  if (!/\b(?:c'est quoi|qu'est|veut dire|signifie|what is|what's|what does|mean|explique|explain)\b/.test(q)) return;
+  // "flight AF 7700" is a flight.
+  if (/\b(?:vol|flight)\b/.test(q)) return;
+  const codes = Object.keys(CODES).filter((code) => new RegExp(`\\b${code}\\b`).test(q));
+  if (codes.length) return { source: "codes" as const, answer: codes.map((code) => CODES[code][fr ? 0 : 1]).join(" ") };
+}
+
 export function definition(q: string, fr: boolean) {
+  const code = transponderCode(q, fr);
+  if (code) return code;
   const match = q.match(
     /^(?:what does|what is|what's|explain|define|a quoi sert|que signifie|explique|c'est quoi|qu'est-ce que) (?:le |la |l'|the )?([a-z-]+)(?: stand for)?(?: in aviation| dans un avion| en aviation| a un debutant| in simple terms)?(?: et cite une source| and cite a source)?$/,
   );

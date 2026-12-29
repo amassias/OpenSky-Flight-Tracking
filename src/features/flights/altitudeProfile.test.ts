@@ -24,12 +24,11 @@ describe("time-scaled altitude profile", () => {
     expect(profile.sampleCount).toBeLessThanOrEqual(320);
     expect(profile.points).toHaveLength(10000);
     expect(profile.paths.length).toBeLessThanOrEqual(6);
-    expect(profile.area).toContain(`${profile.coordinates[1234].x},${profile.coordinates[1234].y}`);
+    expect(profile.paths.map(path => path.d).join(" ")).toContain(`${profile.coordinates[1234].x},${profile.coordinates[1234].y}`);
   });
   it("does not draw a line across unknown altitude", () => {
     const profile=altitudeProfile([point(100,1000),point(110,null),point(120,2000)])!;
     expect(profile.paths).toEqual([]);
-    expect(profile.area.match(/Z/g)).toHaveLength(2);
   });
   it("sorts observations and leaves invalid altitude without inventing a ground fix", () => {
     const profile=altitudeProfile([point(120,2000),point(100,1000),point(110,NaN),point(NaN,50)])!;

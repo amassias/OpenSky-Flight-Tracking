@@ -22,6 +22,7 @@ test('local ICAO logo survives selection and zoom on desktop and mobile', async 
   // The basemap asks for tiles at the zoom it shows; OpenStreetMap itself is not needed.
   const tileZooms = new Set<number>();
   const tile = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAIAAAAC64paAAAALElEQVR4nGNkCN3NQC5gIlsnw6hmkgET6VoQYFQziYCJVA3IYFQziYCiAAMAccQBOL5InQcAAAAASUVORK5CYII=', 'base64');
+  await page.route('https://tiles.openfreemap.org/**', route => route.abort());
   await page.route('https://tile.openstreetmap.org/**', route => {
     tileZooms.add(Number(new URL(route.request().url()).pathname.split('/')[1]));
     return route.fulfill({ contentType: 'image/png', body: tile });

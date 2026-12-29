@@ -1,4 +1,4 @@
-const tileUrl = /^https:\/\/tile\.openstreetmap\.org\/\d+\/\d+\/\d+\.png$/;
+const tileUrl = /^https:\/\/tiles\.openfreemap\.org\/planet\/.*\/\d+\/\d+\/\d+\.pbf$/;
 
 export async function inspectCapture(page, url, path, { tileTimeout = 30_000, settleTime = 6_000 } = {}) {
   const problems = [];
@@ -8,8 +8,7 @@ export async function inspectCapture(page, url, path, { tileTimeout = 30_000, se
   });
 
   const tile = page.waitForResponse(
-    (response) => tileUrl.test(response.url()) && response.ok()
-      && response.headers()["content-type"]?.startsWith("image/"),
+    (response) => tileUrl.test(response.url()) && response.status() === 200,
     { timeout: tileTimeout },
   ).catch(() => null);
 
@@ -23,7 +22,7 @@ export async function inspectCapture(page, url, path, { tileTimeout = 30_000, se
   }
 
   const tileResponse = await tile;
-  if (!tileResponse) problems.push("No OpenStreetMap tile returned a successful image response");
+  if (!tileResponse) problems.push("No street map tile was returned");
   // Allow the map renderer and first traffic request to settle before the artifact is captured.
   await page.waitForTimeout(settleTime);
   await page.screenshot({ path, timeout: 10_000 });
@@ -33,7 +32,7 @@ export async function inspectCapture(page, url, path, { tileTimeout = 30_000, se
   if (!(await map.isVisible())) {
     problems.push("Map canvas is missing");
   } else if (tileResponse && !(await hasMapPixels(map))) {
-    problems.push("Map canvas looks blank despite loading OpenStreetMap tiles");
+    problems.push("Map canvas looks blank despite loading street map tiles");
   }
   return problems;
 }

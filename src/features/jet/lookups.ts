@@ -7,6 +7,7 @@ import type { AdvisoryResponse, VolcanoResponse } from "../weather/weatherData";
 import { cityOf, findPlace } from "./airportSearch";
 import { normalize } from "./places";
 import { jetText } from "./text";
+import { readAgain } from "./worldSearch";
 
 /*
  * Questions the screen cannot answer: they are read from the site's own data. The page asks the API and
@@ -17,7 +18,8 @@ export type Lookup =
   | { kind: "trip"; from: string; to: string; distanceOnly?: true; unit?: "NM" | "mi" }
   | { kind: "trip"; between: string[] }
   | { kind: "aircraft"; ident: string }
-  | { kind: "emergencies" }
+  /** `code`: only that squawk was asked for. */
+  | { kind: "emergencies"; code?: string }
   | { kind: "hazards"; volcanoes: boolean }
   | { kind: "history"; ident: string }
   /** Flights observed at one airport over one UTC day, `ago` days back. */
@@ -28,6 +30,8 @@ export interface Found {
   notice?: boolean;
   /** An aircraft in the air to show as a card, or to open. */
   flight?: Flight;
+  /** The others found with it, that one included. */
+  flights?: Flight[];
 }
 
 const TRIP = /\b(?:(?:temps|duree) (?:de |du |d'un |d')?(?:trajet|vol|voyage)|combien de temps|flight time|travel time|how long)\b/;
@@ -42,7 +46,10 @@ export function parseLookup(question: string): Lookup | undefined {
   const q = normalize(question).replace(/[?!.,]+/g, " ").replace(/\s+/g, " ").trim();
   if (/\b(?:urgences?|emergenc(?:y|ies)|detresse|7700|7600|7500)\b/.test(q)
     && /\b(?:y a|a t il|en ce moment|actuelle?s?|actuellement|en cours|quels?|liste|montre|affiche|any|are there|right now|current|list|show|dans le monde|worldwide)\b/.test(q)
-    && !/\b(?:c'est quoi|qu'est|veut dire|signifie|what is a|what does|mean|explique|explain|onglet|tab)\b/.test(q)) return { kind: "emergencies" };
+    && !/\b(?:c'est quoi|qu'est|veut dire|signifie|what is a|what does|mean|explique|explain|onglet|tab)\b/.test(q)) {
+    const codes = q.match(/\b7[567]00\b/g);
+    return { kind: "emergencies", ...(codes?.length === 1 ? { code: codes[0] } : {}) };
+  }
 
   if (/\b(?:sigmets?|airmets?|volcans?|volcano(?:es)?|cendres volcaniques|volcanic ash|turbulences?|givrage|icing|orages?|thunderstorms?|cyclones?)\b/.test(q)
     && /\b(?:y a|a t il|y a t il|quels?|quelles?|liste|ou sont|ou y|any|are there|which|where are|list)\b/.test(q)) return { kind: "hazards", volcanoes: /volcan|cendre|ash/.test(q) };
@@ -199,7 +206,7 @@ export async function airframe(ident: string, fr: boolean, world: readonly Fligh
   const known = await api.aircraftLookup(ident, signal).catch(() => null);
   signal.throwIfAborted();
   if (!known) return { answer: t("noAircraft", { ident }), notice: true };
-  const heard = world?.find((flight) => flight.icao24 === known.icao24);
+  const heard = world?.find((flight) => flight.icao24 === known.icao24 && recentPosition(flight));
   const [history, info] = await Promise.all([
     api.airframeHistory(known.icao24, signal).catch(() => null),
     // The world snapshot is minutes old: a flight that just took off is not in it yet.
@@ -223,21 +230,29 @@ export async function airframe(ident: string, fr: boolean, world: readonly Fligh
 }
 
 /** Every 7500, 7600 and 7700 being squawked in the world. */
-export async function emergencies(fr: boolean, signal: AbortSignal): Promise<Found> {
+export async function emergencies(fr: boolean, signal: AbortSignal, code?: string): Promise<Found> {
   const t = jetText(fr);
-  const feed = await api.emergencies(signal);
-  const flights = feed.states.map(liveAircraftToFlight).filter(recentPosition);
+  const all = await api.emergencies(signal);
+  const feed = code ? { ...all, states: all.states.filter((state) => state.squawk === code) } : all;
+  const heard = feed.states.map(liveAircraftToFlight);
+  let flights = heard.filter((flight) => recentPosition(flight));
+  // The feed can be a few minutes old: read its aircraft again, live, before giving up on placing them.
+  if (!flights.length) flights = (await Promise.all(heard.slice(0, 4).map((flight) => readAgain(flight, signal)))).filter((flight): flight is Flight => !!flight && (!code || flight.squawk === code) && !!emergencyInfo(flight));
   // An old position does not erase the code: name the aircraft and say how old the data is.
   if (feed.states.length && !flights.length) {
-    const heard = feed.states.slice(0, 5).map((state) => `${state.callsign?.trim() || state.icao24.toUpperCase()} (${state.squawk ?? "?"})`).join(", ");
-    return { answer: fr ? `Codes d’urgence relevés, mais avec des positions trop anciennes pour situer les avions : ${heard}.` : `Emergency codes were received, but the positions are too old to place the aircraft: ${heard}.` };
+    const names = feed.states.slice(0, 5).map((state) => `${state.callsign?.trim() || state.icao24.toUpperCase()} (${state.squawk ?? "?"})`).join(", ");
+    return { answer: fr ? `Codes d’urgence relevés, mais avec des positions trop anciennes pour situer les avions : ${names}.` : `Emergency codes were received, but the positions are too old to place the aircraft: ${names}.` };
   }
   const late = feed.status === "delayed" ? " " + t("feedLate") : "";
-  if (!flights.length) return { answer: t("noEmergency") + late };
+  if (!flights.length) {
+    const others = code ? all.states.map(liveAircraftToFlight).filter((flight) => recentPosition(flight)).length : 0;
+    const more = others ? (fr ? ` ${others} ${others > 1 ? "avions émettent" : "avion émet"} un autre code d’urgence.` : ` ${others} aircraft ${others > 1 ? "are" : "is"} squawking another emergency code.`) : "";
+    return { answer: (code ? (fr ? `Aucun avion n’émet le code ${code} en ce moment dans le flux disponible.` : `No aircraft in the available feed is squawking ${code} right now.`) : t("noEmergency")) + more + late };
+  }
   const names = flights.slice(0, 5)
     .map((flight) => `${flight.callsign || flight.registration || flight.icao24.toUpperCase()} (${flight.squawk ?? emergencyInfo(flight)?.code ?? "?"}${flight.airline_name ? `, ${flight.airline_name}` : ""})`)
     .join(", ");
-  return { answer: t(flights.length === 1 ? "oneEmergency" : "someEmergencies", { n: flights.length, names }) + late, flight: flights[0] };
+  return { answer: t(flights.length === 1 ? "oneEmergency" : "someEmergencies", { n: flights.length, names }) + late, flight: flights[0], flights };
 }
 
 const some = (items: readonly (string | null | undefined)[], max: number) => [...new Set(items.filter(Boolean) as string[])].slice(0, max).join(", ");

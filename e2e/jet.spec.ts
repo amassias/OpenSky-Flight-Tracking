@@ -49,9 +49,10 @@ test("Jet filters traffic, explains a flight and falls back without repeated req
   await ask("Open AFR123");
   await expect(panel).toBeHidden();
   await jet.click();
-  await panel.getByText("Explain this").click();
+  await panel.getByText("What it’s doing").click();
   await expect(panel.locator(".jet-answer p").last()).toContainText("descending");
-  expect(calls).toBe(1);
+  // Read from the positions: no model needed.
+  expect(calls).toBe(0);
   await ask("What is a winglet?");
   await expect(panel.getByRole("link", { name: "NASA" })).toBeVisible();
   await ask("What is a flap?");

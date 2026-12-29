@@ -1,4 +1,5 @@
 import { positionObservation } from "../flights/flightTelemetry";
+import { publishedLanding } from "../flights/flightEvents";
 import type { Airport, Flight } from "../../shared/types";
 import { emergencyInfo, routeProgress, verticalTrend } from "../../shared/utils";
 
@@ -16,6 +17,8 @@ export function flightCard(flight: Flight, airports: ReadonlyMap<string, Airport
     destination ?? { latitude: flight.arrival_latitude, longitude: flight.arrival_longitude },
     flight,
   );
+  const landing = ground ? null : publishedLanding(flight);
+  const published = landing != null && landing > nowSeconds;
   return {
     from: origin?.iata || flight.departure_airport || null,
     to: destination?.iata || flight.arrival_airport || null,
@@ -24,7 +27,7 @@ export function flightCard(flight: Flight, airports: ReadonlyMap<string, Airport
     routeKm: geometry ? Math.round(geometry.flownKm + geometry.remainingKm) : null,
     percent: unconfirmed ? null : (geometry?.percent ?? null),
     altitudeM: ground ? null : (flight.baro_altitude ?? null),
-    etaSeconds: unconfirmed || late || ground ? null : (geometry?.etaSeconds ?? null),
+    etaSeconds: published ? landing - nowSeconds : unconfirmed || late || ground ? null : (geometry?.etaSeconds ?? null),
     unconfirmed,
     late,
     emergency: emergencyInfo(flight),

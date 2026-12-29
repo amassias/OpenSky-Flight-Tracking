@@ -1,3 +1,4 @@
+import { publishedLanding } from "../flights/flightEvents";
 import { unitConversion } from "./units";
 import type { Airport, Flight, TrackPoint } from "../../shared/types";
 import { callsignsForFlightNumber, formatDuration } from "../../shared/utils";
@@ -119,10 +120,10 @@ export function local(input: string, { flight: f, traffic, fr, path, etaSeconds,
   if (/^(?:bonjour|salut|coucou|bonsoir|hello|hi|hey)(?: jet)?$/.test(q))
     return fixed("Salut ! Demande-moi un vol, un aéroport ou une question d’aviation.", "Hi! Ask me for a flight, an airport or anything about aviation.");
   if (/^(?:merci|thanks|thank you|super|top|parfait|great)(?: (?:beaucoup|jet|a lot))?$/.test(q)) return fixed("Avec plaisir !", "Any time!");
-  if (/^(?:aide|aide[- ]moi|help|tu sais faire quoi|que sais[- ]tu faire|(?:qu'est[- ]ce que )?tu peux faire(?: quoi)?|faire quoi|what can you do|do)$/.test(q))
+  if (/^(?:aide|aide[- ]moi|help|tu sais faire quoi|que sais[- ]tu faire|que peux[- ]tu faire|qu'est[- ]ce que tu (?:sais|peux) faire|what do you do|(?:qu'est[- ]ce que )?tu peux faire(?: quoi)?|faire quoi|what can you do|do)$/.test(q))
     return fixed(
-      "Je filtre la carte, j’ouvre un vol ou un aéroport et je réponds sur l’aviation. Essaie « Montre les A380 », « Ouvre Nice » ou « Quel temps fait-il à Lyon ? ».",
-      "I filter the map, open a flight or an airport and answer aviation questions. Try “Show A380s”, “Open Nice” or “What’s the weather in Lyon?”.",
+      "Je cherche des avions partout dans le monde, je raconte ce que fait un vol, je compare la météo de deux aéroports et je règle la carte. Essaie « Trouve un A380 », « Que fait cet avion ? », « Compare Nice et Lyon » ou « Surprends-moi ».",
+      "I search for aircraft worldwide, tell you what a flight has been doing, compare the weather at two airports and change the map. Try “Find an A380”, “What is this plane doing?”, “Compare Nice and Lyon” or “Surprise me”.",
     );
   if (
     /^(?:reset(?: filters)?|(?:clear|remove|drop) (?:(?:all )?(?:the |my )?)?filters?|(?:reinitialis|effac|enlev|retir|supprim|vir|annul|desactiv)(?:e|er|ez) (?:les |le |tous les |mes |ce )?filtres?|tout (?:afficher|montrer)|(?:affiche|montre)(?:[- ]moi)? tout|show (?:all|everything)|remets? tout|remettre tout|(?:affiche|montre|show)(?:[- ]moi| me)? (?:tous les |all (?:the )?)(?:avions|vols|planes|aircraft|flights))$/.test(q)
@@ -334,7 +335,9 @@ export function local(input: string, { flight: f, traffic, fr, path, etaSeconds,
   if (asks.eta.test(q)) {
     const left = formatDuration(etaSeconds);
     return left
-      ? say("Dans environ " + left + ", à la vitesse actuelle.", "In about " + left + " at the current speed.")
+      ? publishedLanding(f) != null
+        ? say("Dans environ " + left + ", d’après FlightAware.", "In about " + left + ", according to FlightAware.")
+        : say("Dans environ " + left + ", à la vitesse actuelle.", "In about " + left + " at the current speed.")
       : say("Je ne peux pas l’estimer avec ces données.", "I can’t estimate that from this data.");
   }
   if (asks.speed.test(q))

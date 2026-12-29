@@ -7,14 +7,25 @@ describe("map detail levels", () => {
   it("reveals callsign, operator and telemetry at the agreed zoom levels", () => {
     expect([6, 7, 8, 9, 10, 11, 12, 18].map(labelLevelForZoom)).toEqual([0, 0, 1, 1, 2, 2, 3, 3]);
   });
-  it("keeps the selection and rejects overlapping labels across grid boundaries", () => {
+  it("keeps the selection on its right and moves a crowded label to a free side", () => {
     const candidates = [
       { id: "a", x: 155, y: 40, width: 100, height: 30 },
       { id: "b", x: 165, y: 48, width: 100, height: 30 },
-      { id: "c", x: 300, y: 40, width: 100, height: 30 },
     ];
-    expect([...placeLabels(candidates, "b")]).toEqual(["b", "c"]);
-    expect([...placeLabels(candidates.reverse(), "b")]).toEqual(["b", "c"]);
+    const placed = placeLabels(candidates, "b");
+    expect(placed.get("b")).toBe("right");
+    expect(placed.get("a")).toBe("left");
+    expect([...placeLabels(candidates.reverse(), "b")]).toEqual([...placed]);
+  });
+  it("covers no aircraft or pin, stays off the panels, and leaves out what does not fit", () => {
+    const one = { id: "a", x: 100, y: 100, width: 80, height: 20 };
+    const wall = (x: number, y: number) => ({ x, y, width: 20, height: 20 });
+    expect(placeLabels([one], null, [wall(130, 90)]).get("a")).toBe("left");
+    expect(placeLabels([one], null, [wall(130, 90), wall(20, 90)]).get("a")).toBe("below");
+    expect(placeLabels([one], null, [], { x: 0, y: 0, width: 180, height: 200 }).get("a")).toBe("left");
+    const shut = [wall(130, 90), wall(20, 90), wall(90, 118), wall(90, 65)];
+    expect(placeLabels([one], null, shut).size).toBe(0);
+    expect(placeLabels([one], "a", shut).get("a")).toBe("right");
   });
   it("uses specific aircraft types ahead of broad weight categories", () => {
     expect(aircraftIconKind({ aircraft_type: "AT76", category: 3 })).toBe("turboprop");
@@ -70,9 +81,18 @@ describe("focus labels", () => {
     expect(ids).not.toContain("c000");
     expect(ids).toHaveLength(15);
   });
-  it("lets the selected label win a collision, then the higher priority", () => {
+  it("serves the selected label first, then the higher priority", () => {
     const box = { x: 100, y: 100, width: 100, height: 30 };
-    expect([...placeLabels([{ id: "aaa", ...box, priority: 1 }, { id: "sel", ...box, priority: 0 }, { id: "bbb", ...box, priority: 2 }], "sel")]).toEqual(["sel"]);
-    expect([...placeLabels([{ id: "aaa", ...box, priority: 1 }, { id: "bbb", ...box, priority: 2 }], null)]).toEqual(["bbb"]);
+    expect([...placeLabels([{ id: "aaa", ...box, priority: 1 }, { id: "sel", ...box, priority: 0 }, { id: "bbb", ...box, priority: 2 }], "sel")]).toEqual([["sel", "right"], ["bbb", "left"], ["aaa", "below"]]);
+    expect([...placeLabels([{ id: "aaa", ...box, priority: 1 }, { id: "bbb", ...box, priority: 2 }], null, [], { x: 118, y: 80, width: 100, height: 50 })]).toEqual([["bbb", "right"]]);
+  });
+  it("labels an emergency even where nothing is free", () => {
+    const box = { x: 100, y: 100, width: 100, height: 30 };
+    const wall = [{ x: -500, y: -500, width: 2000, height: 2000 }];
+    expect([...placeLabels([{ id: "sos", ...box, always: true }, { id: "aaa", ...box }], null, wall)]).toEqual([["sos", "right"]]);
+  });
+  it("keeps a label on its side while that side is free", () => {
+    const box = { x: 100, y: 100, width: 100, height: 30 };
+    expect([...placeLabels([{ id: "aaa", ...box }, { id: "bbb", ...box }], null, [], undefined, new Map([["bbb", "right"], ["aaa", "below"]]))]).toEqual([["aaa", "below"], ["bbb", "right"]]);
   });
 });

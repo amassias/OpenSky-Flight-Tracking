@@ -9,19 +9,20 @@ import { MapCanvas } from "./MapCanvas";
 import { RadarLayer } from "./RadarLayer";
 import { useRefreshOnChange } from "../useRefreshOnChange";
 import { useReplay } from "../../flights/replay";
+import { ScrubMarker } from "./ScrubMarker";
 import { ReplayMarker } from "./ReplayMarker";
 import { FrameListener } from "./FrameListener";
 import { useDensityEnabled, useSurfaceEnabled, useTiltEnabled, useBasemap, useCloudsEnabled, useReliefEnabled } from "../overlays";
 import { translate, useT, type TranslationKey } from "../../../shared/i18n";
 import { useMapHandle, type MapHandle } from "../mapHandle";
-import { focusLabels, labelLevelForZoom, placeLabels, type FocusReason, type LabelLevel } from "../mapLabels";
+import { focusLabels, labelLevelForZoom, steadyLabels, type FocusReason, type LabelBox, type LabelLevel, type LabelSide } from "../mapLabels";
 import { headingProjection } from "../headingProjection";
 import { destinationGuide } from "../futurePath";
 import { positionAge, positionAgeLabel, sameLiveFlight, withNewerFix } from "../../flights/flightTelemetry";
 import { useMediaQuery } from "../../../shared/hooks/useMediaQuery";
 import { Suspense, lazy, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { LngLatBounds, LayerSpecification, Map as GlMap } from "maplibre-gl";
-import { LocateFixed, Maximize2, Minimize2, Navigation, Pause, Play } from "../../../shared/components/icons";
+import { LocateFixed, MapPin, Maximize2, Minimize2, Navigation, Pause, Play } from "../../../shared/components/icons";
 import { Minus, Plus, Route } from "../../../shared/components/customIcons";
 import { nearestAirports } from "../airportMap";
 import { escapeHtml } from "../escapeHtml";
@@ -63,7 +64,7 @@ interface PlaneIconOptions {
   onGround?: boolean;
   icao24?: string;
   emergency?: boolean;
-  label?: { primary: string; secondary: string; logo?: string | null; level?: LabelLevel };
+  label?: { primary: string; secondary: string; logo?: string | null; level?: LabelLevel; side?: LabelSide };
   airborne?: boolean;
 }
 
@@ -95,7 +96,7 @@ const AIRCRAFT_MARKER_SIZE = 30;
 function planeIcon({ aircraft, heading = 0, active = false, onGround = false, icao24, emergency = false, label, airborne = false }: PlaneIconOptions): MarkerLook {
   const { model, glyph, kind, size, shape } = aircraftGlyph(aircraft);
   const labelHtml = label
-    ? `<span class="aircraft-label label-level-${label.level ?? 3}">${label.logo ? `<img class="airline-logo" src="${escapeHtml(label.logo)}" alt="" height="18" referrerpolicy="no-referrer" />` : ""}<b>${escapeHtml(label.primary)}</b><i>${escapeHtml(label.secondary)}</i></span>`
+    ? `<span class="aircraft-label label-level-${label.level ?? 3} label-${label.side ?? "right"}">${label.logo ? `<img class="airline-logo" src="${escapeHtml(label.logo)}" alt="" height="18" referrerpolicy="no-referrer" />` : ""}<b>${escapeHtml(label.primary)}</b><i>${escapeHtml(label.secondary)}</i></span>`
     : "";
   return {
     className: `aircraft-marker-wrap${active ? " aircraft-marker-selected" : ""}`,
@@ -193,6 +194,7 @@ interface AircraftMarkerProps {
   active: boolean;
   selected?: boolean;
   labelLevel?: LabelLevel;
+  labelSide?: LabelSide;
   onSelect: (flight: Flight) => void;
   onHover?: (aircraft: LiveAircraft, pointer: { x: number; y: number }) => void;
   onLeave?: (icao24: string) => void;
@@ -203,7 +205,7 @@ function areMarkersEqual(
   previous: AircraftMarkerProps,
   next: AircraftMarkerProps,
 ) {
-  if (previous.labelLevel !== next.labelLevel || previous.selected !== next.selected || previous.active !== next.active || previous.onSelect !== next.onSelect || previous.theme !== next.theme) return false;
+  if (previous.labelLevel !== next.labelLevel || previous.labelSide !== next.labelSide || previous.selected !== next.selected || previous.active !== next.active || previous.onSelect !== next.onSelect || previous.theme !== next.theme) return false;
   const a = previous.aircraft;
   const b = next.aircraft;
   // Every poll returns fresh objects, so compare the fields the marker draws
@@ -229,7 +231,7 @@ function areMarkersEqual(
     && a.emergency === b.emergency;
 }
 
-const AircraftMarker = memo(function AircraftMarker({ aircraft, active, selected, labelLevel = 0, onSelect, onHover, onLeave }: AircraftMarkerProps) {
+const AircraftMarker = memo(function AircraftMarker({ aircraft, active, selected, labelLevel = 0, labelSide, onSelect, onHover, onLeave }: AircraftMarkerProps) {
   const handle = useMapHandle();
   const units = useUnits();
   const emergency = emergencyInfo(aircraft) !== null;
@@ -240,10 +242,10 @@ const AircraftMarker = memo(function AircraftMarker({ aircraft, active, selected
     aircraft.velocity != null && !aircraft.on_ground ? speedText(aircraft.velocity, units).replace(" ", "") : null,
   ].filter(Boolean).join(", ");
   const look = useMemo(
-    () => planeIcon({ aircraft, heading: aircraftGlide.sample(aircraft, Date.now() / 1000)?.heading, active, onGround: aircraft.on_ground === true, icao24: aircraft.icao24, emergency, airborne: aircraft.on_ground === false, label: selected || labelLevel ? { primary: labelPrimary, secondary: labelSecondary, level: selected ? 3 : labelLevel, logo: selected || labelLevel >= 1 ? logo : null } : undefined }),
+    () => planeIcon({ aircraft, heading: aircraftGlide.sample(aircraft, Date.now() / 1000)?.heading, active, onGround: aircraft.on_ground === true, icao24: aircraft.icao24, emergency, airborne: aircraft.on_ground === false, label: selected || labelLevel ? { primary: labelPrimary, secondary: labelSecondary, level: selected ? 3 : labelLevel, side: labelSide, logo: selected || labelLevel >= 2 ? logo : null } : undefined }),
     // Position and heading move the element directly; only identity and state rebuild its markup.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [aircraft.icao24, aircraft.aircraft_type, aircraft.aircraft_description, aircraft.category, aircraft.aircraft_category, aircraft.military, aircraft.on_ground, active, selected, labelLevel, emergency, labelPrimary, labelSecondary, logo],
+    [aircraft.icao24, aircraft.aircraft_type, aircraft.aircraft_description, aircraft.category, aircraft.aircraft_category, aircraft.military, aircraft.on_ground, active, selected, labelLevel, labelSide, emergency, labelPrimary, labelSecondary, logo],
   );
   // A fresh fix is already some seconds old when it arrives, so start from
   // where the aircraft is now rather than where it was reported.
@@ -347,29 +349,30 @@ function TrafficAircraft({ aircraft, selectedId, followedId, previewId, labelsEn
   // Focus labels: only the selected and followed aircraft, emergencies and the few aircraft
   // nearest the centre carry a label; every other aircraft stays a plain silhouette.
   const level = labelLevelForZoom(view.zoom);
+  const [place] = useState(steadyLabels);
   const labelled = useMemo(() => {
-    if (!labelsEnabled) return new Map<string, LabelLevel>();
+    if (!labelsEnabled) return new Map<string, { level: LabelLevel; side: LabelSide }>();
     const focus = focusLabels({ aircraft, selectedId, followedId, center: view.center, zoom: view.zoom,
       inView: item => containsPoint(view.bounds, item.latitude!, item.longitude!) });
     const byId = new Map(aircraft.map(item => [item.icao24, item]));
     const priority: Record<FocusReason, number> = { selected: 4, followed: 3, emergency: 2, nearest: 1 };
-    const kept = placeLabels(focus.flatMap(({ id, reason }) => {
+    const kept = place(focus.flatMap(({ id, reason }) => {
       const item = byId.get(id)!;
       if (item.latitude == null || item.longitude == null) return [];
-      const point = map.project([item.longitude, item.latitude]);
+      const point = map.project(drawnAt(map, item));
       const detail = id === selectedId || level >= 3;
-      return [{ id, priority: priority[reason], x: point.x + 18, y: point.y - (detail ? 21 : 14),
-        width: detail ? 172 : Math.max(85, (item.callsign || item.registration || item.icao24).length * 8 + (level >= 1 ? 38 : 16)), height: detail ? 44 : 30 }];
-    }), selectedId);
-    return new Map([...kept].map(id => [id, id === selectedId ? 3 : Math.max(1, level) as LabelLevel]));
-  }, [aircraft, followedId, labelsEnabled, level, map, selectedId, view]);
+      return [{ id, priority: priority[reason], always: reason === "emergency", x: point.x, y: point.y,
+        width: detail ? 172 : (item.callsign || item.registration || item.icao24).length * 7.5 + (level >= 2 ? 36 : 6), height: detail ? 44 : level >= 2 ? 26 : 16 }];
+    }), selectedId, labelObstacles(map, aircraft), freeArea(map));
+    return new Map([...kept].map(([id, side]) => [id, { side, level: id === selectedId ? 3 : Math.max(1, level) as LabelLevel }]));
+  }, [aircraft, followedId, labelsEnabled, level, map, place, selectedId, view]);
   // Aircraft with a label or the selection keep a detailed marker; the rest are silhouettes.
   const detailedIds = useMemo(() => new Set([...labelled.keys(), ...(selectedId ? [selectedId] : [])]), [labelled, selectedId]);
   const detailed = dense ? aircraft.filter(item => detailedIds.has(item.icao24)) : aircraft;
   return <>{dense && <AircraftGlLayer aircraft={aircraft} theme={theme} previewId={previewId ?? null} excludeId={selectedId} excludeIds={detailedIds}
     onSelect={onSelect} onHover={showHover} onLeave={leaveHover} />}
     {detailed.map(item => <AircraftMarker key={item.icao24} aircraft={item} active={item.icao24 === selectedId || item.icao24 === previewId}
-      selected={item.icao24 === selectedId} labelLevel={labelled.get(item.icao24) ?? 0} onSelect={onSelect} onHover={showHover} onLeave={leaveHover} />)}</>;
+      selected={item.icao24 === selectedId} labelLevel={labelled.get(item.icao24)?.level ?? 0} labelSide={labelled.get(item.icao24)?.side} onSelect={onSelect} onHover={showHover} onLeave={leaveHover} />)}</>;
 }
 
 /** Whether a position is inside the camera's bounds, which may reach past +-180 with world copies. */
@@ -441,6 +444,41 @@ function getSafeInsets(map: GlMap): Insets {
   if (workspace.classList.contains("has-dock")) insets.left += width("--dock-width", 392) + edge;
   if (workspace.classList.contains("traffic-open")) insets.right += width("--traffic-width", 360) + edge;
   return insets;
+}
+
+/** The part of the map no panel covers. */
+function freeArea(map: GlMap): LabelBox {
+  const { left, top, right, bottom } = getSafeInsets(map);
+  const { clientWidth, clientHeight } = map.getContainer();
+  const under = Math.max(top, 60);
+  return { x: left - 12, y: under, width: clientWidth - left - right + 24, height: clientHeight - under - bottom + 12 };
+}
+
+/** Where the map draws an aircraft now, ahead of its last fix, as [longitude, latitude] in the copy of the world on screen. */
+function drawnAt(map: GlMap, item: LiveAircraft): [number, number] {
+  const [latitude, longitude] = aircraftGlide.sample(item, Date.now() / 1000)?.position ?? [item.latitude!, item.longitude!];
+  return [unwrapLongitude(map.getCenter().lng, longitude), latitude];
+}
+
+/** What a label must not cover: every aircraft on screen, the airport pins and the buttons over the map. */
+function labelObstacles(map: GlMap, aircraft: readonly LiveAircraft[]): LabelBox[] {
+  const container = map.getContainer();
+  const boxes: LabelBox[] = [];
+  for (const item of aircraft) {
+    if (item.latitude == null || item.longitude == null) continue;
+    const { x, y } = map.project(drawnAt(map, item));
+    if (x > -20 && y > -20 && x < container.clientWidth + 20 && y < container.clientHeight + 20) boxes.push({ x: x - 10, y: y - 10, width: 20, height: 20 });
+  }
+  const origin = container.getBoundingClientRect();
+  for (const pin of container.querySelectorAll(".airport-pin")) {
+    const { x, y, width, height } = pin.getBoundingClientRect();
+    boxes.push({ x: x - origin.x, y: y - origin.y, width: width + (pin.querySelector("b") ? 30 : 0), height });
+  }
+  for (const panel of container.closest(".workspace")?.querySelectorAll(".map-control-group, .nearby-airports-control > button, .map-status, .traffic-reopen, .dock-bar, .emergency-banner") ?? []) {
+    const { x, y, width, height } = panel.getBoundingClientRect();
+    boxes.push({ x: x - origin.x, y: y - origin.y, width, height });
+  }
+  return boxes;
 }
 
 /** Moves the camera to `center` at the shared `viewZoom`, flying there unless motion is reduced. */
@@ -1249,6 +1287,7 @@ export function FlightMap({
         {weatherOn && <Suspense fallback={null}><WeatherOverlay /></Suspense>}
         <FrameListener />
         {selectedFlight && <ReplayMarker path={track?.track.path} size={AIRCRAFT_MARKER_SIZE} keepInSight={keepInFreeArea} look={(heading, onGround) => planeIcon({ aircraft: selectedFlight, heading, onGround, active: true, airborne: !onGround, icao24: selectedFlight.icao24 })} />}
+        {selectedFlight && <ScrubMarker path={track?.track.path} />}
         <BoundsReporter onBounds={handleVisible} />
         <MapViewClasses labelsEnabled={labelsEnabled} />
         <MapController
@@ -1291,7 +1330,7 @@ export function FlightMap({
         <button type="button" className="toolbar-button" aria-label={t("toolbar.nearby")} aria-expanded={nearbyOpen} aria-controls="nearby-airports-panel" onClick={() => {
           onNearbyOpenChange?.(!nearbyOpen);
           if (!nearbyOpen && !userLocation) requestLocation();
-        }}><LocateFixed size={14} aria-hidden="true" /><span>{t("toolbar.nearby")}</span></button>
+        }}><MapPin size={14} aria-hidden="true" /><span>{t("toolbar.nearby")}</span></button>
         {nearbyOpen && <section id="nearby-airports-panel" className="nearby-airports-panel" aria-label={t("toolbar.nearby")}>
           <header className="map-menu-header"><strong>{t("near.title")}</strong><button type="button" className="icon-button" aria-label={t("toolbar.close", { name: t("toolbar.nearby") })} onClick={() => { onNearbyOpenChange?.(false); nearbyControl.current?.querySelector("button")?.focus(); }}>×</button></header>
           {!userLocation ? <p role="status">{locationError ? t(locationError) : t("above.locating")}</p>

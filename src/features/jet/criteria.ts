@@ -87,10 +87,10 @@ const KNOWN_WORDS = new Set(
  moi me nous toi tu te peux pourrais peut je j ai as a t y il elle ils en est ce que qu quoi c qui quel quels quelle quelles lequel laquelle
  un une des du de la le les l d s au aux ou sur dans et avec par pour plus tres pas aussi bien alors seulement uniquement juste tous toutes tout toute
  vol vols avion avions appareil appareils compagnie compagnies aerienne aeriennes aerien ligne lignes
- ici la vue ecran carte zone coin moment actuellement maintenant cette cet mon ma visible visibles autour proche stp svp plait s te vous
+ ici la vue ecran carte zone coin moment actuellement maintenant cette cet mon ma visible visibles autour proche stp svp plait s te vous ciel
  volent vole volant passe passent circulent va vont
  find search show me filter give get list display see look for want would like can could you please i there is are any some the an of in on at my this view map screen area right now here currently
- and chez ca which what who one ones only just all flight flights plane planes aircraft airplane airplanes airline airlines carrier carriers company companies flying being s that jet`
+ and chez ca which what who one ones only just all flight flights plane planes aircraft airplane airplanes airline airlines carrier carriers company companies flying being s that jet sky`
     .split(/\s+/),
 );
 const FLIGHT_WORDS = ["compagnie", "compagnies", "aerienne", "aeriennes", "avions", "appareil", "aircraft", "airline", "airlines", "carrier", "company", "flights", "planes"];
@@ -113,7 +113,7 @@ const SORTS: [RegExp, Sort][] = [
   [/\b(?:le |la |les |the )?(?:plus (?:rapides?|vite)|fastest)\b/, "fastest"],
   [/\b(?:le |la |les |the )?(?:plus (?:lente?s?|lentement)|slowest)\b/, "slowest"],
 ];
-const TO = "vers|pour|a destination d(?:es|e|u)?|en direction d(?:es|e|u)?|(?:qui )?(?:vont|va|allant|arrivent|arrivant|atterrissent|se posent) (?:a|au|aux|en|vers)|(?:going|headed|bound|flying) (?:to|for)|(?:landing|arriving) (?:at|in)|to";
+const TO = "vers|pour|a destination d(?:es|e|u)?|en direction d(?:es|e|u)?|(?:qui )?(?:vont|va|allant|arrivent|arrivant|atterrissent|se posent)(?: bientot)? (?:a|au|aux|en|vers)|qui (?:arrive|atterrit|se pose)(?: bientot)? (?:a|au|aux|en)|(?:going|headed|bound|flying) (?:to|for)|(?:landing|arriving) (?:at|in)|to";
 const FROM = "au depart d(?:e|u|es)?|depuis|en provenance d(?:es|e|u)?|(?:qui )?(?:viennent|vient|venant|partent|partant|partis?) d[eu]|(?:coming|departing|departed) from|from";
 const END = "(?= (?:ici|la|here|now|soon|bientot|maintenant|actuellement|en ce moment|stp|svp|please)\\b| (?:" + FROM + "|" + TO + ") |$)";
 const toPlace = new RegExp(`\\b(?:${TO}) (.+?)${END}`);
@@ -125,6 +125,15 @@ const GENERIC_END = / (?:air lines|airlines?|airways|aviation|international|line
 const COMMON = new Set(["hello", "mango", "peach", "viva", "niki", "l", "88", "direct", "national", "regional", "royal", "central", "air", "american", "euroline"]);
 
 const catalogue = new Map(Object.values(OPERATORS).map(([, name]) => [plain(name), name]));
+/** "Qatar" for Qatar Airways, whether or not one of its aircraft is in view. A brand two airlines share names neither. */
+const brands = new Map<string, string | null>();
+for (const [, name] of Object.values(OPERATORS)) {
+  if (!/ (?:airlines?|airways|air lines)$/i.test(name)) continue;
+  const brand = plain(name).replace(/ (?:air lines|airlines?|airways)$/, "");
+  if (brand.length > 3 && !catalogue.has(brand) && !nationality(brand)) brands.set(brand, brands.has(brand) ? null : name);
+}
+/** "Un vol pour Alaska" and "from Qatar" name places. */
+const PLACE_BEFORE = "(?:to|from|in|at|near|over|for|de|du|vers|pour|a|au|aux|en|depuis|sur|pres de)";
 function airlineIn(q: string, traffic: readonly Flight[]) {
   const names = new Map(catalogue);
   for (const flight of traffic) {
@@ -134,6 +143,8 @@ function airlineIn(q: string, traffic: readonly Flight[]) {
     const brand = plain(name).replace(GENERIC_END, "");
     if (brand.length > 2 && !nationality(brand)) names.set(brand, brand.length === plain(name).length ? name : brand);
   }
+  for (const [brand, name] of brands)
+    if (name && !names.has(brand) && ` ${q} `.includes(` ${brand} `) && !new RegExp(`\\b${PLACE_BEFORE} ${brand}\\b`).test(q)) names.set(brand, name);
   let best = "";
   for (const known of names.keys())
     if (known.length > best.length && known.length > 2 && !COMMON.has(known) && !NATIONALITY.has(known) && ` ${q} `.includes(` ${known} `)) best = known;
@@ -279,7 +290,8 @@ export function parse(question: string, traffic: readonly Flight[], previous?: C
   const constrainedRank = slots.sort && (slots.minFt != null || slots.maxFt != null || slots.moving);
   if (!constrainedRank && !opens && !verb && !about && !slots.duration && !(slots.from && slots.to && asked.includes("nonstop")) && !HERE.test(asked)) return;
   // The biggest aircraft there is, or the biggest one here? Without a hint, that is general knowledge.
-  if (!constrainedRank && (slots.sort === "largest" || slots.sort === "smallest") && !verb && !HERE.test(asked)) return;
+  const aloft = /\b(?:en vol|dans le ciel|en ce moment|actuellement|in the (?:air|sky)|right now|flying(?: now)?)\b/.test(asked);
+  if (!constrainedRank && (slots.sort === "largest" || slots.sort === "smallest") && !verb && !HERE.test(asked) && !aloft) return;
   const shows = /\b(?:filtre[r]?|filter|uniquement|seulement|only)\b/.test(asked)
     || (/\b(?:montre[rs]?|affiche[r]?|voir|show|display|see)\b/.test(asked) && !/\b(?:un|une|one|a|an)\b/.test(asked.replace(/\b(?:y )?a t (?:il|elle)\b/g, "")));
   // "Le plus rapide du monde" with nothing else is general knowledge, not a search of the sky right now.

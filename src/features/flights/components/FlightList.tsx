@@ -63,6 +63,7 @@ const FlightCard = memo(function FlightCard({ flight, selected, onSelect, onPrev
   const emergency = emergencyInfo(flight);
   const trend = flight.on_ground ? null : verticalTrend(flight.vertical_rate);
   const airframe = [flight.registration_source === "schedule" ? null : flight.registration, flight.data_source === "live-nearby" ? null : flight.aircraft_type].filter(Boolean).join(", ");
+  const tail = [flight.registration_source === "schedule" || flight.registration === flight.callsign ? null : flight.registration, flight.aircraft_type].filter(Boolean).join(", ");
   const live = now != null;
   const operator = flight.airline_name || (!live ? airframe : null);
   const flightNumber = flightNumberForCallsign(flight.callsign);
@@ -88,16 +89,16 @@ const FlightCard = memo(function FlightCard({ flight, selected, onSelect, onPrev
           {operator && <span className="airline">{operator}{!live && flight.airline_name && airframe ? <span className="row-airframe">, {airframe}</span> : null}</span>}
         </span>
         <span className="route mono">
-          {live && flight.data_source === "live-nearby"
-            ? [flight.registration_source === "schedule" ? null : flight.registration, flight.aircraft_type].filter(Boolean).join(", ")
-            : flight.data_source === "live-nearby" ? flight.aircraft_type || "" : routeLabel(flight)}
+          {live && flight.data_source === "live-nearby" ? null : flight.data_source === "live-nearby" ? flight.aircraft_type || "" : routeLabel(flight)}
           {/* The hover preview names the model; the list gives it to keyboard and screen-reader users. */}
           {model && <span className="sr-only"> {model}</span>}
         </span>
         <span className="flight-meta">
           {emergency
             ? <span className="flight-emergency"><TriangleAlert size={11} aria-hidden="true" /> {emergency.code}: {emergency.label}</span>
-            : <span className={`flight-status-label status-text-${statusKey}`}>{status}</span>}
+            // In the live list flying is the rule: only the exceptions are written, screen readers hear all.
+            : <span className={live && statusKey === "airborne" ? "sr-only" : `flight-status-label status-text-${statusKey}`}>{status}</span>}
+          {live && flight.data_source === "live-nearby" && tail && <span className="mono">{tail}</span>}
           {now != null && age != null && age > LATE_AFTER_SECONDS && <span className={`flight-position-age freshness-${freshness}`} title={t("list.ageTitle")}>{positionAgeLabel(age)}</span>}
           {where && <span className="flight-bearing mono" title={t(fromYou ? "list.fromYou" : "list.fromCentre")}>{where}</span>}
           {time != null && <span className="flight-time">{formatTime(time)} UTC</span>}

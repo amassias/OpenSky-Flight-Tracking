@@ -1,4 +1,4 @@
-// Captures the production build against real OpenStreetMap tiles and the live API.
+// Captures the production build against real map tiles and the live API.
 // Each capture checks the basemap, interface and CSP. Screenshot artifacts remain
 // available for human comparison because traffic and real tiles change over time.
 // Locally: `npm run build && npm run capture:real`.

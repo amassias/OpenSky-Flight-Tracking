@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { LayerSpecification } from "maplibre-gl";
 import type { Airport } from "../../../shared/types";
 import { LAYERS, addLayerInOrder, useGeoJsonLayers } from "../mapLayers";
+import { tileListFailed, type MapSourceError } from "../basemap";
 import { useMapHandle } from "../mapHandle";
 import { setOverlayInfo } from "../overlays";
 import { SURFACE_ATTRIBUTION, SURFACE_TILES_SOURCE, SURFACE_TILES_URL, RUNWAY_MIN_ZOOM, SURFACE_MIN_ZOOM, fetchRunways, fetchSurface, surfaceTileLayers } from "../airportSurface";
@@ -28,9 +29,8 @@ export function SurfaceLayer({ airport }: { airport: Pick<Airport, "icao" | "lat
     map.addSource(SURFACE_TILES_SOURCE, { type: "vector", url: SURFACE_TILES_URL, attribution: SURFACE_ATTRIBUTION });
     const layers = surfaceTileLayers(SURFACE_TILES_SOURCE);
     for (const layer of layers) addLayerInOrder(map, layer);
-    // A failed TileJSON request carries no source id, only the address that failed.
-    const onError = (event: { sourceId?: string; error?: { url?: string; message?: string } }) => {
-      if (event.sourceId === SURFACE_TILES_SOURCE || `${event.error?.url ?? ""}${event.error?.message ?? ""}`.includes("openfreemap")) setTilesFailed(true);
+    const onError = (event: MapSourceError) => {
+      if (event.sourceId === SURFACE_TILES_SOURCE || tileListFailed(event, SURFACE_TILES_SOURCE)) setTilesFailed(true);
     };
     const onData = (event: { sourceId?: string; tile?: unknown }) => { if (event.sourceId === SURFACE_TILES_SOURCE && event.tile) setTilesFailed(false); };
     map.on("error", onError);

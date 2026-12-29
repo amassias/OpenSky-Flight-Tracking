@@ -1,10 +1,19 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { Airport, Flight } from "../../shared/types";
 import { lastWith, type Turn } from "./history";
-import { references } from "./evidence";
+import { aircraftModel } from "../../shared/aircraftIdentity";
+import { altitudeText, speedText, useUnits } from "../../shared/units";
+import { recentPosition, references } from "./evidence";
 import { JetThinking } from "./JetThinking";
 import { ResultCard } from "./ResultCard";
 import { jetText, useJetText } from "./text";
+
+/** What the ranking was about, or else the altitude. */
+function measure(flight: Flight | undefined, sort: string | undefined, units: ReturnType<typeof useUnits>) {
+  if (!flight) return "";
+  if (sort === "fastest" || sort === "slowest") return flight.velocity == null ? "" : speedText(flight.velocity, units);
+  return flight.on_ground || flight.baro_altitude == null ? "" : altitudeText(flight.baro_altitude, units);
+}
 
 interface Props {
   turns: readonly Turn[];
@@ -14,7 +23,7 @@ interface Props {
   busy: boolean;
   traffic: readonly Flight[];
   airports?: ReadonlyMap<string, Airport>;
-  view: (turn: Turn) => void;
+  view: (turn: Turn, target?: Turn["result"]) => void;
   /** Takes back the last change to the map, as long as it can be. */
   undo?: () => void;
 }
@@ -43,6 +52,7 @@ export function Conversation({ turns, asked, draft, reading, busy, traffic, airp
     observer.observe(last);
     return () => observer.disconnect();
   }, [turns, asked]);
+  const units = useUnits();
   const latestResult = lastWith(turns, "result");
   return (
     <div
@@ -78,6 +88,23 @@ export function Conversation({ turns, asked, draft, reading, busy, traffic, airp
                 disabled={busy}
                 open={() => view(turn)}
               />
+            )}
+            {turn.table && (
+              <table className="jet-table">
+                <thead><tr><td />{turn.table.columns.map((name) => <th key={name} scope="col">{name}</th>)}</tr></thead>
+                <tbody>{turn.table.rows.map((row) => <tr key={row.label}><th scope="row">{row.label}</th>{row.values.map((value, n) => <td key={n}>{value}</td>)}</tr>)}</tbody>
+              </table>
+            )}
+            {!!turn.others?.length && i === turns.length - 1 && (
+              <ul className="jet-others">
+                {turn.others.map((item) => (
+                  <li key={item.icao24}><button type="button" disabled={busy} onClick={() => view(turn, item)} aria-label={`${jetText(turn.fr)("view")}: ${item.callsign}`}>
+                    <strong>{item.callsign}</strong>
+                    <span>{[item.label, aircraftModel(item.details) ?? item.details].filter(Boolean).join(", ")}</span>
+                    <span>{measure(traffic.find((flight) => flight.icao24 === item.icao24 && recentPosition(flight)), turn.criteria?.sort, units)}</span>
+                  </button></li>
+                ))}
+              </ul>
             )}
           </article>
         );

@@ -39,21 +39,9 @@ export function altitudeProfile(input: TrackPoint[]) {
   const missing = [0];
   for (const point of coordinates) missing.push(missing[missing.length - 1] + (point.altitude == null ? 1 : 0));
   const paths = new Map<string, string[]>();
-  const areas: string[] = [];
-  let area = "", areaStart = 0, areaLast = 0;
-  const closeArea = () => {
-    if (area) areas.push(`${area} L${areaLast},${PROFILE_HEIGHT - PROFILE_PAD} L${areaStart},${PROFILE_HEIGHT - PROFILE_PAD} Z`);
-    area = "";
-  };
   samples.forEach((index, offset) => {
     const point = coordinates[index], previous = offset ? coordinates[samples[offset - 1]] : null;
     const connected = previous && previous.altitude != null && point.altitude != null && missing[index + 1] === missing[previous.index];
-    if (!connected) closeArea();
-    if (point.altitude != null) {
-      if (!area) { area = `M${point.x},${point.y}`; areaStart = point.x; }
-      else area += ` L${point.x},${point.y}`;
-      areaLast = point.x;
-    }
     if (connected && previous) {
       const color = altitudeColor((previous.altitude! + point.altitude!) / 2);
       const commands = paths.get(color) ?? [];
@@ -61,7 +49,6 @@ export function altitudeProfile(input: TrackPoint[]) {
       paths.set(color, commands);
     }
   });
-  closeArea();
   // Colour stops follow the plotted samples, so the line blends between bands instead of stepping.
   const stops = samples.filter(index => coordinates[index].altitude != null).map(index => ({
     offset: (coordinates[index].x - PROFILE_PAD) / (PROFILE_WIDTH - 2 * PROFILE_PAD), color: altitudeColor(coordinates[index].altitude),
@@ -70,7 +57,7 @@ export function altitudeProfile(input: TrackPoint[]) {
   const ticks = (max === min ? [min] : [min, (min + max) / 2, max]).map(altitude => ({ altitude, y: yAt(altitude) }));
   const bands = new Set(coordinates.map(point => altitudeBand(point.altitude)));
   return { min, max, scaleMin, scaleMax, start, end, points, coordinates, sampleCount: samples.length, stops, ticks, bands,
-    paths: [...paths].map(([color, commands]) => ({ color, d: commands.join(" ") })), area: areas.join(" ") };
+    paths: [...paths].map(([color, commands]) => ({ color, d: commands.join(" ") })) };
 }
 
 export function nearestProfileTime(times: number[], target: number): number {

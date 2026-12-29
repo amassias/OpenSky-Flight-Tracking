@@ -30,6 +30,7 @@ test('operator marks decode and unidentified aircraft have plain labels', async 
     const body = path === '/api/live-flights' ? {states:flights,time:now,count:flights.length} : path === '/api/health' ? {live_available:true} : {success:true,configurations:[],track:{path:[]},airframe:{},history:[],sources:[]};
     return route.fulfill({json:body});
   });
+  await page.route('https://tiles.openfreemap.org/**', route => route.abort());
   await page.route('https://tile.openstreetmap.org/**', route => route.fulfill({ contentType: 'image/png', body: png }));
   await page.route('**/airline-logos/operators/CSW.png', route => route.abort());
   await page.route('https://api.planespotters.net/**',r=>r.fulfill({json:{photos:[]}}));

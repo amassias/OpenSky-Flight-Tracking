@@ -1,8 +1,9 @@
-import { useId, useMemo, useState, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import type { TrackPoint } from "../../../shared/types";
 import { altitudeColor, formatAltitude } from "../../../shared/utils";
 import { useT, translate } from "../../../shared/i18n";
 import { useUnits } from "../../../shared/units";
+import { setScrub } from "../scrub";
 import { altitudeProfile, nearestProfileTime, PROFILE_WIDTH as width, PROFILE_HEIGHT as height, PROFILE_PAD as pad } from "../altitudeProfile";
 
 
@@ -11,12 +12,23 @@ export function AltitudeChart({ points }: { points: TrackPoint[] }) {
   const units = useUnits();
   const t = useT();
   const utcDay = new Intl.DateTimeFormat(translate("format.locale"), { timeZone: "UTC", day: "2-digit", month: "short" });
-  const fillId = useId();
-  const [inspectedIndex, setInspectedIndex] = useState<number | null>(null);
+  /** The instant under the pointer, not its rank: a fuller trace can arrive meanwhile. */
+  const [inspectedTime, setInspectedTime] = useState<number | null>(null);
   const chart = useMemo(() => altitudeProfile(points), [points]);
   const times = useMemo(() => chart?.points.map(point => point[0]) ?? [], [chart]);
+  // The map marks the same instant; leaving the chart clears it.
+  useEffect(() => { setScrub(inspectedTime); return () => setScrub(null); }, [inspectedTime]);
+  // A finger leaves no pointer behind: touching anything else ends the reading.
+  const root = useRef<HTMLDivElement>(null);
+  const inspecting = inspectedTime != null;
+  useEffect(() => {
+    if (!inspecting) return;
+    const outside = (event: Event) => { if (!root.current?.contains(event.target as Node)) setInspectedTime(null); };
+    document.addEventListener("pointerdown", outside, true);
+    return () => document.removeEventListener("pointerdown", outside, true);
+  }, [inspecting]);
   if (!chart) return null;
-  const index = Math.min(inspectedIndex ?? chart.points.length - 1, chart.points.length - 1);
+  const index = inspectedTime == null ? chart.points.length - 1 : nearestProfileTime(times, inspectedTime);
   const point = chart.coordinates[index];
   const label = point.altitude == null ? t("chart.noAltitude") : formatAltitude(point.altitude);
   const readout = t("chart.readout", { day: utcDay.format(point.time*1000), time: utcTime(point.time), altitude: label });
@@ -34,26 +46,25 @@ export function AltitudeChart({ points }: { points: TrackPoint[] }) {
   function inspectPointer(event: PointerEvent<SVGRectElement>) {
     const bounds = event.currentTarget.getBoundingClientRect();
     const ratio = Math.max(0, Math.min(1, (event.clientX - bounds.left) / Math.max(1, bounds.width)));
-    setInspectedIndex(nearestProfileTime(times, chart!.start + ratio * (chart!.end - chart!.start)));
+    setInspectedTime(times[nearestProfileTime(times, chart!.start + ratio * (chart!.end - chart!.start))]);
   }
-  return <div className="altitude-profile">
+  return <div className="altitude-profile" ref={root}>
     <div className="chart-summary"><div><span className="chart-series-key" />{t("panel.altitude")} ({units === "aviation" ? "ft" : "m"}) <strong>{label}</strong></div><time dateTime={new Date(point.time * 1000).toISOString()}>{utcDay.format(point.time * 1000)}, {utcTime(point.time).slice(0,5)} UTC</time></div>
     <svg className="altitude-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={t("chart.aria", { min: formatAltitude(chart.min), max: formatAltitude(chart.max) })}>
       <title>{t("chart.help")}</title>
-      <defs><linearGradient id={fillId} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="var(--accent)" stopOpacity=".18" /><stop offset="100%" stopColor="var(--accent)" stopOpacity="0" /></linearGradient></defs>
       {ticks.map(tick => <g key={tick.y} className="chart-grid"><line x1={pad} x2={width-pad} y1={tick.y} y2={tick.y} /><text x={pad-10} y={tick.y+6} textAnchor="end">{tick.label}</text></g>)}
-      <path d={chart.area} fill={`url(#${fillId})`} />
       {chart.paths.map(path => <path key={path.color} d={path.d} fill="none" stroke="var(--accent)" strokeWidth="3" vectorEffect="non-scaling-stroke" strokeLinecap="round" />)}
       {chart.coordinates.length <= 40 && chart.coordinates.map(sample => sample.altitude != null && <circle key={sample.index} className="altitude-sample" cx={sample.x} cy={sample.y} r="3" fill="var(--accent)" pointerEvents="none" />)}
-      {inspectedIndex != null && <g className="altitude-hover" pointerEvents="none">
+      {inspectedTime != null && <g className="altitude-hover" pointerEvents="none">
         <line className="altitude-hover-line" x1={point.x} x2={point.x} y1={pad} y2={height - pad} />
         {point.altitude != null && <circle className="altitude-hover-dot" cx={point.x} cy={point.y} r="4" fill={altitudeColor(point.altitude)} />}
       </g>}
-      <rect className="altitude-hover-target" x={pad} y="0" width={width-pad*2} height={height} fill="transparent" onPointerMove={inspectPointer} onPointerDown={inspectPointer} />
+      <rect className="altitude-hover-target" x={pad} y="0" width={width-pad*2} height={height} fill="transparent" onPointerMove={inspectPointer} onPointerDown={inspectPointer}
+        onPointerLeave={event => { if (event.pointerType === "mouse") setInspectedTime(null); }} />
     </svg>
     <div className="chart-time-axis">{[chart.start, (chart.start + chart.end) / 2, chart.end].map((time, i) => <time key={i} dateTime={new Date(time*1000).toISOString()}>{axisLabel(time)}</time>)}</div>
     {/* The pointer reads the curve itself; this is the same thing for the keyboard. */}
-    <input className="chart-inspector" type="range" min="0" max={chart.points.length-1} value={index} aria-label={t("chart.inspectAria")} aria-valuetext={readout} onChange={event => setInspectedIndex(Number(event.target.value))} />
-    {inspectedIndex != null && <output className="altitude-hover-readout" aria-live="off" aria-label={t("chart.selected")}>{readout}</output>}
+    <input className="chart-inspector" type="range" min="0" max={chart.points.length-1} value={index} aria-label={t("chart.inspectAria")} aria-valuetext={readout} onChange={event => setInspectedTime(times[Number(event.target.value)])} onBlur={() => setInspectedTime(null)} />
+    {inspectedTime != null && <output className="altitude-hover-readout" aria-live="off" aria-label={t("chart.selected")}>{readout}</output>}
   </div>;
 }

@@ -144,6 +144,12 @@ describe("routeProgress", () => {
     expect(nearDestination.etaSeconds!).toBeLessThan(1_800);
   });
 
+  it("gives no arrival estimate from the speed of a climb", async () => {
+    const { routeProgress } = await import("./utils");
+    expect(routeProgress(paris, telAviv, { latitude: 48.7, longitude: 3.2, velocity: 115, vertical_rate: 8 })!.etaSeconds).toBeNull();
+    expect(routeProgress(paris, telAviv, { latitude: 40, longitude: 24, velocity: 240, vertical_rate: 0 })!.etaSeconds).toBeGreaterThan(0);
+  });
+
   it("is 0% on the origin apron and 100% at the destination", async () => {
     const { routeProgress } = await import("./utils");
     expect(routeProgress(paris, telAviv, { ...paris, velocity: 0 })!.percent).toBeCloseTo(0, 0);

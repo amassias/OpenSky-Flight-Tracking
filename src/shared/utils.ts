@@ -261,10 +261,10 @@ export function bearingDeg(a: [number, number], b: [number, number]): number {
 const COMPASS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
 
 /** 16-point compass name for a heading in degrees. */
-export function compassPoint(degrees: number): string {
+export function compassPoint(degrees: number, french = translate("format.locale") === "fr-FR"): string {
   const point = COMPASS[Math.round((((degrees % 360) + 360) % 360) / 22.5) % 16];
   // French writes west as "O".
-  return translate("format.locale") === "fr-FR" ? point.replaceAll("W", "O") : point;
+  return french ? point.replaceAll("W", "O") : point;
 }
 
 /** "2h 05m" / "42 min" for a duration in seconds; null when it makes no sense. */
@@ -304,7 +304,7 @@ export interface RouteProgress {
 export function routeProgress(
   origin: { latitude?: number | null; longitude?: number | null } | null | undefined,
   destination: { latitude?: number | null; longitude?: number | null } | null | undefined,
-  position: { latitude?: number | null; longitude?: number | null; velocity?: number | null },
+  position: { latitude?: number | null; longitude?: number | null; velocity?: number | null; vertical_rate?: number | null },
 ): RouteProgress | null {
   const points = [origin, destination, position];
   if (points.some((point) => point?.latitude == null || point?.longitude == null || !Number.isFinite(point.latitude) || !Number.isFinite(point.longitude) || Math.abs(point.latitude) > 90 || Math.abs(point.longitude) > 180)) return null;
@@ -314,11 +314,13 @@ export function routeProgress(
   const directKm = distanceKm([origin!.latitude!, origin!.longitude!], [destination!.latitude!, destination!.longitude!]);
   if (total < 1 || directKm < 1 || total / directKm > 1.6) return null;
   const speed = position.velocity;
+  // The speed of a climb says nothing about the hours of cruise that follow.
+  const climbing = (position.vertical_rate ?? 0) > 2.5 && remainingKm > 150;
   return {
     percent: (flownKm / total) * 100,
     flownKm,
     remainingKm,
-    etaSeconds: speed != null && speed > 50 ? (remainingKm * 1000) / speed : null,
+    etaSeconds: speed != null && speed > 50 && !climbing ? (remainingKm * 1000) / speed : null,
   };
 }
 

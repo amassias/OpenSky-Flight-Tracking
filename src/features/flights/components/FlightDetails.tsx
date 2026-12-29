@@ -1,9 +1,10 @@
+import { useNowSeconds } from "../../map/aircraftMotion";
 import { useMediaQuery } from "../../../shared/hooks/useMediaQuery";
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { motion, useDragControls } from "motion/react";
 import { LEAVE, PANEL_SPRING, SHEET_SPRING } from "../../../shared/springs";
 import { Bookmark } from "../../../shared/components/customIcons";
-import { ChevronDown, Copy, Plane, Share2, TrendDown, TrendUp, TriangleAlert, X } from "../../../shared/components/icons";
+import { ChevronDown, Copy, Maximize2, Minimize2, Plane, Share2, TrendDown, TrendUp, TriangleAlert, X } from "../../../shared/components/icons";
 import type { AircraftPhoto } from "../../../shared/api";
 import type { Airport, Flight, TrackResponse } from "../../../shared/types";
 import { bearingDeg, compassPoint, distanceKm, emergencyInfo, flightNumberForCallsign, formatAltitude, formatDuration, formatSpeed, routeProgress, statusLabel, verticalTrend } from "../../../shared/utils";
@@ -12,7 +13,7 @@ import { PositionObservation } from "../../../shared/components/PositionObservat
 import { translate, useT } from "../../../shared/i18n";
 import { hasAirframeRecord } from "../airframe";
 import { useAirframeHistory } from "../hooks/useAirframeHistory";
-import { operationsMatchFlight } from "../flightEvents";
+import { operationsMatchFlight, publishedLanding } from "../flightEvents";
 import { AircraftCabin } from "./AircraftCabin";
 import { aircraftModel } from "../../../shared/aircraftIdentity";
 import { hasExportableTrace, traceFileName, traceToCsv, traceToGpx, type TraceFormat } from "../traceExport";
@@ -89,7 +90,7 @@ function formatDelay(value?: number | null) {
 /** Name an airport the way a board would: "Paris", not "Paris Charles de Gaulle Airport". */
 function shortAirportName(name?: string | null, fallback = translate("status.unknown")) {
   if (!name) return fallback;
-  return name.replace(/\s*\([A-Z]{3}\).*$/, "").replace(/\b(international|intl\.?|airport|aeroporto|aéroport|flughafen)\b/gi, "").replace(/\s{2,}/g, " ").trim() || name;
+  return name.replace(/\s*\([A-Z]{3}\).*$/, "").replace(/\b(international|intl\.?|airport|aeroporto|aéroport|flughafen)\b/gi, "").replace(/\s{2,}/g, " ").replace(/\s+\)/g, ")").trim() || name;
 }
 
 function RouteEndpoint({ role, icao, iata, name, time, align }: { role: string; icao?: string | null; iata?: string | null; name?: string | null; time?: string; align: "start" | "end" }) {
@@ -130,7 +131,6 @@ function RouteProgressBar({ progress, pending }: { progress: number | null; pend
   );
 }
 
-/** The airframe hex as a button that puts it on the clipboard. */
 function downloadTrace(track: TrackResponse | undefined, name: string, format: TraceFormat) {
   const body = format === "gpx" ? traceToGpx(track, name) : traceToCsv(track);
   const url = URL.createObjectURL(new Blob([body], { type: format === "gpx" ? "application/gpx+xml" : "text/csv" }));
@@ -141,6 +141,49 @@ function downloadTrace(track: TrackResponse | undefined, name: string, format: T
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** Everything that leaves the page from this flight, behind one button. */
+function ShareMenu({ onLink, onImage }: { onLink: () => void; onImage: () => void }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: Event) => { if (!root.current?.contains(event.target as Node)) setOpen(false); };
+    // Escape closes the menu before the panel under it.
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      setOpen(false);
+      root.current?.querySelector("button")?.focus();
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape, true);
+    return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape, true); };
+  }, [open]);
+  const choose = (action: () => void) => () => {
+    root.current?.querySelector("button")?.focus();
+    setOpen(false);
+    action();
+  };
+  return (
+    <div className="share-menu" ref={root}>
+      <button type="button" className="icon-button" aria-expanded={open} onClick={() => setOpen(!open)} aria-label={t("panel.share")} title={t("panel.share")}><Share2 size={16} /></button>
+      {open && <div className="share-menu-list">
+        <button type="button" onClick={choose(onLink)}>{t("panel.copyLink")}</button>
+        <button type="button" onClick={choose(onImage)}>{t("share.image")}</button>
+      </div>}
+    </div>
+  );
+}
+
+/** The time to the published landing, which runs down by itself; without one, the estimate from the present speed. */
+function TimeLeft({ landsAt, estimate, follows }: { landsAt: number | null; estimate?: number | null; follows?: boolean }) {
+  const seconds = (landsAt ?? 0) - useNowSeconds();
+  const time = formatDuration(seconds > 0 ? seconds : estimate);
+  return time ? <>{translate(follows ? "panel.about" : "panel.timeLeft", { time })}</> : null;
+}
+
+/** The airframe hex as a button that puts it on the clipboard. */
 function CopyHex({ icao24 }: { icao24: string }) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -264,7 +307,8 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
   );
   const flightawareProgress = operations?.progress_percent != null && operations.progress_percent >= 0 ? operations.progress_percent : null;
   const progress = flightawareProgress ?? geometry?.percent ?? null;
-  const remaining = !usualRoute && geometry?.etaSeconds != null && statusKey === "airborne" ? formatDuration(geometry.etaSeconds) : null;
+  // The published landing estimate knows the climb and the winds; the distance over the present speed does not.
+  const landsAt = publishedLanding(flight);
 
   // An airframe opened from a registration search has no live position or
   // route unless it happens to be flying: say so instead of "Resolving…".
@@ -323,7 +367,8 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
       dragElastic={{ top: 0.12, bottom: 0.7 }}
     >
       <div className="dock-content" id="selected-flight-content" key={flight.icao24}>
-      <div className="mobile-sheet-toolbar"
+      {/* One row for the whole head; on a phone it is also the handle of the sheet. */}
+      <header className="details-heading mobile-sheet-toolbar"
         onPointerDown={startSheetDrag}
         onPointerUp={finishSheetDrag}
         onPointerCancel={finishSheetDrag}
@@ -331,34 +376,30 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
         onDragStart={event => event.preventDefault()}
         // A drag that ends on a button is not a press of that button.
         onClickCapture={event => { if (sheetDragged.current) { event.preventDefault(); event.stopPropagation(); } sheetDragged.current = false; }}>
-        <button type="button" className="mobile-back text-button" onClick={onBack ?? onClose}>{backLabel}</button>
-        {onToggleExpanded && <button type="button" className="text-button" aria-expanded={expanded} aria-controls="selected-flight-content" onClick={event => { event.currentTarget.focus({ preventScroll: true }); onToggleExpanded(); }}>{expanded ? t("panel.showMap") : t("panel.expand")}</button>}
-      </div>
-      <header className="details-heading">
-        <div className="details-heading-row">
-          <div className="details-title">
-            <h2 className="mono">{flight.callsign || flight.icao24.toUpperCase()}</h2>
-            {flightNumber && <span className="details-flight-number mono" title={t("panel.flightNumber")}>{flightNumber}</span>}
-          </div>
-          <div className="details-actions">
-            {onToggleWatch && <button type="button" className={`icon-button ${watched ? "is-on" : ""}`} onClick={onToggleWatch} aria-pressed={watched} aria-label={watched ? t("panel.unwatch") : t("panel.watch")} title={watched ? t("panel.unwatchShort") : t("panel.watch")}><Bookmark size={16} /></button>}
-            <button type="button" className="icon-button" onClick={onShare} aria-label={t("panel.copyLink")} title={t("panel.copyLink")}><Share2 size={16} /></button>
-            <button type="button" className="icon-button" onClick={() => void shareImage()} aria-label={t("share.image")} title={t("share.image")}><Copy size={16} /></button>
-            <button type="button" className="icon-button" onClick={onClose} aria-label={t("panel.close")} title={t("panel.closeKey")}><X size={18} /></button>
-          </div>
+        {mobile && <button type="button" className="icon-button mobile-back" onClick={onBack ?? onClose} aria-label={backLabel} title={backLabel}><ChevronDown size={16} /></button>}
+        <div className="details-title">
+          <h2 className="mono">{flight.callsign || flight.icao24.toUpperCase()}</h2>
+          {flightNumber && <span className="details-flight-number mono" title={t("panel.flightNumber")}>{flightNumber}</span>}
         </div>
-        <p>
-          {flight.airline_name || flight.aircraft_owner}
-          {flight.aircraft_type && <>
-            {(flight.airline_name || flight.aircraft_owner) && ", "}
-            <span title={flight.aircraft_type}>{aircraftModel(flight.aircraft_type) ?? flight.aircraft_type}</span>
-          </>}
-          {flight.registration && flight.registration_source !== "schedule" && <>
-            {(flight.airline_name || flight.aircraft_owner || flight.aircraft_type) && ", "}
-            <span className="mono">{flight.registration}</span>
-          </>}
-        </p>
+        <div className="details-actions">
+          {onToggleWatch && <button type="button" className={`icon-button ${watched ? "is-on" : ""}`} onClick={onToggleWatch} aria-pressed={watched} aria-label={watched ? t("panel.unwatch") : t("panel.watch")} title={watched ? t("panel.unwatchShort") : t("panel.watch")}><Bookmark size={16} /></button>}
+          <ShareMenu onLink={onShare} onImage={() => void shareImage()} />
+          {mobile && onToggleExpanded && <button type="button" className="icon-button" aria-expanded={expanded} aria-controls="selected-flight-content" aria-label={expanded ? t("panel.showMap") : t("panel.expand")}
+            onClick={event => { event.currentTarget.focus({ preventScroll: true }); onToggleExpanded(); }}>{expanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}</button>}
+          <button type="button" className="icon-button" onClick={onClose} aria-label={t("panel.close")} title={t("panel.closeKey")}><X size={18} /></button>
+        </div>
       </header>
+      <p className="details-operator">
+        {flight.airline_name || flight.aircraft_owner}
+        {flight.aircraft_type && <>
+          {(flight.airline_name || flight.aircraft_owner) && ", "}
+          <span title={flight.aircraft_type}>{aircraftModel(flight.aircraft_type) ?? flight.aircraft_type}</span>
+        </>}
+        {flight.registration && flight.registration_source !== "schedule" && <>
+          {(flight.airline_name || flight.aircraft_owner || flight.aircraft_type) && ", "}
+          <span className="mono">{flight.registration}</span>
+        </>}
+      </p>
 
       <div className="details-state">
         <span className={`details-status status-text-${statusKey}`}>{offline ? t("panel.noPosition") : statusLabel(flight.status, flight.on_ground)}</span>
@@ -396,13 +437,13 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
             time={times ? gateTime(times.actual_in, times.estimated_in, times.scheduled_in) : undefined}
             align="end"
           />
-          <span className="route-direction" aria-hidden="true">→</span>
         </div>
         {progress != null && <>
           <RouteProgressBar key={`${flight.icao24}:${flight.callsign}`} progress={progress} pending={false} />
           <div className="route-hero-foot mono">
             <span>{flightawareProgress != null ? t("panel.reported", { percent: Math.round(progress) }) : t("panel.estimated", { percent: Math.round(progress) })}</span>
-            {geometry && <span>{t("panel.remaining", { distance: distanceText(geometry.remainingKm) })}{remaining ? t("panel.about", { time: remaining }) : ""}</span>}
+            {geometry ? <span>{t("panel.remaining", { distance: distanceText(geometry.remainingKm) })}{!usualRoute && statusKey === "airborne" && <TimeLeft follows landsAt={landsAt} estimate={geometry.etaSeconds} />}</span>
+              : landsAt != null && statusKey === "airborne" && <span><TimeLeft landsAt={landsAt} /></span>}
           </div>
         </>}
         {routeLoading && !hasRoute && <p className="conditions-note" role="status">{t("panel.lookingUp")}</p>}
@@ -443,6 +484,24 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
       )}
 
       <PositionObservation flight={flight} />
+      {path.length > 1 && <Suspense fallback={null}><ReplayControls key={`${flight.icao24}-${flight.primary_time}`} path={path} icao24={flight.icao24} initialTime={replayTime}
+        onShare={onShareReplay ? (start, instant) => onShareReplay(flight, flight.primary_time || start, instant) : undefined} /></Suspense>}
+      {replayTime != null && !trackLoading && path.length < 2 && <p role="status">{t("replay.unavailable")}</p>}
+      {(hasTrackAltitude || path.length === 0 || Boolean(trackError)) && flight.data_source !== "scheduled" && <Section title={t("details.altitudeProfile")} aside={trackLoading ? t("details.updating") : undefined} open>
+        {hasTrackAltitude ? <>
+          <Suspense fallback={null}><AltitudeChart points={path} /></Suspense>
+
+          {hasExportableTrace(track) && <div className="trace-export" role="group" aria-label={t("trace.exportAria")}>
+            <span>{t("trace.export")}</span>
+            {(["gpx", "csv"] as const).map((format) => (
+              <button key={format} type="button" className="text-button" onClick={() => downloadTrace(track, flight.callsign?.trim() || flight.icao24, format)}>{format.toUpperCase()}</button>
+            ))}
+          </div>}
+          {traceSource && <p className="conditions-note trace-provenance"><a href={traceSource.url} target="_blank" rel="noreferrer">{traceSource.name}</a></p>}
+          {trackError && <div className="track-refresh-notice"><p>{t("panel.updatesDelayed")}</p><button type="button" className="text-button" onClick={onRetryTrack}>{t("panel.retryTrack")}</button></div>}
+        </> : !trackLoading && <div className="track-refresh-notice" role="status"><p className="track-error" title={trackError}>{t("panel.noTrack")}</p><button className="text-button" type="button" onClick={onRetryTrack}>{t("panel.retryTrack")}</button></div>}
+      </Section>}
+
       {mobile && photoFigure}
       {operations && (
         <Section title={t("details.operations")}>
@@ -485,24 +544,6 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
       </Section>}
 
       <Suspense fallback={null}><FlightEvents flight={flight} track={track} airports={airports} /></Suspense>
-
-      {path.length > 1 && <Suspense fallback={null}><ReplayControls key={`${flight.icao24}-${flight.primary_time}`} path={path} icao24={flight.icao24} initialTime={replayTime}
-        onShare={onShareReplay ? (start, instant) => onShareReplay(flight, flight.primary_time || start, instant) : undefined} /></Suspense>}
-      {replayTime != null && !trackLoading && path.length < 2 && <p role="status">{t("replay.unavailable")}</p>}
-      {(hasTrackAltitude || path.length === 0 || Boolean(trackError)) && flight.data_source !== "scheduled" && <Section title={t("details.altitudeProfile")} aside={trackLoading ? t("details.updating") : undefined} open>
-        {hasTrackAltitude ? <>
-          <Suspense fallback={null}><AltitudeChart points={path} /></Suspense>
-
-          {hasExportableTrace(track) && <div className="trace-export" role="group" aria-label={t("trace.exportAria")}>
-            <span>{t("trace.export")}</span>
-            {(["gpx", "csv"] as const).map((format) => (
-              <button key={format} type="button" className="text-button" onClick={() => downloadTrace(track, flight.callsign?.trim() || flight.icao24, format)}>{format.toUpperCase()}</button>
-            ))}
-          </div>}
-          {traceSource && <p className="conditions-note trace-provenance"><a href={traceSource.url} target="_blank" rel="noreferrer">{traceSource.name}</a></p>}
-          {trackError && <div className="track-refresh-notice"><p>{t("panel.updatesDelayed")}</p><button type="button" className="text-button" onClick={onRetryTrack}>{t("panel.retryTrack")}</button></div>}
-        </> : !trackLoading && <div className="track-refresh-notice" role="status"><p className="track-error" title={trackError}>{t("panel.noTrack")}</p><button className="text-button" type="button" onClick={onRetryTrack}>{t("panel.retryTrack")}</button></div>}
-      </Section>}
 
       <Suspense fallback={null}><LiveSun flight={flight} /></Suspense>
       <Suspense fallback={null}><ArrivalWeather flight={flight} /></Suspense>

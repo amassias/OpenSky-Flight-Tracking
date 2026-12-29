@@ -123,9 +123,11 @@ export async function findPlace(asked: string, signal: AbortSignal, identify = f
     const named = scoped.filter((hit) => hit.match === "name" && hit !== exact);
     airports = exact ? [exact, ...named.filter((hit) => normalize(`${hit.name} ${hit.city ?? ""}`).split(/[^a-z]+/).includes(place))] : named;
     const main = airports.filter((hit) => hit.airport_type === "large_airport" && hit.scheduled_service);
-    if (!exact && main.length === 1 && airports.length > 1) {
-      others = airports.filter((hit) => hit !== main[0]).slice(0, 3);
-      airports = main;
+    // Doha has two large airports, and one that everybody means.
+    const hubs = main.length === 1 ? main : main.filter((hit) => HUBS[hit.country]?.split(" ").includes(hit.icao));
+    if (!exact && hubs.length === 1 && airports.length > 1) {
+      others = airports.filter((hit) => hit !== hubs[0]).slice(0, 3);
+      airports = hubs;
     }
   } else airports = airportsOf(place, scoped);
   if (!airports.length) return nothing;

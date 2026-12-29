@@ -16,6 +16,9 @@ describe("trafficRecords", () => {
   it("ignores an altitude no aircraft in this feed can reach", () => {
     expect(trafficRecords([aircraft("a", { baro_altitude: 20421 }), aircraft("b", { baro_altitude: 12000 })]).highest).toMatchObject({ icao24: "b" });
   });
+  it("ignores a speed no airliner can reach", () => {
+    expect(trafficRecords([aircraft("a", { velocity: 700 }), aircraft("b", { velocity: 250 })]).fastest).toMatchObject({ icao24: "b" });
+  });
   it("names no record without a reported value", () => {
     expect(trafficRecords([aircraft("a", {})])).toEqual({ airborne: 1, ground: 0, highest: null, fastest: null });
   });

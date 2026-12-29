@@ -34,6 +34,16 @@ export interface Turn {
   /** How many aircraft matched, the one on the card included. */
   count?: number;
   result?: { icao24: string; callsign: string; label: string; details: string; route?: BoardRoute };
+  /** The next best ones, each with its own card. */
+  others?: NonNullable<Turn["result"]>[];
+  /** Two airports side by side, from their own reports. */
+  table?: { columns: string[]; rows: { label: string; values: string[] }[] };
+  /** Found in the view: "another one" looks there again rather than across the world. */
+  scope?: "view";
+  /** "Another one" asks this again. */
+  again?: "surprise";
+  /** The aircraft open on the map when the question was asked. */
+  open?: string;
   /** Matches the active filters keep off the map. */
   hidden?: number;
 }

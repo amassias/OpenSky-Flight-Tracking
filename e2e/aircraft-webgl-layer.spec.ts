@@ -36,6 +36,7 @@ async function mockApi(page: Page) {
   });
   // Map tiles arriving between the two screenshots of paintedCentroid would read as painted aircraft:
   // serve one blank tile at once instead of the network's.
+  await page.route('https://tiles.openfreemap.org/**', route => route.abort());
   await page.route('https://tile.openstreetmap.org/**', route => route.fulfill({ contentType: 'image/png', body: BLANK_TILE }));
   await page.route('https://api.planespotters.net/**', route => route.fulfill({ json: { photos: [] } }));
 }

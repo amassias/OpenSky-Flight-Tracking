@@ -39,7 +39,15 @@ const en = {
   noTraffic: "No live traffic yet",
   inView: "{n} aircraft in view",
   inViewOne: "1 aircraft in view",
-  welcome: "What are you looking for?",
+  surprise: "Surprise me",
+  summary: "Summary",
+  summaryAsk: "What’s happening in this sky?",
+  story: "What it’s doing",
+  storyAsk: "What has this plane been doing?",
+  compared: "Here are the latest reports from both airports.",
+  noPosition: "I need your position for that one, and your browser did not give it.",
+  noPositions: "The traffic feeds give no recent position around there.",
+  noneConfirmed: "I spotted interesting aircraft in the last worldwide reading, but I can’t confirm where they are now.",
   highestHere: "Which plane is highest?",
   highest: "Highest",
   largestAsk: "Which plane here is the biggest?",
@@ -54,7 +62,6 @@ const en = {
   privacy: "Cloudflare receives your question, recent messages and on-screen flight, traffic and airport data when Jet needs online AI.",
   fallbackAI: "Allow other AI providers",
   fallbackPrivacy: "When Cloudflare is unavailable, Groq, SambaNova or the configured Ollama server may receive the same data. Avoid sensitive information.",
-  explain: "Explain this",
   where: "Where is it going?",
   left: "about {time} left",
   board: "from the traffic seen around {code}",
@@ -206,7 +213,15 @@ const fr: Record<keyof typeof en, string> = {
   noTraffic: "Pas encore de trafic en direct",
   inView: "{n} avions en vue",
   inViewOne: "1 avion en vue",
-  welcome: "Qu’est-ce que tu cherches ?",
+  surprise: "Surprends-moi",
+  summary: "Résumé",
+  summaryAsk: "Que se passe-t-il dans le ciel ?",
+  story: "Ce qu’il fait",
+  storyAsk: "Que fait cet avion ?",
+  compared: "Voici les derniers relevés des deux aéroports.",
+  noPosition: "Il me faut ta position pour répondre, et ton navigateur ne me l’a pas donnée.",
+  noPositions: "Les flux de trafic ne donnent aucune position récente autour de ce point.",
+  noneConfirmed: "J’ai repéré des avions intéressants dans le dernier relevé mondial, mais je n’arrive pas à confirmer leur position actuelle.",
   highestHere: "Quel avion vole le plus haut ?",
   highest: "Plus haut",
   largestAsk: "Quel est le plus gros avion ici ?",
@@ -221,7 +236,6 @@ const fr: Record<keyof typeof en, string> = {
   privacy: "Quand Jet utilise l’IA en ligne, Cloudflare reçoit ta question, les derniers échanges et les données du vol, du trafic et de l’aéroport affichés.",
   fallbackAI: "Autoriser d’autres fournisseurs d’IA",
   fallbackPrivacy: "Si Cloudflare est indisponible, Groq, SambaNova ou le serveur Ollama configuré peuvent recevoir les mêmes données. Évite les informations sensibles.",
-  explain: "Explique-moi ça",
   where: "Il va où ?",
   left: "encore {time} environ",
   board: "d’après le trafic observé autour de {code}",
@@ -342,6 +356,9 @@ export function useJetText() {
 
 export function jetText(french:boolean) {
   const words = french ? fr : en;
-  return (key: keyof typeof en, params: Record<string, string | number> = {}) =>
-    words[key].replace(/\{(\w+)\}/g, (_, name: string) => String(params[name] ?? ""));
+  return (key: keyof typeof en, params: Record<string, string | number> = {}) => {
+    const said = words[key].replace(/\{(\w+)\}/g, (_, name: string) => String(params[name] ?? ""));
+    // "à destination d’Orly", whatever the place.
+    return french ? said.replace(/\b([Dd])e (?=[AÀÂEÉÈÊIÎOÔU])/g, "$1’") : said;
+  };
 }

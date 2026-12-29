@@ -82,9 +82,8 @@ test('the selected aircraft label is never hidden by another label', async ({ pa
   await page.waitForTimeout(300);
   const selectedBox = (await selected.boundingBox())!;
   const others = page.locator('.aircraft-marker-wrap:not(.aircraft-marker-selected) .aircraft-label');
-  for (const other of await others.all()) {
-    const otherBox = await other.boundingBox();
-    if (!otherBox) continue;
+  // Read in one go: a label may come or go as the aircraft move.
+  for (const otherBox of await others.evaluateAll(elements => elements.map(element => { const { x, y, width, height } = element.getBoundingClientRect(); return { x, y, width, height }; }))) {
     const overlap = selectedBox.x < otherBox.x + otherBox.width && selectedBox.x + selectedBox.width > otherBox.x
       && selectedBox.y < otherBox.y + otherBox.height && selectedBox.y + selectedBox.height > otherBox.y;
     expect(overlap, 'another label overlaps the selected label').toBe(false);

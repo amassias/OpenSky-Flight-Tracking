@@ -23,6 +23,14 @@ export function operationsMatchFlight(flight: Flight, nowMs = Date.now()): boole
     && (!Number.isFinite(landed) || (nowMs >= landed && nowMs - landed < 2 * 3600_000));
 }
 
+/** When FlightAware expects this flight to touch down, in Unix seconds, or null without an estimate for it. */
+export function publishedLanding(flight: Flight): number | null {
+  const operations = flight.flightaware;
+  if (!operations?.estimated_on || operations.cancelled || operations.diverted || flight.route_source === "callsign" || !operationsMatchFlight(flight)) return null;
+  const time = Date.parse(operations.estimated_on) / 1000;
+  return Number.isFinite(time) ? time : null;
+}
+
 /** The diversion flag alone is insufficient without a matching episode. */
 export function confirmedDiversion(flight: Flight, nowMs = Date.now()): boolean {
   return Boolean(flight.flightaware?.diverted) && operationsMatchFlight(flight, nowMs);

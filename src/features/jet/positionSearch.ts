@@ -2,6 +2,7 @@ import type { Flight } from "../../shared/types";
 import { distanceKm } from "../../shared/utils";
 import { findPlace } from "./airportSearch";
 import type { Criteria } from "./criteria";
+import { around } from "./worldSearch";
 import { longRangeTypes } from "./timedSearch";
 
 export function mergePositions(global: readonly Flight[], local: readonly Flight[]) {
@@ -35,9 +36,11 @@ export async function searchArea(
   const types = criteria.type?.replace(/ /g, "") ?? (preferLong ? longRangeTypes : undefined);
   const global = await everywhere(types);
   signal.throwIfAborted();
-  const pool = mergePositions(global ?? [], local);
+  // The world reading is minutes old: around a place, the live feed says who is there now.
+  const live = point ? await around([point.latitude!, point.longitude!], signal) : null;
+  const pool = mergePositions(mergePositions(global ?? [], live ?? []), local);
   /** The world could not be read: only the aircraft around the view were searched. */
-  const down = !global;
+  const down = !global && !live;
   if (!point) return { flights: pool, down };
   return { flights: withinRadius(pool, [point.latitude!, point.longitude!]), centre: point.iata || point.icao, down };
 }

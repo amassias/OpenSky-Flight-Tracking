@@ -1,3 +1,4 @@
+import { useMediaQuery } from "../../shared/hooks/useMediaQuery";
 import { useT } from "../../shared/i18n";
 import { positionAge, positionAgeLabel } from "../../features/flights/flightTelemetry";
 import { useNowSeconds } from "../../features/map/aircraftMotion";
@@ -49,6 +50,7 @@ function matchAircraft(aircraft: readonly LiveAircraft[], query: string): LiveAi
 
 export function OmniSearch({ filterCount, filterLabel, clearFilters, aircraft, recent, popular, focusRequest = 0, onSelectAircraft, onSelectAirframe, onSelectAirport }: OmniSearchProps) {
   const t = useT();
+  const narrow = useMediaQuery("(max-width: 900px)");
   const listboxId = useId();
   const [shortcut] = useState(() => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "⌘K" : "Ctrl K");
   const input = useRef<HTMLInputElement>(null);
@@ -192,7 +194,7 @@ export function OmniSearch({ filterCount, filterLabel, clearFilters, aircraft, r
           aria-expanded={open}
           aria-activedescendant={open && activeOption ? `${listboxId}-${activeOption.id}` : undefined}
           aria-keyshortcuts="Meta+K Control+K /"
-          placeholder={t("omni.placeholder")}
+          placeholder={t(narrow ? "omni.placeholderShort" : "omni.placeholder")}
           autoComplete="off"
           spellCheck={false}
           value={query}
@@ -269,7 +271,6 @@ export function OmniSearch({ filterCount, filterLabel, clearFilters, aircraft, r
           {globalAircraft.isError && <p className="omni-empty" role="alert">{t("omni.worldwideDown")}</p>}
           {registryDown && <p className="omni-empty" role="alert">{t("omni.registryDown")}</p>}
           {airportsDown && <p className="omni-empty" role="alert">{t("omni.airportsDown")}</p>}
-          <details className="omni-hint"><summary>{t("omni.hintSummary")}</summary><p>{t("omni.hintBody")}</p></details>
         </div>
       )}
     </div>

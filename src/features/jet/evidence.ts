@@ -4,8 +4,9 @@ import type { Flight } from "../../shared/types";
 import { positionAge } from "../flights/flightTelemetry";
 import { normalize } from "./places";
 
-export function recentPosition(flight: Flight) {
-  const age = positionAge(flight, Date.now() / 1000);
+/** `asOf`: judged at the time of a reading rather than now. */
+export function recentPosition(flight: Flight, asOf = Date.now() / 1000) {
+  const age = positionAge(flight, asOf);
   return age !== null && age <= 60 && Number.isFinite(flight.latitude) && Number.isFinite(flight.longitude);
 }
 
@@ -20,7 +21,9 @@ export const references = {
   roc: ["Stratolaunch", "https://www.stratolaunch.com/vehicles/roc/"],
   nasa: ["NASA", "https://www.nasa.gov/aeronautics/aeronautics-stem/bga/winglets/"],
   faa: ["FAA", "https://www.faa.gov/contrails"],
+  airbus: ["Airbus", "https://www.airbus.com/en/products-services/commercial-aircraft/passenger-aircraft/a320-family"],
   awc: ["Aviation Weather Center", "https://aviationweather.gov/help/data/"],
+  accidents: ["IATA", "https://www.iata.org/en/pressroom/2025-releases/2025-02-26-01/"],
   techo: ["OCIC", "https://www.ocic.com.kh/projects/techo-international-airport"],
 } as const;
 
@@ -92,6 +95,28 @@ export function explanation(question: string, fr: boolean) {
         : "Flaps change the wing shape to increase lift at low speed. They also add drag, which helps control speed on approach.",
     };
   }
+  if (/\b(?:how (?:does|do|can) (?:an? |the )?(?:aircraft|airplane|plane|airplanes|planes)s? (?:fly|stay (?:in the air|up|airborne))|comment (?:un avion|les avions|l'avion)(?: fait-il| font-ils)? (?:vole|volent|tient|tiennent|reste|restent|pour voler)|pourquoi (?:un avion|les avions) (?:vole|volent|ne tombe))/.test(q)) {
+    return {
+      source: "lift" as const,
+      answer: fr ? "Les moteurs poussent l’avion vers l’avant. À cette vitesse, les ailes dévient l’air vers le bas et l’air les pousse vers le haut : c’est la portance. En croisière, elle équilibre le poids de l’avion, et la poussée équilibre la traînée."
+        : "The engines push the aircraft forward. At that speed the wings deflect air downwards, and the air pushes them up: this is lift. In cruise, lift balances the aircraft’s weight and thrust balances drag.",
+    };
+  }
+  if (/\b(?:cabin|cabine|avions?|planes?|aircraft|flights?|vols?)\b/.test(q) && /\b(?:air|humidite|humidity)\b/.test(q) && /\b(?:dry|sec|seche|humidity|humidite)\b/.test(q) && /\b(?:why|pourquoi|how|comment|explain|explique)\b/.test(q)) {
+    return { answer: fr ? "L’air de la cabine vient en grande partie de l’extérieur. En altitude, cet air est très froid et ne contient presque pas de vapeur d’eau. Une fois réchauffé, il devient très sec. Les passagers n’y ajoutent qu’un peu d’humidité."
+      : "Much of the cabin air comes from outside. At cruise altitude that air is very cold and holds almost no water vapour, so it is very dry once warmed. Passengers add only a little moisture." };
+  }
+  if (/^(?:is (?:flying|air travel|it) safe(?: to fly)?|how safe is (?:flying|air travel|it to fly)|(?:est-ce que )?(?:prendre l'avion|l'avion|voler)(?: est)?(?:[- ]ce| est-ce| est-il)? (?:est )?(?:dangereux|sur|risque)|est-ce (?:dangereux|risque|sur) de (?:voler|prendre l'avion))$/.test(q)) {
+    return {
+      source: "accidents" as const,
+      answer: fr ? "L’avion est un moyen de transport très sûr. L’IATA a compté en 2024 un accident pour 880 000 vols, tous types d’accidents confondus."
+        : "Flying is a very safe way to travel. IATA counted one accident per 880,000 flights in 2024, across all kinds of accidents.",
+    };
+  }
+  if (/\ba ?320\b/.test(q) && /\ba ?321\b/.test(q) && /\b(?:difference|distingu\w*|versus|vs|compare\w*)\b/.test(q)) {
+    return { source: "airbus" as const, answer: fr ? "Ils appartiennent à la même famille et ont le même cockpit. L’A321 a un fuselage plus long, 44,5 m contre 37,6 m pour l’A320, et emporte donc plus de passagers."
+      : "They belong to the same family and share a cockpit. The A321 has a longer fuselage, 44.5 m against 37.6 m for the A320, so it carries more passengers." };
+  }
   if (/\bwinglets?\b/.test(q) && /\b(what|why|explain|pourquoi|quoi|sert|servent|explique)\b/.test(q)) {
     return {
       source: "nasa" as const,
@@ -124,6 +149,6 @@ export function explanation(question: string, fr: boolean) {
 
 export function weatherMeasurement(question: string) {
   const q = normalize(question);
-  if (/^(?:quel(?:le)? est (?:le|la)|what(?:'s| is) the) (?:point de rosee|dew point)\b/.test(q)) return "dewpointC";
+  if (/^(?:(?:quel(?:le)? est |what(?:'s| is) )?(?:(?:le|la|the) )?)(?:point de rosee|dew ?point)\b/.test(q)) return "dewpointC";
   if (/^(?:quel(?:le)? est (?:le|la)|what(?:'s| is) the) (?:pression|qnh|pressure)\b/.test(q)) return "qnhHpa";
 }

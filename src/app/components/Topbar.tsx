@@ -54,7 +54,7 @@ export function Topbar({ health, healthPending, healthFailed, livePaused, liveCa
   return (
     <header className="topbar">
       <div className="brand">
-        <img src="/favicon.svg" width="30" height="30" alt="" />
+        <img src="/favicon.svg" width="26" height="26" alt="" />
         <strong>SkyTrace</strong>
       </div>
 

@@ -608,7 +608,8 @@ export function App() {
   }
 
   const dockOpen = Boolean(detailsFlight) && !mapExpanded;
-  const visibleWidgets = shownWidgets(widgetPreferences);
+  // An empty bookmarks card only takes room from the map.
+  const visibleWidgets = shownWidgets(widgetPreferences).filter((id) => id !== "bookmarks" || mobile || watchlist.length > 0);
   const widgetsVisible = !mobile && !dockOpen && !mapExpanded && visibleWidgets.length > 0 && (roomy || !trafficOpen);
   const widgets = <Widgets shown={visibleWidgets} aircraft={filteredLive} watchlist={watchlist} airports={favorites.length ? favorites : homeAirport ? [homeAirport] : []}
     onSelectFlight={selectFlight} onSelectAirport={openAirport} onOpenWatched={openWatched} onShowAlerts={() => { setMapMenu(null); setTrafficOpen(true); setTab("alerts"); }} />;
@@ -837,8 +838,8 @@ export function App() {
                     <div className="traffic-summary">
                       <span>{t("traffic.airborneCount", { count: liveSummary.live_airborne })}</span>
                       <span>{t("traffic.groundCount", { count: liveSummary.live_on_ground })}</span>
+                      <button type="button" className="above-me" aria-pressed={aboveMe} onClick={toggleAboveMe}>{t("above.toggle")}</button>
                     </div>
-                    <button type="button" className="above-me" aria-pressed={aboveMe} onClick={toggleAboveMe}>{t("above.toggle")}</button>
                     {aboveMe && <p className="above-me-note" role="status">{t(userPosition ? "above.note" : "above.locating")}</p>}
                     {filtersActive && (
                       <div className="data-notice-inline" role="status">

@@ -1,5 +1,6 @@
 import { decodeGlobalSnapshot } from "./globalSnapshot";
 import { translate } from "./i18n";
+import { cleanStates } from "./liveStates";
 import type {
   EmergencyFeedResponse,
   FlightRouteResponse,
@@ -97,7 +98,7 @@ export const api = {
   emergencies: async (signal?: AbortSignal) => {
     const response = await request<EmergencyFeedResponse>("/api/emergencies", undefined, signal);
     if (!response || !Array.isArray(response.states) || !Number.isFinite(response.time)) throw new ApiError("Global emergency feed returned an unreadable snapshot.", 502);
-    return { ...response, status: response.status === "delayed" ? "delayed" : "fresh",
+    return { ...response, states: cleanStates(response.states), status: response.status === "delayed" ? "delayed" : "fresh",
       observed_at: response.time,
       last_success_at: Number.isFinite(response.last_success_at) ? response.last_success_at : response.time,
       retry_after_seconds: Number.isFinite(response.retry_after_seconds) ? Math.max(30, Math.min(300, response.retry_after_seconds)) : 60,
@@ -159,14 +160,14 @@ export const api = {
     if (!fallbackOnly) await reserveLiveRequestSlot(signal);
     const response = await request<LiveFlightsResponse>("/api/live-flights", { ...bounds, fallback: fallbackOnly ? 1 : undefined }, signal);
     // The map iterates `states` outside any error boundary.
-    return { ...response, states: listOf(response.states) };
+    return { ...response, states: cleanStates(listOf(response.states)) };
   },
   /** Every aircraft in the world from the shared Global snapshot (ADR 0008). */
   globalSnapshot: async (signal?: AbortSignal): Promise<LiveFlightsResponse> => {
     const body = await request<Parameters<typeof decodeGlobalSnapshot>[0]>("/api/global-snapshot", undefined, signal);
     const snapshot = await decodeGlobalSnapshot(body);
     if (!snapshot) throw new ApiError("Global snapshot unavailable", 503);
-    return snapshot;
+    return { ...snapshot, states: cleanStates(snapshot.states) };
   },
   /** One of the weather endpoints; the weather feature owns the shapes and passes them in. */
   weather: <T,>(kind: "advisories" | "volcanoes" | "stations" | "grid", params?: Record<string, string>, signal?: AbortSignal) => request<T>(`/api/weather-${kind}`, params, signal),

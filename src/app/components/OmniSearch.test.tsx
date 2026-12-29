@@ -65,11 +65,10 @@ describe("OmniSearch", () => {
     expect(onSelectAirport).toHaveBeenCalledWith(airport);
   });
 
-  it("suggests airports before anything is typed and says what the aircraft search covers", async () => {
+  it("suggests airports before anything is typed", async () => {
     const { input } = renderSearch();
     await userEvent.click(input);
     expect(await screen.findByRole("option", { name: /Paris Charles de Gaulle/ })).toBeInTheDocument();
-    expect(screen.getByText(/A full callsign \(BAW52T\) searches worldwide/i)).toBeInTheDocument();
   });
 
   it("explains an empty result instead of staying silent", async () => {

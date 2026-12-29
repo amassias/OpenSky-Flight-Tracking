@@ -18,10 +18,12 @@ interface World {
   world?: boolean;
   /** That world is known to be incomplete: its feed was late, cut or only read in part. */
   partial?: boolean;
+  /** When that world was read, if that was a while ago. */
+  asOf?: number;
   /** Results already shown, when the visitor asks for another one. */
   seen?: readonly Turn[];
 }
-type Answer = Pick<Turn, "answer" | "notice" | "hidden" | "result" | "count">;
+type Answer = Pick<Turn, "answer" | "notice" | "hidden" | "result" | "count" | "others">;
 
 const key = (criteria: Criteria) => JSON.stringify(Object.entries(criteria).filter(([name]) => name !== "mode").sort(([a], [b]) => a.localeCompare(b)));
 
@@ -30,15 +32,15 @@ export function findOne(criteria: Criteria, world: World): Answer {
   const found = choose(criteria, world);
   if (!world.world || (world.seen && found.result)) return found;
   // A match whose position is too old was left out of the count.
-  const missing = world.partial || search(criteria, world.traffic.filter((f) => !f.on_ground && !recentPosition(f)), NO_FILTERS, null, world.route?.aircraft).visible.length > 0;
+  const missing = world.partial || search(criteria, world.traffic.filter((f) => !f.on_ground && !recentPosition(f, world.asOf)), NO_FILTERS, null, world.route?.aircraft).visible.length > 0;
   return missing ? { ...found, answer: `${found.answer} ${jetText(world.fr)("partialWorld")}` } : found;
 }
 
-function choose(criteria: Criteria, { fr, traffic: all, filters, view, route, world, seen }: World): Answer {
+function choose(criteria: Criteria, { fr, traffic: all, filters, view, route, world, asOf, seen }: World): Answer {
   const t = jetText(fr);
   // Answers about the world speak of aircraft in the air.
   const traffic = world ? all.filter((f) => !f.on_ground) : all;
-  const eligible = world || criteria.open || criteria.sort ? traffic.filter(recentPosition) : traffic;
+  const eligible = traffic.filter((f) => recentPosition(f, asOf));
   if (traffic.length && !eligible.length) {
     return { answer: fr ? "Je n’ai aucune position récente vérifiable pour cette recherche." : "I have no recent verified positions for this search.", notice: true };
   }
@@ -59,18 +61,21 @@ function choose(criteria: Criteria, { fr, traffic: all, filters, view, route, wo
     : criteria.sort
       ? t(n === 1 ? "rankedOne" : world ? "rankedWorld" : "ranked", { n, place, how })
       : t(n === 1 ? (world ? "foundOneWorld" : "foundOne") : world ? "foundWorld" : "found", { n, place }) + (n > 1 && how ? " " + t("here", { how }) : "");
+  const card = (item: Flight) => ({
+    icao24: item.icao24,
+    callsign: item.callsign || item.registration || item.icao24.toUpperCase(),
+    label: item.airline_name || operator(item)?.[1] || "",
+    details: item.aircraft_type ?? "",
+    route: route?.aircraft.get(item.icao24),
+  });
+  const others = visible.filter((item) => item !== flight && !shown.has(item.icao24)).slice(0, 3).map(card);
   return {
     // The best of what the filters leave is not the best there is.
     answer: hidden && !seen ? `${answer} ${t("alsoHidden", { n: hidden })}` : answer,
     hidden: hidden || undefined,
     count: n,
-    result: {
-      icao24: flight.icao24,
-      callsign: flight.callsign || flight.registration || flight.icao24.toUpperCase(),
-      label: flight.airline_name || operator(flight)?.[1] || "",
-      details: flight.aircraft_type ?? "",
-      route: route?.aircraft.get(flight.icao24),
-    },
+    result: card(flight),
+    ...(others.length ? { others } : {}),
   };
 }
 

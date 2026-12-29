@@ -48,9 +48,9 @@ it("says when the aircraft has left the view, and asks nothing about it", () => 
   expect(lookup).not.toHaveBeenCalled();
 });
 
-it("thinks with the small logo and never decorates with dots", () => {
+it("says that it is thinking until the first words arrive", () => {
   const { container } = show([turn("AFR123")], [], { asked: "Où ?" });
-  expect(container.querySelector(".jet-orbit")).toBeTruthy();
+  expect(container.querySelector(".jet-thinking")).toBeTruthy();
   expect(container.querySelector(".jet-dots")).toBeNull();
   expect(container.textContent).not.toMatch(/[·•…]/);
 });
@@ -58,5 +58,5 @@ it("thinks with the small logo and never decorates with dots", () => {
 it("shows a streaming draft without treating it as a completed conversation", () => {
   const { container } = show([], [], { asked: "What is a METAR?", draft: "A weather report" });
   expect(container.querySelector(".jet-stream")?.textContent).toBe("A weather report");
-  expect(container.querySelector(".jet-orbit")).toBeNull();
+  expect(container.querySelector(".jet-thinking")).toBeNull();
 });

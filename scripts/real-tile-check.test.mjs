@@ -4,8 +4,8 @@ import { chromium } from "@playwright/test";
 import { inspectCapture } from "./real-tile-check.mjs";
 
 const origin = "http://skytrace.test";
-const policy = "default-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src https://tile.openstreetmap.org";
-const tileUrl = "https://tile.openstreetmap.org/0/0/0.png";
+const policy = "default-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src https://tiles.openfreemap.org";
+const tileUrl = "https://tiles.openfreemap.org/planet/20261220_001001_pt/0/0/0.pbf";
 let browser;
 before(async () => { browser = await chromium.launch(); });
 after(async () => { await browser.close(); });
@@ -14,9 +14,9 @@ async function checkFixture({ blocked = false, paint = false, cspViolation = fal
   const page = await browser.newPage();
   try {
     await page.route(tileUrl, (route) => blocked ? route.abort() : route.fulfill({
-      contentType: "image/png",
+      contentType: "application/x-protobuf",
       headers: { "Access-Control-Allow-Origin": "*" },
-      body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZsAAAAASUVORK5CYII=", "base64"),
+      body: Buffer.from([26, 0]),
     }));
     await page.route(`${origin}/fixture.js`, (route) => route.fulfill({
       contentType: "application/javascript",
@@ -43,7 +43,7 @@ async function checkFixture({ blocked = false, paint = false, cspViolation = fal
 }
 
 test("a colorful interface cannot hide blocked tiles", async () => {
-  assert.match((await checkFixture({ blocked: true })).join("\n"), /No OpenStreetMap tile/);
+  assert.match((await checkFixture({ blocked: true })).join("\n"), /No street map tile/);
 });
 
 test("successful tile requests require evidence of a painted canvas", async () => {

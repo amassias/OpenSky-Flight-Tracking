@@ -57,7 +57,7 @@ test("a widget can be turned off and stays off", async ({ page, isMobile }) => {
   await expect(widgets.first()).toBeVisible();
   const before = await widgets.count();
   await page.getByRole("button", { name: /^Widgets/ }).click();
-  await page.getByRole("group", { name: "Widgets", exact: true }).getByText("Bookmarked aircraft", { exact: true }).click();
+  await page.getByRole("group", { name: "Widgets", exact: true }).getByText("Emergencies worldwide", { exact: true }).click();
   await expect(widgets).toHaveCount(before - 1);
   await page.reload();
   await expect(widgets).toHaveCount(before - 1);

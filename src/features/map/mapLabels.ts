@@ -39,20 +39,56 @@ export function focusLabels<T extends FocusAircraft>({ aircraft, selectedId, fol
   return picked;
 }
 
-export interface LabelCandidate { id: string; x: number; y: number; width: number; height: number; priority?: number }
-/** Screen-space placement with a spatial grid. Selected aircraft wins collisions, then higher priority. */
-export function placeLabels(candidates: LabelCandidate[], selectedId: string | null): Set<string> {
-  const cells = new Map<string, LabelCandidate[]>();
-  const kept = new Set<string>();
-  const sorted = [...candidates].sort((a, b) => a.id === selectedId ? -1 : b.id === selectedId ? 1 : (b.priority ?? 0) - (a.priority ?? 0) || a.id.localeCompare(b.id));
-  for (const candidate of sorted) {
+export type LabelSide = "right" | "left" | "below" | "above";
+export interface LabelBox { x: number; y: number; width: number; height: number }
+/** A label and where its aircraft is, in pixels; the box is tried on each side in turn. */
+export interface LabelCandidate { id: string; x: number; y: number; width: number; height: number; priority?: number; /** Shown even where it covers something. */ always?: boolean }
+
+/** From the aircraft's centre to its label. */
+const GAP = 18;
+const SIDES: readonly LabelSide[] = ["right", "left", "below", "above"];
+
+export function labelBox({ x, y, width, height }: LabelCandidate, side: LabelSide): LabelBox {
+  if (side === "right") return { x: x + GAP, y: y - height / 2, width, height };
+  if (side === "left") return { x: x - GAP - width, y: y - height / 2, width, height };
+  return { x: x - width / 2, y: side === "below" ? y + GAP - 2 : y - GAP + 2 - height, width, height };
+}
+
+/**
+ * Screen-space placement with a spatial grid. A label takes the first side that covers no other label,
+ * no obstacle (aircraft, airport pins) and stays inside `area`; with none free it is left out.
+ * The selection and the emergencies always have one. The order is the selection, then the higher priority,
+ * and at equal priority the labels already shown, each tried first on the side it was on: nothing jumps between two refreshes.
+ */
+export function placeLabels(candidates: readonly LabelCandidate[], selectedId: string | null, obstacles: readonly LabelBox[] = [], area?: LabelBox, before: ReadonlyMap<string, LabelSide> = new Map()): Map<string, LabelSide> {
+  const cells = new Map<string, LabelBox[]>();
+  const keysOf = (box: LabelBox) => {
     const keys: string[] = [];
-    for (let x = Math.floor(candidate.x / 160); x <= Math.floor((candidate.x + candidate.width) / 160); x++) {
-      for (let y = Math.floor(candidate.y / 48); y <= Math.floor((candidate.y + candidate.height) / 48); y++) keys.push(`${x}:${y}`);
+    for (let x = Math.floor(box.x / 160); x <= Math.floor((box.x + box.width) / 160); x++) {
+      for (let y = Math.floor(box.y / 48); y <= Math.floor((box.y + box.height) / 48); y++) keys.push(`${x}:${y}`);
     }
-    if (keys.some(key => cells.get(key)?.some(other => candidate.x < other.x + other.width && candidate.x + candidate.width > other.x && candidate.y < other.y + other.height && candidate.y + candidate.height > other.y))) continue;
-    kept.add(candidate.id);
-    for (const key of keys) { const bucket = cells.get(key) ?? []; bucket.push(candidate); cells.set(key, bucket); }
+    return keys;
+  };
+  const add = (box: LabelBox) => { for (const key of keysOf(box)) { const bucket = cells.get(key); if (bucket) bucket.push(box); else cells.set(key, [box]); } };
+  const free = (box: LabelBox) => (!area || (box.x >= area.x && box.y >= area.y && box.x + box.width <= area.x + area.width && box.y + box.height <= area.y + area.height))
+    && !keysOf(box).some(key => cells.get(key)?.some(other => box.x < other.x + other.width && box.x + box.width > other.x && box.y < other.y + other.height && box.y + box.height > other.y));
+  obstacles.forEach(add);
+  const kept = new Map<string, LabelSide>();
+  const sorted = [...candidates].sort((a, b) => a.id === selectedId ? -1 : b.id === selectedId ? 1 : (b.priority ?? 0) - (a.priority ?? 0) || Number(before.has(b.id)) - Number(before.has(a.id)) || a.id.localeCompare(b.id));
+  for (const candidate of sorted) {
+    const last = before.get(candidate.id);
+    const side = (last ? [last, ...SIDES] : SIDES).find(item => free(labelBox(candidate, item)))
+      ?? (candidate.always || candidate.id === selectedId ? last ?? "right" : undefined);
+    if (!side) continue;
+    kept.set(candidate.id, side);
+    add(labelBox(candidate, side));
   }
   return kept;
+}
+
+/** `placeLabels` for one map: it remembers where each label was, so that labels stay put between refreshes. */
+export function steadyLabels() {
+  let before = new Map<string, LabelSide>();
+  return (candidates: readonly LabelCandidate[], selectedId: string | null, obstacles: readonly LabelBox[], area: LabelBox) =>
+    before = placeLabels(candidates, selectedId, obstacles, area, before);
 }

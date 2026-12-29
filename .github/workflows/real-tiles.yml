@@ -1,6 +1,6 @@
 name: Real-tile captures
 
-# Weekly check of the app against real OpenStreetMap tiles and the live API (B41). Not a pixel diff:
+# Weekly check of the app against real map tiles and the live API (B41). Not a pixel diff:
 # real tiles and traffic change every minute. It fails when tiles do not paint, the interface is
 # missing or the Content-Security-Policy blocks something, and keeps the screenshots for review.
 on:

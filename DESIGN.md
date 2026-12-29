@@ -222,7 +222,7 @@ Motion is quiet, eased with `cubic-bezier(0.22, 1, 0.36, 1)`, and always respect
 ## Do's and Don'ts
 
 - Do keep one blue for actions and selection; add emphasis with weight and size, not new hues.
-- Do keep the map grayscale; colour on the map must mean data.
+- Do keep the map grayscale; colour on the map must mean data. The street map has its own two palettes in `src/features/map/basemap.ts`.
 - Outside Jet's drawing (docs/adr/0017-jet-scenes.md), don't use glows, gradients, coloured left borders or uppercase monospace labels.
 - Don't use orange for normal states; `warn` is for degraded feeds only.
 - Don't animate on a loop, apart from an emergency ring, a helicopter rotor and Jet (docs/adr/0017-jet-scenes.md).
@@ -236,7 +236,7 @@ The map fills the window under a 48 px bar. Everything else docks to its edges:
 - **Left dock (392 px):** appears only when an aircraft is selected, and keeps the same instance when another aircraft is picked, so the content cross-fades instead of the panel re-entering. The callsign and ticket flight number lead the dock, followed by airline, type and registration. The photo comes next (after the route on a phone), then the route, the live figures, playback and the altitude profile. Everything else is folded: aircraft and cabin, weather, operations, history. A late fix says so under the live figures; the source of the position is named at the foot of the panel.
 - **Right panel (352 px):** tabs for **In view** (live board, follows the map) and **Airport** (departures and arrivals for a UTC date). Collapsible to a single "Traffic" button.
 - **Dock (bottom centre of the free map):** Settings, Weather, Filters and Widgets open a panel above the bar, one at a time. Playback appears when the selected flight has a trace. On a phone the dock is a bar along the bottom edge.
-- **Widgets (left, 272 px):** traffic, emergencies, airport weather and bookmarks. The flight dock takes their place when an aircraft is selected. **Map controls (bottom-right of the free map):** zoom, locate, pause, full map, follow and show route.
+- **Widgets (left, 272 px):** emergencies and airport weather, plus bookmarks once there is one. Traffic figures are off by default: the panel on the right already gives them. The flight dock takes their place when an aircraft is selected. **Map controls (bottom-right of the free map):** zoom, locate, pause, full map, follow and show route.
 - Every overlay anchors to the part of the map the docks do not cover through the `--inset-left` and `--inset-right` custom properties, and the camera uses the same insets so an aircraft is framed in the visible area rather than under a panel.
 
 ## Motion
@@ -255,7 +255,7 @@ Panel typography uses rem units: 22 px dock identity, 16 px readout values, 14 p
 
 A late observation shows its age beside the live figures. Altitude graphs use UTC time axes and a native point inspector; missing values remain gaps. Phone reading mode expands the existing sheet, retains the flight identity and return controls, and prevents interaction with the covered map.
 
-Altitude profile uses one accent line and a light area fill, a zero baseline (negative observations remain visible), compact unit-aware grid labels, three UTC time labels and a persistent inspection readout. Pointer and touch read the curve itself; a visually hidden range control gives the keyboard every observation; missing altitudes remain gaps. Inspired by the inspection and time-axis patterns in FlightAware and Flightradar24, without adding unsupported speed observations.
+Altitude profile uses one accent line, a zero baseline (negative observations remain visible), compact unit-aware grid labels, three UTC time labels and a persistent inspection readout. Pointer and touch read the curve itself; a visually hidden range control gives the keyboard every observation; missing altitudes remain gaps. Inspired by the inspection and time-axis patterns in FlightAware and Flightradar24, without adding unsupported speed observations.
 
 The cabin is a link to each published seat map, inside the folded Aircraft section. No explanatory text and no drawn seats.
 
