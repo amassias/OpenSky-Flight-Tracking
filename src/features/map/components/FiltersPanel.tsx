@@ -18,9 +18,8 @@ export function FiltersPanel({ filters, onChange, onShare }: { filters: MapFilte
   return (
     <>
       <label className="popover-field filter-text">
-        <span className="sr-only">{t("toolbar.queryLabel")}</span>
+        <span>{t("toolbar.queryLabel")}</span>
         <input type="search" maxLength={120} value={filters.query} placeholder={t("toolbar.queryPlaceholder")} onChange={(event) => update({ query: event.target.value })} />
-        <small>{t("toolbar.queryLabel")}</small>
       </label>
       {filters.country && <button type="button" className="filter-chip" aria-label={t("toolbar.removeFilter",{name:filters.country})} onClick={()=>update({country:undefined,operators:undefined})}>
         {t("toolbar.airline")} {new Intl.DisplayNames([getLanguage()],{type:"region"}).of(filters.country)} <X size={12} aria-hidden="true"/>
@@ -35,8 +34,8 @@ export function FiltersPanel({ filters, onChange, onShare }: { filters: MapFilte
         <RangeSlider labels={[t("toolbar.minAltitude"), t("toolbar.maxAltitude")]} min={0} max={ALTITUDE_FILTER_MAX_FT} step={1000} value={[minimum, maximum]} format={text}
           onChange={([low, high]) => update({ minAltitudeFt: low <= 0 ? null : low, maxAltitudeFt: high >= ALTITUDE_FILTER_MAX_FT ? null : high })} />
       </div>
-      <Switch label={t("toolbar.showGround")} hint={t("toolbar.showGroundHint")} checked={!filters.hideGround} onChange={(showGround) => update({ hideGround: !showGround })} />
-      <Switch label={t("toolbar.militaryOnly")} hint={t("toolbar.militaryHint")} checked={Boolean(filters.militaryOnly)} onChange={(militaryOnly) => update({ militaryOnly })} />
+      <Switch label={t("toolbar.showGround")} checked={!filters.hideGround} onChange={(showGround) => update({ hideGround: !showGround })} />
+      <Switch label={t("toolbar.militaryOnly")} checked={Boolean(filters.militaryOnly)} onChange={(militaryOnly) => update({ militaryOnly })} />
       <div className="dock-panel-actions">
         <button type="button" className="popover-reset" disabled={activeFilterCount(filters) === 0} onClick={() => onChange(NO_FILTERS)}>{t("toolbar.reset")}</button>
         <button type="button" className="popover-reset" onClick={onShare}>{t("toolbar.shareFilters")}</button>

@@ -1,21 +1,5 @@
 import { useSyncExternalStore } from "react";
 
-/**
- * Optional map layers beyond the radar: a dated satellite backdrop, relief shading and
- * infrared cloud imagery. Every source is labelled with the time it shows, because none of
- * them is "live" in the sense the aircraft are.
- */
-
-// GIBS serves a tile for every date up to the layer's last image and a 404 after it.
-export const SATELLITE_TILES = (date: string) =>
-  `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/${date}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg`;
-export const SATELLITE_MAX_ZOOM = 9;
-export const SATELLITE_MAX_LOOKBACK_DAYS = 10;
-/** A day with no real image still answers 200 with a ~1.6 kB blank tile; real ones are 10 kB and up. */
-export const SATELLITE_MIN_TILE_BYTES = 4000;
-/** One tile over Europe at zoom 3, used only to ask whether a day has imagery. */
-export const satelliteProbeUrl = (date: string) => SATELLITE_TILES(date).replace("{z}/{y}/{x}", "3/2/4");
-
 export const RELIEF_TILES = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
 
 const WMS = "service=WMS&version=1.1.1&request=GetMap&styles=&format=image/png&transparent=true&srs=EPSG:3857&width=256&height=256&bbox={bbox-epsg-3857}";
@@ -27,23 +11,6 @@ export const meteosatTiles = (isoTime: string) => `https://view.eumetsat.int/geo
 export const CLOUD_REFRESH_MS = 10 * 60 * 1000;
 /** A Meteosat image older than this is not offered as current. */
 export const METEOSAT_MAX_AGE_SECONDS = 2 * 60 * 60;
-
-/** `YYYY-MM-DD` in UTC. */
-export function utcDate(seconds: number): string {
-  return new Date(seconds * 1000).toISOString().slice(0, 10);
-}
-
-/**
- * The newest day GIBS has a satellite image for, looking back from yesterday. `hasTile` asks
- * the service about one date; null means none of the recent days answered.
- */
-export async function findSatelliteDate(nowSeconds: number, hasTile: (date: string) => Promise<boolean>): Promise<string | null> {
-  for (let back = 1; back <= SATELLITE_MAX_LOOKBACK_DAYS; back += 1) {
-    const date = utcDate(nowSeconds - back * 86_400);
-    try { if (await hasTile(date)) return date; } catch { /* try the previous day */ }
-  }
-  return null;
-}
 
 /** Newest Meteosat image time (ISO) of a WMS capabilities document, or null when it is missing, malformed or too old. */
 export function latestMeteosatTime(capabilities: string, nowSeconds: number): string | null {
@@ -101,7 +68,7 @@ export const useReliefEnabled = () => useSyncExternalStore(reliefPreference.subs
 export const useCloudsEnabled = () => useSyncExternalStore(cloudsPreference.subscribe, cloudsPreference.get, cloudsPreference.get) === "on";
 
 export interface OverlayInfo {
-  /** Date of the satellite backdrop; undefined while it is being looked up, null when none is available. */
+  /** Vintage of the global satellite mosaic when selected. */
   satelliteDate?: string | null;
   /** Meteosat image time (ISO); null when only the world mosaic can be shown. */
   meteosatTime?: string | null;

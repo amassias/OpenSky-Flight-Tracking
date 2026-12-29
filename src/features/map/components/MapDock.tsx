@@ -36,7 +36,7 @@ export function MapDock({ items, menu, onMenuChange }: MapDockProps) {
       if (!root.current?.contains(event.target as Node)) onMenuChange(null);
     }
     function escape(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || document.querySelector("dialog[open]")) return;
       event.stopPropagation();
       focusTrigger();
       onMenuChange(null);

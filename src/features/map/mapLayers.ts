@@ -4,14 +4,14 @@ import type { MapHandle } from "./mapHandle";
 
 /** Layer ids, bottom to top: the one stacking order of everything the map draws. */
 export const LAYERS = {
-  satellite: "satellite", relief: "relief", cloudsWorld: "clouds-world", clouds: "clouds",
+  satellite: "satellite", orthophotos: "orthophotos", relief: "relief", cloudsWorld: "clouds-world", clouds: "clouds",
   weatherWind: "weather-wind", weatherPrecipitation: "weather-precipitation", weatherHeavyPrecipitation: "weather-heavy-precipitation", density: "density",
   surfaceApronTiles: "surface-apron-tiles", surfaceTaxiwayTiles: "surface-taxiway-tiles", surfaceApron: "surface-apron", surfaceTaxiway: "surface-taxiway", surfaceRunway: "surface-runway",
   radar: "radar", weatherRadarAustralia: "weather-radar-australia", weatherRadarNorthAmerica: "weather-radar-north-america",
   weatherLightningAmericas: "weather-lightning-americas", weatherLightningAtlantic: "weather-lightning-atlantic",
   weatherAreaFill: "weather-area-fill", weatherAreaLine: "weather-area-line", weatherBarbs: "weather-barbs", weatherStations: "weather-stations", weatherVolcanoes: "weather-volcanoes",
   accuracyFill: "accuracy-fill", accuracyLine: "accuracy-line", trails: "trails",
-  traceHalo: "trace-halo", traceLine: "trace-line", traceHead: "trace-head",
+  traceHalo: "trace-halo", traceLine: "trace-line", traceHead: "trace-head", traceFixes: "trace-fixes",
   projectionHit: "projection-hit", projectionFuture: "projection-future", projectionHeading: "projection-heading",
   satelliteCities: "satellite-cities", aircraft: "aircraft",
 } as const;

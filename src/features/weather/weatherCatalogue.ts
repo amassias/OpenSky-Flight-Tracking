@@ -1,6 +1,6 @@
 import type { TranslationKey } from "../../shared/i18n";
 
-export const WEATHER_GROUPS = ["airports", "sky", "wind", "hazards"] as const;
+export const WEATHER_GROUPS = ["airports", "sky", "wind", "hazards", "regional"] as const;
 export type WeatherGroup = (typeof WEATHER_GROUPS)[number];
 
 export type WeatherLayerId =
@@ -34,8 +34,8 @@ const section = (id: WeatherLayerId, group: WeatherGroup, source: WeatherSection
 export const WEATHER_SECTIONS: readonly WeatherSection[] = [
   section("airportWeather", "airports", NOAA_AWC, 5, 1),
   section("radar", "sky", RAINVIEWER, 5, 0.6),
-  section("radarNorthAmerica", "sky", { name: "Environment and Climate Change Canada", url: "https://eccc-msc.github.io/open-data/licence/readme_en" }, 6, 0.7),
-  section("radarAustralia", "sky", RAINVIEWER, 5, 0.6),
+  section("radarNorthAmerica", "regional", { name: "Environment and Climate Change Canada", url: "https://eccc-msc.github.io/open-data/licence/readme_en" }, 6, 0.7),
+  section("radarAustralia", "regional", RAINVIEWER, 5, 0.6),
   section("clouds", "sky", { name: "EUMETSAT", url: "https://view.eumetsat.int/" }, 10, 0.5),
   section("precipitation", "sky", NOAA_GFS, 30, 0.65),
   section("heavyPrecipitation", "sky", NOAA_GFS, 30, 0.75),

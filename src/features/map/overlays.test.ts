@@ -1,24 +1,21 @@
-import { describe, expect, it, vi } from "vitest";
-import { findSatelliteDate, latestMeteosatTime, utcDate } from "./overlays";
+import { describe, expect, it } from "vitest";
+import { latestMeteosatTime } from "./overlays";
+import { SATELLITE_SOURCE, ORTHO_SOURCE, SATELLITE_FADE_END } from "./satellite";
 
 const NOW = Date.parse("2026-12-11T22:00:00Z") / 1000;
 
-describe("findSatelliteDate", () => {
-  it("returns the newest day the service has an image for, starting from yesterday", async () => {
-    const asked: string[] = [];
-    const date = await findSatelliteDate(NOW, async (day) => { asked.push(day); return day <= "2026-12-08"; });
-    expect(date).toBe("2026-12-08");
-    expect(asked).toEqual(["2026-12-10", "2026-12-09", "2026-12-08"]);
+describe("satellite basemap", () => {
+  it("uses the attributed open mosaic and stops overscaling it at street zoom", () => {
+    expect(SATELLITE_SOURCE.tiles[0]).toContain("s2cloudless_3857/default/g/{z}/{y}/{x}");
+    expect(SATELLITE_SOURCE.attribution).toContain("2016 &amp; 2017");
+    expect(SATELLITE_SOURCE.maxzoom).toBe(14);
+    expect(SATELLITE_FADE_END).toBeLessThanOrEqual(16);
   });
 
-  it("skips days whose request fails and gives up after the look-back window", async () => {
-    const hasTile = vi.fn().mockRejectedValueOnce(new Error("network")).mockResolvedValue(false);
-    expect(await findSatelliteDate(NOW, hasTile)).toBeNull();
-    expect(hasTile).toHaveBeenCalledTimes(10);
-  });
-
-  it("formats UTC dates", () => {
-    expect(utcDate(NOW)).toBe("2026-12-11");
+  it("limits the French orthophotos to close views within their footprint", () => {
+    expect(ORTHO_SOURCE.tiles[0]).toContain("data.geopf.fr/wmts");
+    expect(ORTHO_SOURCE.minzoom).toBeGreaterThanOrEqual(12);
+    expect(ORTHO_SOURCE.bounds).toEqual([-5.3, 41.3, 9.7, 51.2]);
   });
 });
 

@@ -128,3 +128,10 @@ describe("route availability", () => {
     expect(screen.queryByText(/to go/)).toBeNull();
   });
 });
+
+it("distinguishes actual departure and estimated arrival in the route summary", () => {
+  renderDetails({ data_source: "scheduled", departure_airport: "LFPG", arrival_airport: "EGLL",
+    flightaware: { provider: "FlightAware", actual_out: "2026-10-11T09:11:00Z", estimated_in: "2026-10-11T10:38:00Z" } as Flight["flightaware"] });
+  expect(document.querySelector(".route-point-start")).toHaveTextContent("Actual 09:11 UTC");
+  expect(document.querySelector(".route-point-end")).toHaveTextContent("Estimated 10:38 UTC");
+});

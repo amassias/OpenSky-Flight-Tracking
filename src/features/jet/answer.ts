@@ -16,6 +16,8 @@ interface World {
   route?: { label: string; aircraft: ReadonlyMap<string, BoardRoute | undefined> };
   /** `traffic` is every aircraft in the world, not the view. */
   world?: boolean;
+  /** That world is known to be incomplete: its feed was late, cut or only read in part. */
+  partial?: boolean;
   /** Results already shown, when the visitor asks for another one. */
   seen?: readonly Turn[];
 }
@@ -24,8 +26,18 @@ type Answer = Pick<Turn, "answer" | "notice" | "hidden" | "result" | "count">;
 const key = (criteria: Criteria) => JSON.stringify(Object.entries(criteria).filter(([name]) => name !== "mode").sort(([a], [b]) => a.localeCompare(b)));
 
 /** Finds one aircraft and says how it was chosen. */
-export function findOne(criteria: Criteria, { fr, traffic, filters, view, route, world, seen }: World): Answer {
+export function findOne(criteria: Criteria, world: World): Answer {
+  const found = choose(criteria, world);
+  if (!world.world || (world.seen && found.result)) return found;
+  // A match whose position is too old was left out of the count.
+  const missing = world.partial || search(criteria, world.traffic.filter((f) => !f.on_ground && !recentPosition(f)), NO_FILTERS, null, world.route?.aircraft).visible.length > 0;
+  return missing ? { ...found, answer: `${found.answer} ${jetText(world.fr)("partialWorld")}` } : found;
+}
+
+function choose(criteria: Criteria, { fr, traffic: all, filters, view, route, world, seen }: World): Answer {
   const t = jetText(fr);
+  // Answers about the world speak of aircraft in the air.
+  const traffic = world ? all.filter((f) => !f.on_ground) : all;
   const eligible = world || criteria.open || criteria.sort ? traffic.filter(recentPosition) : traffic;
   if (traffic.length && !eligible.length) {
     return { answer: fr ? "Je n’ai aucune position récente vérifiable pour cette recherche." : "I have no recent verified positions for this search.", notice: true };

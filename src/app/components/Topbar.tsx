@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useNow } from "../../shared/hooks/useNow";
-import { Moon, Plane, Sun } from "../../shared/components/icons";
+import { Moon, Sun } from "../../shared/components/icons";
 import { CircleHelp, KeyboardIcon } from "../../shared/components/customIcons";
 import type { HealthResponse, MapTheme } from "../../shared/types";
 import { useT } from "../../shared/i18n";
@@ -54,7 +54,7 @@ export function Topbar({ health, healthPending, healthFailed, livePaused, liveCa
   return (
     <header className="topbar">
       <div className="brand">
-        <span className="brand-mark"><Plane size={16} aria-hidden="true" /></span>
+        <img src="/favicon.svg" width="30" height="30" alt="" />
         <strong>SkyTrace</strong>
       </div>
 

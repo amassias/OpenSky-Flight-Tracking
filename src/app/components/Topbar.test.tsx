@@ -8,6 +8,10 @@ function renderTopbar(props: Partial<React.ComponentProps<typeof Topbar>> = {}) 
 }
 
 describe("Topbar", () => {
+  it("uses the app symbol beside the accessible SkyTrace name", () => {
+    renderTopbar();
+    expect(screen.getByText("SkyTrace").parentElement?.querySelector("img")).toHaveAttribute("src", "/favicon.svg");
+  });
   it("hosts the global search in its centre", () => {
     renderTopbar({ search: <div role="search">Global search</div> });
     expect(screen.getByRole("search")).toBeInTheDocument();

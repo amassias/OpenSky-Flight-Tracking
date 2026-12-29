@@ -11,6 +11,7 @@ export function recentPosition(flight: Flight) {
 
 export const references = {
   ...termSources,
+  nas: ["FAA NAS", "https://nasstatus.faa.gov/"],
   operatorIndex: ["SkyTrace", "https://github.com/amassias/OpenSky-Flight-Tracking/blob/fff1ad7/src/features/jet/operators.json"],
   lift: ["NASA", "https://www.nasa.gov/aeronautics/aeronautics-stem/bga/equal-transit-theory-interactive/"],
   airspeed: ["FAA", "https://www.faa.gov/Air_Traffic/publications/media/AIM_Basic_w_Chg_1_dtd_8-7-25.pdf#page=760"],

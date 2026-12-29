@@ -73,12 +73,12 @@ export function WeatherPanel() {
             return (
               <div key={section.id} className="weather-layer">
                 <label className="weather-row">
-                  <input type="checkbox" role="switch" aria-label={t(section.titleKey)} checked={on} onChange={(event) => setWeatherEnabled(section.id, event.target.checked)} />
+                  <input type="checkbox" role="switch" aria-label={t(section.titleKey)} aria-describedby={`weather-description-${section.id}`} checked={on} onChange={(event) => setWeatherEnabled(section.id, event.target.checked)} />
                   <span className="weather-thumb">
                     <img src={thumbnails[`../thumbnails/${section.id}.webp`]} width={104} height={64} alt="" onError={(event) => { event.currentTarget.hidden = true; }} />
                     <b aria-hidden="true">{t(on ? "weather.on" : "weather.off")}</b>
                   </span>
-                  <span className="weather-text"><strong>{t(section.titleKey)}</strong><small>{t(section.descriptionKey)}</small></span>
+                  <span className="weather-text"><strong>{t(section.titleKey)}</strong><small id={`weather-description-${section.id}`}>{t(section.descriptionKey)}</small></span>
                 </label>
                 <AnimatePresence initial={false}>
                   {on && <motion.div className="weather-reveal" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0, transition: LEAVE }} transition={POPOVER_SPRING}><LayerOptions section={section} /></motion.div>}

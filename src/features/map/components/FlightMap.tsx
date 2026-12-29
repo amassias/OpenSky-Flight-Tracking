@@ -1,3 +1,4 @@
+import { recordedFixes, TRACE_LAYERS } from "../traceLayers";
 import { longitudeInRange } from "../../../shared/geoBounds";
 import { airlineLogo } from "../../../shared/aircraftIdentity";
 import { aircraftGlyph } from "../aircraftGlyph";
@@ -714,16 +715,6 @@ const lineString = (positions: [number, number][], properties: GeoJSON.GeoJsonPr
   type: "Feature", properties, geometry: { type: "LineString", coordinates: unwrapLongitudes(positions).map(([latitude, longitude]) => [longitude, latitude]) },
 });
 
-const ROUND_LINE = { "line-cap": "round", "line-join": "round" } as const;
-const TRACE_LAYERS: LayerSpecification[] = [
-  { id: LAYERS.traceHalo, type: "line", source: "trace", filter: ["==", ["get", "kind"], "halo"], layout: ROUND_LINE,
-    paint: { "line-color": ["get", "color"], "line-width": 8, "line-opacity": ["get", "opacity"] } },
-  { id: LAYERS.traceLine, type: "line", source: "trace", filter: ["==", ["get", "kind"], "line"], layout: ROUND_LINE,
-    paint: { "line-color": ["get", "color"], "line-width": 3.5, "line-opacity": ["get", "opacity"] } },
-  // The stretch from the end of the trace to the estimated position is dashed: it is not a recorded fix.
-  { id: LAYERS.traceHead, type: "line", source: "trace", filter: ["==", ["get", "kind"], "head"], layout: { "line-join": "round" },
-    paint: { "line-color": ["get", "color"], "line-width": 3.5, "line-opacity": ["get", "opacity"], "line-dasharray": [1.4, 2] } },
-];
 const PROJECTION_LAYERS: LayerSpecification[] = [
   // A wide invisible line makes the thin projection easy to hover.
   { id: LAYERS.projectionHit, type: "line", source: "projection", paint: { "line-color": "#000", "line-width": 18, "line-opacity": 0 } },
@@ -796,11 +787,12 @@ function SelectedTrack({ flight, track, live, theme, replaying, following, onRel
   const traceData = useMemo<GeoJSON.FeatureCollection>(() => {
     const features: GeoJSON.Feature[] = [];
     if (drawnBase.length > 1) features.push(lineString(drawnBase.map((point) => [point[1], point[2]] as [number, number]), { kind: "halo", color: halo, opacity: 0.7 * fade }));
-    if (headSegment) features.push(lineString(headSegment.positions, { kind: "halo", color: halo, opacity: 0.7 * fade * headFade }));
+    const fixes = recordedFixes(basePoints, fraction);
+    if (fixes) features.push(fixes);
     for (const segment of baseSegments) features.push(lineString(segment.positions, { kind: "line", color: segment.color, opacity: 0.96 * fade }));
     if (headSegment) features.push(lineString(headSegment.positions, { kind: "head", color: headSegment.color, opacity: 0.96 * headFade }));
     return { type: "FeatureCollection", features };
-  }, [baseSegments, drawnBase, fade, halo, headFade, headSegment]);
+  }, [baseSegments, drawnBase, fade, halo, headFade, headSegment, basePoints, fraction]);
   useGeoJsonLayers(handle, "trace", TRACE_LAYERS, traceData);
   useOverlayToken(handle, "trace", traceData.features.length > 0);
 

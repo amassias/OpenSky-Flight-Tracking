@@ -1,14 +1,10 @@
 export type AirportPinSize = "major" | "medium" | "small";
 
-/**
- * CSS pixels at the intrinsic size. tipOffsetPx is the vector from the centre
- * of the SVG box to the tip, with positive y down. For map placement, align
- * the bottom centre to the coordinate (or subtract this vector from the centre).
- */
+/** Visible glyph size. The larger hit target stays anchored at the bottom centre. */
 export const AIRPORT_PIN_METRICS = {
-  major: { sizePx: [26, 32.5] },
-  medium: { sizePx: [20, 25] },
-  small: { sizePx: [14, 17.5] },
+  major: { sizePx: [18, 22.5] },
+  medium: { sizePx: [15, 18.75] },
+  small: { sizePx: [12, 15] },
 } as const satisfies Record<AirportPinSize, {
   sizePx: readonly [width: number, height: number];
 }>;
@@ -25,5 +21,5 @@ export function airportGlyph({ size, active }: { size: AirportPinSize; active: b
     ? `<circle cx="16" cy="15" r="5" fill="${INK}"/>`
     : `<path d="${TOWER}" fill="${INK}" fill-rule="evenodd"/>`;
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 40" width="${width}" height="${height}" aria-hidden="true"><path d="${PIN}" fill="${fill}"/>${pictogram}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 40" width="${width}" height="${height}" aria-hidden="true"><path d="${PIN}" fill="${fill}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>${pictogram}</svg>`;
 }

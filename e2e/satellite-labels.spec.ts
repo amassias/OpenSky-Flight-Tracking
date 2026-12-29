@@ -14,7 +14,7 @@ test("loads city labels only with satellite imagery and keeps them through zoom"
       : endpoint === "/api/track" ? { track: { icao24: "abc123", path: [] } }
       : [] });
   });
-  await page.route("https://gibs.earthdata.nasa.gov/**", route => route.fulfill({ path: "public/icon-512.png", contentType: "image/png", headers: { "access-control-allow-origin": "*" } }));
+  await page.route("https://tiles.maps.eox.at/**", route => route.fulfill({ path: "public/icon-512.png", contentType: "image/png", headers: { "access-control-allow-origin": "*" } }));
   await page.goto("/?at=48.85,2.35,5");
   const map = page.locator(".maplibregl-map");
   await expect(map).not.toHaveAttribute("data-map-overlays", /satellite-cities/);
@@ -26,7 +26,7 @@ test("loads city labels only with satellite imagery and keeps them through zoom"
   expect(loaded.ok()).toBe(true);
   await expect(map).toHaveAttribute("data-map-overlays", /satellite-cities/);
   await expect(page.getByRole("link", { name: "Cities by Natural Earth" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /NASA GIBS · \d{4}-\d{2}-\d{2}/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /EOxCloudless/ })).toBeVisible();
   const visibleCities = () => page.evaluate(() => {
     const gl = (window as Window & { __skytraceMap?: GlMap }).__skytraceMap;
     if (!gl?.getLayer("satellite-cities")) return 0;
@@ -42,4 +42,15 @@ test("loads city labels only with satellite imagery and keeps them through zoom"
   await page.screenshot({ path: info.outputPath("satellite-z6.png") });
   await page.locator('.maplibregl-map [data-icao24="abc123"]').first().click();
   await expect(page.getByRole("complementary", { name: "Selected flight details" })).toContainText("AFR1");
+});
+
+test("satellite credits stay above the mobile navigation", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => localStorage.setItem("skytrace-basemap", "satellite"));
+  await page.route("**/api/**", route => route.fulfill({ json: [] }));
+  await page.route("https://tiles.maps.eox.at/**", route => route.fulfill({ path: "public/icon-512.png", contentType: "image/png", headers: { "access-control-allow-origin": "*" } }));
+  await page.goto("/?at=48.85,2.35,5");
+  const credits = page.getByRole("link", { name: /EOxCloudless/ });
+  await expect(credits).toBeVisible();
+  await credits.click({ trial: true, timeout: 5000 });
 });

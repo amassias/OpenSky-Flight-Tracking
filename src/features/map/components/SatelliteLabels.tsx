@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import type { GeoJSONSource } from "maplibre-gl";
 import { useMapHandle } from "../mapHandle";
 import { addLayerInOrder, emptyCollection, LAYERS, useOverlayToken } from "../mapLayers";
+import { SATELLITE_FADE_END } from "../satellite";
 import { useOverlayInfo } from "../overlays";
 
 type City = [name: string, longitude: number, latitude: number, rank: number];
@@ -39,7 +40,7 @@ export function SatelliteLabels() {
     const images: string[] = [];
     map.addSource(id, { type: "geojson", data: emptyCollection(), attribution: CITY_ATTRIBUTION });
     addLayerInOrder(map, {
-      id, source: id, type: "symbol", minzoom: 3,
+      id, source: id, type: "symbol", minzoom: 3, maxzoom: SATELLITE_FADE_END,
       filter: ["<=", ["get", "rank"], ["step", ["zoom"], 2, 5, 5, 7, 10]],
       layout: { "icon-image": ["get", "image"], "symbol-sort-key": ["get", "rank"], "icon-padding": 5 },
     });

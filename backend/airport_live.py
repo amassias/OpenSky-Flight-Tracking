@@ -320,11 +320,20 @@ def fetch_weather(icao: str, latitude: Optional[float], longitude: Optional[floa
 # FAA National Airspace System status
 # ---------------------------------------------------------------------------
 
-def _faa_status() -> Dict[str, List[Dict[str, Any]]]:
+def faa_report() -> Dict[str, Any]:
     def load():
         response = _get("https://nasstatus.faa.gov/api/airport-status-information", timeout=5)
         response.raise_for_status()
         root = ET.fromstring(response.content)
+        if root.tag != "AIRPORT_STATUS_INFORMATION":
+            raise ValueError("Unexpected FAA report")
+        timestamp = root.findtext("Update_Time")
+        updated = None
+        if timestamp:
+            try:
+                updated = datetime.strptime(timestamp.strip(), "%a %b %d %H:%M:%S %Y GMT").replace(tzinfo=timezone.utc).isoformat()
+            except ValueError:
+                pass
         by_airport: Dict[str, List[Dict[str, Any]]] = {}
         for delay_type in root.findall("Delay_type"):
             category = (delay_type.findtext("Name") or "").strip()
@@ -343,7 +352,7 @@ def _faa_status() -> Dict[str, List[Dict[str, Any]]]:
                     else:
                         entry[child.tag.lower()] = (child.text or "").strip()
                 by_airport.setdefault(code.strip().upper(), []).append(entry)
-        return by_airport
+        return {"updated": updated, "airports": by_airport}
 
     return _cached("faa", FAA_TTL_SECONDS, load)
 
@@ -352,7 +361,7 @@ def faa_delays(icao: str, iata: str) -> List[Dict[str, Any]]:
     codes = {code for code in (iata, icao[1:] if icao.startswith("K") else None) if code}
     if not codes:
         return []
-    status = _faa_status()
+    status = faa_report()["airports"]
     return [entry for code in codes for entry in status.get(code.upper(), [])]
 
 

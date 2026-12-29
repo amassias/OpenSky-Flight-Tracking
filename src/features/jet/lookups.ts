@@ -193,13 +193,13 @@ export async function trip(lookup: Extract<Lookup, { kind: "trip" }>, fr: boolea
   return { answer: t("tripEstimate", { ...places, time: clock((km / 780) * 60 + 30) }) + distance };
 }
 
-/** Where one airframe is and what it is, from its registration or ICAO24 code. */
-export async function airframe(ident: string, fr: boolean, world: readonly Flight[], signal: AbortSignal): Promise<Found> {
+/** Where one airframe is and what it is, from its registration or ICAO24 code. `world` is null when it could not be read. */
+export async function airframe(ident: string, fr: boolean, world: readonly Flight[] | null, signal: AbortSignal): Promise<Found> {
   const t = jetText(fr);
   const known = await api.aircraftLookup(ident, signal).catch(() => null);
   signal.throwIfAborted();
   if (!known) return { answer: t("noAircraft", { ident }), notice: true };
-  const heard = world.find((flight) => flight.icao24 === known.icao24);
+  const heard = world?.find((flight) => flight.icao24 === known.icao24);
   const [history, info] = await Promise.all([
     api.airframeHistory(known.icao24, signal).catch(() => null),
     // The world snapshot is minutes old: a flight that just took off is not in it yet.
@@ -215,7 +215,7 @@ export async function airframe(ident: string, fr: boolean, world: readonly Fligh
   const name = known.registration || ident;
   const where = live && recentPosition(live) && live.on_ground === false
     ? t("flyingNow", { callsign: live.callsign || name })
-    : t("notFlying");
+    : t(world || live ? "notFlying" : "flightUnknown");
   return {
     answer: `${name}${facts ? ` : ${facts}` : ""}. ${where}`,
     flight: live && { ...live, registration: known.registration ?? live.registration, aircraft_type: live.aircraft_type ?? known.registry?.type_code },
@@ -342,4 +342,23 @@ export function grounded(action: object, question: string, ...context: (string |
     if (typeof value !== "string" || !context.some(code=>code && tokens(code)===tokens(value))) return false;
   }
   return true;
+}
+
+export function lookupFailure(lookup: Lookup, fr: boolean) {
+  switch (lookup.kind) {
+    case "emergencies": return fr
+      ? "Le flux des codes d’urgence est indisponible. Je ne peux pas confirmer les alertes en cours."
+      : "The emergency squawk feed is unavailable. I can’t verify current alerts.";
+    case "hazards": {
+      const feed = lookup.volcanoes ? (fr ? "volcaniques" : "volcanic ash") : "SIGMET/AIRMET";
+      return fr ? `Les avis ${feed} sont indisponibles. Je ne peux pas vérifier les risques actuels.`
+        : `The ${feed} advisories are unavailable. I can’t verify current hazards.`;
+    }
+    case "history": return fr ? `L’historique des vols de ${lookup.ident} est indisponible.`
+      : `Flight history for ${lookup.ident} is unavailable.`;
+    case "aircraft": return fr ? `Les données de suivi de ${lookup.ident} sont indisponibles.`
+      : `Tracking data for ${lookup.ident} is unavailable.`;
+    case "day": return fr ? "Les observations de vols pour cette journée sont indisponibles." : "Flight observations for that day are unavailable.";
+    case "trip": return fr ? "Les données nécessaires au calcul du trajet sont indisponibles." : "The data needed to calculate that route is unavailable.";
+  }
 }

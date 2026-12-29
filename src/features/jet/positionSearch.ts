@@ -24,7 +24,7 @@ export function withinRadius(traffic: readonly Flight[], origin: [number, number
 export async function searchArea(
   criteria: Criteria,
   local: readonly Flight[],
-  everywhere: (types?: string) => Promise<readonly Flight[]>,
+  everywhere: (types?: string) => Promise<readonly Flight[] | null>,
   signal: AbortSignal,
 ) {
   const area = criteria.near ? await findPlace(criteria.near, signal, true) : undefined;
@@ -35,7 +35,9 @@ export async function searchArea(
   const types = criteria.type?.replace(/ /g, "") ?? (preferLong ? longRangeTypes : undefined);
   const global = await everywhere(types);
   signal.throwIfAborted();
-  const pool = mergePositions(global, local);
-  if (!point) return { flights: pool };
-  return { flights: withinRadius(pool, [point.latitude!, point.longitude!]), centre: point.iata || point.icao };
+  const pool = mergePositions(global ?? [], local);
+  /** The world could not be read: only the aircraft around the view were searched. */
+  const down = !global;
+  if (!point) return { flights: pool, down };
+  return { flights: withinRadius(pool, [point.latitude!, point.longitude!]), centre: point.iata || point.icao, down };
 }

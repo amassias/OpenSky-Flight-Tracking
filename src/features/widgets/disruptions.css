@@ -1,0 +1,30 @@
+.disruptions {
+  width: min(94vw, 940px); max-width: none; max-height: 92dvh; padding: 0;
+  border: 1px solid var(--line); border-radius: 22px; background: var(--panel); color: var(--text);
+  box-shadow: var(--shadow-float); overscroll-behavior: contain; pointer-events: auto;
+}
+.disruptions::backdrop { background: rgb(0 0 0 / 58%); }
+.disruptions header, .disruptions .disruption-controls { display: flex; align-items: center; gap: 8px; padding: 8px 16px; }
+.disruptions header { justify-content: space-between; }
+.disruptions h2 { font-size: 1.15rem; margin: 0; }
+.disruptions header button, .disruptions select, .disruptions input {
+  min-height: 44px; min-width: 0; border-radius: 12px; background: var(--fill); color: var(--text); border: 1px solid var(--line); font: inherit; padding: 0 10px;
+}
+.disruptions header button { min-width: 44px; cursor: pointer; display: grid; place-items: center; }
+.disruptions .disruption-controls { flex-wrap: wrap; }
+.disruptions select, .disruptions input { flex: 1 1 170px; }
+.disruption-layout { display: grid; grid-template-columns: 1.55fr 1fr; min-height: 310px; }
+.disruption-map { min-height: 310px; }
+.disruption-list { min-width: 0; padding: 8px; max-height: 54dvh; overflow-y: auto; }
+.disruptions .widget-row small { white-space: normal; overflow-wrap: anywhere; }
+.disruptions .widget-row { padding-block: 10px; }
+.disruptions .widget-row:disabled { cursor: default; opacity: 1; }
+.disruptions .disruption-pin { border: 2px solid white; color: white; font: bold .82rem system-ui; padding: 6px; border-radius: 12px; background: #924509; box-shadow: 0 2px 6px #0005; cursor: pointer; }
+.disruption-pin::before { content: ""; position: absolute; inset: -8px; }
+.disruptions p { color: var(--muted); font-size: .85rem; margin: 8px 16px 14px; line-height: 1.45; }
+.disruptions a { color: inherit; text-decoration: underline; }
+@media (max-width: 700px) {
+  .disruption-layout { grid-template-columns: minmax(0, 1fr); }
+  .disruption-map { min-height: 210px; height: 32dvh; }
+  .disruption-list { max-height: none; }
+}

@@ -248,3 +248,15 @@ it("keeps oversized UTF-8 histories inside both Worker limits",async()=>{
 it("does not open filter controls when a zoom request excludes them",()=>{
   expect(read("Zoom to Iceland without filters",{fr:false,flight:null,traffic:[]})?.menu).toBeUndefined();
 });
+
+it("converts compatible aviation units in either direction and preserves small values", () => {
+  for (const [q, expected] of [
+    ["how many km in a nautical mile?", "1.852 km"],
+    ["un nœud c'est combien de km/h ?", "1,852 km/h"],
+    ["1 foot in meters", "0.3048 m"],
+    ["185.2 km/h in knots", "100 kt"],
+    ["convertis 18,52 km en nm", "10 NM"],
+    ["300 m in feet", "984"],
+  ]) expect(local(q, null, [], q.startsWith("un"))?.text).toContain(expected);
+  expect(local("10 knots in meters", null, [], false)?.final).not.toBe(true);
+});

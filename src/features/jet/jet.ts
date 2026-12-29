@@ -1,3 +1,4 @@
+import { unitConversion } from "./units";
 import type { Airport, Flight, TrackPoint } from "../../shared/types";
 import { callsignsForFlightNumber, formatDuration } from "../../shared/utils";
 import type { WeatherLayerId } from "../weather/weatherCatalogue";
@@ -146,19 +147,8 @@ export function local(input: string, { flight: f, traffic, fr, path, etaSeconds,
     if (/\b(reglages|parametres|settings)\b/.test(q)) return { menu: "Settings" };
     if (/ (?:les |the )?(?:(?:avions |vols )?militaires?|military(?: aircraft| planes| flights)?)$/.test(q)) return { military: true };
   }
-  const conversion = q
-    .replace(/(\d)[ ,\u00a0\u202f](?=\d{3}\b)/g, "$1")
-    .replace("œ", "oe")
-    .match(
-      /^(?:(?:convertis|convert|combien font|how much is|what is|what's) )?(\d{1,5})\s*(ft|pieds|feet|kt|knots|noeuds|nm)(?: (?:en|in|to) (?:m|metres|meters|km|km\/h))?$/,
-    );
-  if (conversion) {
-    const [, value, unit] = conversion;
-    const metric = /ft|pieds|feet/.test(unit)
-      ? number(+value * 0.3048) + " m"
-      : number(+value * 1.852) + (unit === "nm" ? " km" : " km/h");
-    return { text: value + " " + unit + " ≈ " + metric, final: true };
-  }
+  const conversion = unitConversion(q, fr);
+  if (conversion) return { text: conversion, final: true };
   if (rank.test(q)) {
     const high = /haut|highest/.test(q);
     const field = high ? "baro_altitude" : "velocity";

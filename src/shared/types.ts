@@ -502,3 +502,9 @@ export type FlightRouteResponse = Partial<Flight> & {
   arrival_airport_iata?: string | null;
   arrival_airport_city?: string | null;
 };
+
+export interface DisruptionReport {
+  available: boolean;
+  updated: string | null;
+  items: { code: string; airport?: Airport | null; alerts: FaaDelay[] }[];
+}

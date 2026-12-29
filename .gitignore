@@ -58,3 +58,5 @@ test-results/
 .vercel
 
 .cache/airline-logos/
+
+.cache/jet-live/

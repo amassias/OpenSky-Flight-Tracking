@@ -146,13 +146,16 @@ export const AGAIN = /^(?:(?:et|montre|trouve|donne|affiche|show|find|give)(?: (
 export const OPEN_LAST = /^(?:ouvre|ouvrir|ouvres|selectionne|choisis|suis|montre|affiche|voir|open|select|follow|show)(?: (?:moi|me))? (?:le|la|celui la|celui ci|celle la|(?:ce|cet|le|this|that|the) (?:vol|avion|flight|plane|one)|it|this|that)(?: (?:sur la carte|on the map))?(?: (?:stp|svp|please))?$/;
 export const isAgain = (question: string) => AGAIN.test(plain(question));
 export const opensLast = (question: string) => OPEN_LAST.test(plain(question));
+const SIGNS: Record<string, string> = { ">=": "at least", "≥": "at least", "<=": "at most", "≤": "at most", ">": "more than", "<": "less than" };
 
 /**
  * Reads a search when the whole sentence is understood. One unknown word and the question goes to the
  * model instead: half a request must never be carried out as if it were the whole one.
  */
 export function parse(question: string, traffic: readonly Flight[], previous?: Criteria): Criteria | undefined {
-  let q = plain(question).replace(/^(?:jet |ok |dis )+/, "");
+  // Signs are lost with the punctuation, and ">5 hours" would then read as exactly five.
+  const spelled = question.replace(/(?:>=|≥|<=|≤|>|<)\s*(?=\d+\s*(?:h|min))/gi, (sign) => ` ${SIGNS[sign.trim()]} `);
+  let q = plain(spelled).replace(/^(?:jet |ok |dis )+/, "");
   q = q.replace(/^(?:pick|find) (?:an aircraft|a flight|a plane) that took off (?:in|from) (.+) and open it$/, "open a flight from $1");
   if (previous && AGAIN.test(q)) return { ...previous, mode: "find" };
   if (previous && /^(?:et maintenant|what about now|and now)$/.test(q)) return previous;
@@ -186,7 +189,10 @@ export function parse(question: string, traffic: readonly Flight[], previous?: C
   q = q.replace(/\b(?:flight level|niveau de vol) (?=\d)/,"fl").replace(entire, "worldwide").replace(/\bvol direct de /,"vol de ").replace(/\b(?:airborne )?nonstop from /,"flight from ");
   if (previous) q = q.replace(/^(?:un autre|another)(?: avec| with)? /,"et ");
   const timed = readDuration(q);
-  if (timed) q = timed.rest;
+  // With a duration, "qui arrive en Asie" can only be a destination, never a question about a timetable.
+  if (timed) q = timed.rest
+    .replace(/\b(?:arrive|arrivera|atterrit|atterrira|se pose|se posera) (?=(?:a|au|aux|en) )/, "arrivant ")
+    .replace(/\b(?:will )?(?:lands?|arrives?) (?=(?:in|at) )/, "arriving ");
   const followUp = !!previous && /^(?:et|and|ou|plutot|what about|how about|only|seulement|uniquement|above|below|sous|au dessus) /.test(q);
   if (followUp) q = q.replace(/^(?:what|how) about /, "");
   // "Combien d'A380 a Emirates ?" is about a fleet, not about the map.

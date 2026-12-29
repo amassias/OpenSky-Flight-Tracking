@@ -27,6 +27,7 @@ export function readDuration(q: string): { duration: Duration; rest: string } | 
       return n > 0 ? String(n) : word;
     })
     .replace(/\b(?:qui a decolle il y a|aloft for|in flight for)\b/g, "airborne for")
+    .replace(/\b(?:(?:that|which) )?(?:has|have) been (?=airborne|in the air|flying)/g, "")
     .replace(/\bsomething airborne for\b/, "a flight airborne for")
     .replace(/\bd[' ]une duree\b/, "duree")
     .replace(/\bd[' ](?=\d)/g, "de ")
@@ -41,7 +42,8 @@ export function readDuration(q: string): { duration: Duration; rest: string } | 
   const after = q.slice(match.index + match[0].length).trim();
   const kind = /\b(?:depuis|airborne for|in the air for|flying for|temps ecoule)\b/.test(before)
     ? "elapsed"
-    : /\b(?:reste|restant|landing in|left|remaining)\b/.test(q)
+    // "Landing in 40 minutes" is time left; "landing in Asia" is a place.
+    : /\b(?:reste|restant|left|remaining)\b/.test(q) || /\blanding in(?: (?:at least|at most|less than|more than|under|over|exactly|between))?$/.test(before)
       ? "remaining"
       : "total";
   const prefix =

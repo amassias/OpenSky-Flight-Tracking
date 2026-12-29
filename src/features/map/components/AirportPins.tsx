@@ -77,9 +77,9 @@ function AirportPin({ airport, active, leaving, coded, onSelect }: { airport: Ai
   const size = airportPinSize(airport);
   const [width, height] = AIRPORT_PIN_METRICS[size].sizePx;
   const code = active || (coded && size !== "small") ? airport.iata || airport.icao : null;
-  const html = useMemo(() => `<span class="airport-pin airport-pin-${size}${active ? " active" : ""}">${airportGlyph({ size, active })}${code ? `<b>${escapeHtml(code)}</b>` : ""}</span>`, [size, active, code]);
+  const html = useMemo(() => `<span style="position:absolute;bottom:0;left:${(30 - width) / 2}px;width:${width}px;height:${height}px" class="airport-pin airport-pin-${size}${active ? " active" : ""}">${airportGlyph({ size, active })}${code ? `<b>${escapeHtml(code)}</b>` : ""}</span>`, [size, active, code, width, height]);
   const events = useMemo(() => ({ click: () => onSelect(airport) }), [airport, onSelect]);
-  const { elementRef } = useDomMarker({ handle, position: [airport.latitude!, airport.longitude!], className: `airport-pin-wrap${leaving ? " leaving" : ""}`, html, size: width, height, anchor: "bottom",
+  const { elementRef } = useDomMarker({ handle, position: [airport.latitude!, airport.longitude!], className: `airport-pin-wrap${leaving ? " leaving" : ""}`, html, size: 30, height: 30, anchor: "bottom",
     title: translate("map.airport", { airport: airport.name }), zIndex: active ? 90 : 40 - Math.round(height / 2), events });
   useMarkerTooltip(`<strong>${escapeHtml(airport.name)}</strong><span>${escapeHtml(airport.iata ? `${airport.iata} / ${airport.icao}` : airport.icao)}</span>`, elementRef, handle);
   return null;

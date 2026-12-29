@@ -3,8 +3,9 @@ import { distanceKm, liveAircraftToFlight } from "../../shared/utils";
 import { NO_FILTERS } from "../map/mapFilters";
 import { findOne } from "./answer";
 import type { Criteria } from "./criteria";
-import { measure, matchesDuration } from "./duration";
+import { measure, matchesDuration, type Duration } from "./duration";
 import { recentPosition } from "./evidence";
+import { inRegion } from "./regions";
 import { search } from "./search";
 
 export const longRangeTypes = "A388,A359,A35K,B77W,B789,B78X,B788,B772,B77L";
@@ -21,9 +22,12 @@ interface Options {
   progress: (label: string) => void;
 }
 
-/** Limit operational lookups. A snapshot is a lead, never evidence of a duration. */
+/** For a search by region alone: any flight the timetable shows in the air. */
+const ANY: Duration = { kind: "elapsed", op: ">=", minutes: 0 };
+
+/** Limit operational lookups. A snapshot is a lead, never evidence of a duration or of a destination. */
 export async function timedSearch({ criteria, traffic, fr, signal, read, refresh, progress }: Options) {
-  const d = criteria.duration!;
+  const d = criteria.duration ?? ANY;
   const candidates = search(criteria, traffic, NO_FILTERS).visible.filter(
     (f) => f.on_ground === false && /^[A-Z]{3}\d[A-Z0-9]{0,4}$/.test(f.callsign),
   );
@@ -56,12 +60,13 @@ export async function timedSearch({ criteria, traffic, fr, signal, read, refresh
     const row = info.flightaware;
     if (!row) {
       if (!estimate && recentPosition(flight) && search(criteria, [flight], NO_FILTERS).visible.length)
-        estimate = indicativeRoute(info, flight, criteria, fr);
+        estimate = indicativeRoute(info, flight, criteria, d, fr);
       continue;
     }
     const minutes = measure(row, d.kind, Date.now());
     if (minutes == null) continue;
     measured++;
+    if (!inRegion(criteria.to, row.destination) || !inRegion(criteria.from, row.origin)) continue;
     if (!matchesDuration(minutes, d) || !search(criteria, [flight], NO_FILTERS).visible.length) continue;
     if (!recentPosition(flight) && refresh && !criteria.near) {
       const newer = await refresh(flight);
@@ -111,8 +116,7 @@ export async function timedSearch({ criteria, traffic, fr, signal, read, refresh
 }
 
 /** Sensitivity check for a jet's usual route. This never establishes its current destination. */
-function indicativeRoute(info: FlightInfoResponse, flight: Flight, criteria: Criteria, fr: boolean) {
-  const d = criteria.duration!;
+function indicativeRoute(info: FlightInfoResponse, flight: Flight, criteria: Criteria, d: Duration, fr: boolean) {
   const { departure_latitude: a, departure_longitude: b, arrival_latitude: c, arrival_longitude: e } = info;
   if (
     d.kind !== "total" ||

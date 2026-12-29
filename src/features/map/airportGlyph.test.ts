@@ -31,6 +31,7 @@ describe("airportGlyph", () => {
 
   it("orders pins by size and uses a simpler symbol on the smallest one", () => {
     const heights = sizes.map(size => AIRPORT_PIN_METRICS[size].sizePx[1]);
+    expect(heights[2]).toBeLessThanOrEqual(23);
     expect(heights[0]).toBeLessThan(heights[1]);
     expect(heights[1]).toBeLessThan(heights[2]);
     expect(svg("small", false).lastElementChild?.localName).toBe("circle");

@@ -6,7 +6,7 @@ import { Bookmark } from "../../../shared/components/customIcons";
 import { ChevronDown, Copy, Plane, Share2, TrendDown, TrendUp, TriangleAlert, X } from "../../../shared/components/icons";
 import type { AircraftPhoto } from "../../../shared/api";
 import type { Airport, Flight, TrackResponse } from "../../../shared/types";
-import { bearingDeg, compassPoint, distanceKm, emergencyInfo, flightNumberForCallsign, formatAltitude, formatDuration, formatSpeed, formatTime, routeProgress, statusLabel, verticalTrend } from "../../../shared/utils";
+import { bearingDeg, compassPoint, distanceKm, emergencyInfo, flightNumberForCallsign, formatAltitude, formatDuration, formatSpeed, routeProgress, statusLabel, verticalTrend } from "../../../shared/utils";
 import { distanceText, useUnits, verticalRateText } from "../../../shared/units";
 import { PositionObservation } from "../../../shared/components/PositionObservation";
 import { translate, useT } from "../../../shared/i18n";
@@ -69,6 +69,14 @@ function formatOperationalTime(value?: string | null) {
   const timestamp = new Date(value);
   if (Number.isNaN(timestamp.getTime())) return value;
   return new Intl.DateTimeFormat(translate("format.locale"), { timeZone: "UTC", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }).format(timestamp) + "Z";
+}
+
+/** The first and last radio sightings are not departure or arrival times. */
+function gateTime(actual?: string | null, estimated?: string | null, scheduled?: string | null) {
+  const value = actual || estimated || scheduled;
+  if (!value || !/(?:Z|[+-]\d{2}:?\d{2})$/i.test(value) || !Number.isFinite(Date.parse(value))) return;
+  const time = new Date(value).toISOString().slice(11, 16);
+  return translate(actual ? "route.clockActual" : estimated ? "route.clockEstimated" : "route.clockScheduled", { time });
 }
 
 function formatDelay(value?: number | null) {
@@ -245,8 +253,7 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
   // Sighting times (first_seen / last_seen) are not used: for a route guessed
   // from the callsign they only bracket when the aircraft was heard, which is
   // how a flight picked up mid-air used to read "100% flown".
-  const startTime = flight.first_seen ?? null;
-  const endTime = flight.last_seen ?? null;
+  const times = operations && !operations.cancelled && !operations.diverted && flight.route_source !== "callsign" ? operations : null;
   const coordinates = (airport?: Airport, fallback?: { latitude?: number | null; longitude?: number | null } | null) =>
     airport?.latitude != null && airport.longitude != null ? airport : fallback;
   const usualRoute = flight.route_source === "callsign";
@@ -378,7 +385,7 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
             icao={routeLoading && !flight.departure_airport ? "···" : flight.departure_airport}
             iata={origin?.iata || operations?.origin?.code_iata}
             name={routeLoading && !flight.departure_airport ? t("panel.resolvingOrigin") : flight.departure_airport_name || (hasRoute ? t("panel.unknownOrigin") : t("status.unknown"))}
-            time={startTime && !usualRoute ? formatTime(startTime) : undefined}
+            time={times ? gateTime(times.actual_out, times.estimated_out, times.scheduled_out) : undefined}
             align="start"
           />
           <RouteEndpoint
@@ -386,7 +393,7 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
             icao={routeLoading && !flight.arrival_airport ? "···" : flight.arrival_airport}
             iata={destination?.iata || operations?.destination?.code_iata}
             name={routeLoading && !flight.arrival_airport ? t("panel.resolvingDestination") : flight.arrival_airport_name || (hasRoute ? t("panel.unknownDestination") : t("status.unknown"))}
-            time={endTime && !usualRoute ? formatTime(endTime) : undefined}
+            time={times ? gateTime(times.actual_in, times.estimated_in, times.scheduled_in) : undefined}
             align="end"
           />
           <span className="route-direction" aria-hidden="true">→</span>
@@ -437,29 +444,6 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
 
       <PositionObservation flight={flight} />
       {mobile && photoFigure}
-      <Suspense fallback={null}><FlightEvents flight={flight} track={track} airports={airports} /></Suspense>
-
-      {path.length > 1 && <Suspense fallback={null}><ReplayControls key={`${flight.icao24}-${flight.primary_time}`} path={path} icao24={flight.icao24} initialTime={replayTime}
-        onShare={onShareReplay ? (start, instant) => onShareReplay(flight, flight.primary_time || start, instant) : undefined} /></Suspense>}
-      {replayTime != null && !trackLoading && path.length < 2 && <p role="status">{t("replay.unavailable")}</p>}
-      {(hasTrackAltitude || path.length === 0 || Boolean(trackError)) && flight.data_source !== "scheduled" && <Section title={t("details.altitudeProfile")} aside={trackLoading ? t("details.updating") : undefined} open>
-        {hasTrackAltitude ? <>
-          <Suspense fallback={null}><AltitudeChart points={path} /></Suspense>
-
-          {hasExportableTrace(track) && <div className="trace-export" role="group" aria-label={t("trace.exportAria")}>
-            <span>{t("trace.export")}</span>
-            {(["gpx", "csv"] as const).map((format) => (
-              <button key={format} type="button" className="text-button" onClick={() => downloadTrace(track, flight.callsign?.trim() || flight.icao24, format)}>{format.toUpperCase()}</button>
-            ))}
-          </div>}
-          {traceSource && <p className="conditions-note trace-provenance"><a href={traceSource.url} target="_blank" rel="noreferrer">{traceSource.name}</a></p>}
-          {trackError && <div className="track-refresh-notice"><p>{t("panel.updatesDelayed")}</p><button type="button" className="text-button" onClick={onRetryTrack}>{t("panel.retryTrack")}</button></div>}
-        </> : !trackLoading && <div className="track-refresh-notice" role="status"><p className="track-error" title={trackError}>{t("panel.noTrack")}</p><button className="text-button" type="button" onClick={onRetryTrack}>{t("panel.retryTrack")}</button></div>}
-      </Section>}
-
-      <Suspense fallback={null}><LiveSun flight={flight} /></Suspense>
-      <Suspense fallback={null}><ArrivalWeather flight={flight} /></Suspense>
-
       {operations && (
         <Section title={t("details.operations")}>
           <div className="operations-status-row">
@@ -499,6 +483,29 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
       {(airframeHistory.data && hasAirframeRecord(airframeHistory.data, flight)) && <Section title={t("details.airframeHistory")} aside={t("details.airframeAside")}>
         <Suspense fallback={null}><AirframeHistory flight={flight} /></Suspense>
       </Section>}
+
+      <Suspense fallback={null}><FlightEvents flight={flight} track={track} airports={airports} /></Suspense>
+
+      {path.length > 1 && <Suspense fallback={null}><ReplayControls key={`${flight.icao24}-${flight.primary_time}`} path={path} icao24={flight.icao24} initialTime={replayTime}
+        onShare={onShareReplay ? (start, instant) => onShareReplay(flight, flight.primary_time || start, instant) : undefined} /></Suspense>}
+      {replayTime != null && !trackLoading && path.length < 2 && <p role="status">{t("replay.unavailable")}</p>}
+      {(hasTrackAltitude || path.length === 0 || Boolean(trackError)) && flight.data_source !== "scheduled" && <Section title={t("details.altitudeProfile")} aside={trackLoading ? t("details.updating") : undefined} open>
+        {hasTrackAltitude ? <>
+          <Suspense fallback={null}><AltitudeChart points={path} /></Suspense>
+
+          {hasExportableTrace(track) && <div className="trace-export" role="group" aria-label={t("trace.exportAria")}>
+            <span>{t("trace.export")}</span>
+            {(["gpx", "csv"] as const).map((format) => (
+              <button key={format} type="button" className="text-button" onClick={() => downloadTrace(track, flight.callsign?.trim() || flight.icao24, format)}>{format.toUpperCase()}</button>
+            ))}
+          </div>}
+          {traceSource && <p className="conditions-note trace-provenance"><a href={traceSource.url} target="_blank" rel="noreferrer">{traceSource.name}</a></p>}
+          {trackError && <div className="track-refresh-notice"><p>{t("panel.updatesDelayed")}</p><button type="button" className="text-button" onClick={onRetryTrack}>{t("panel.retryTrack")}</button></div>}
+        </> : !trackLoading && <div className="track-refresh-notice" role="status"><p className="track-error" title={trackError}>{t("panel.noTrack")}</p><button className="text-button" type="button" onClick={onRetryTrack}>{t("panel.retryTrack")}</button></div>}
+      </Section>}
+
+      <Suspense fallback={null}><LiveSun flight={flight} /></Suspense>
+      <Suspense fallback={null}><ArrivalWeather flight={flight} /></Suspense>
 
       {partialTraceLabel && <p className="conditions-note trace-provenance">{t(partialTraceLabel)}</p>}
       <PositionObservation flight={flight} footer />

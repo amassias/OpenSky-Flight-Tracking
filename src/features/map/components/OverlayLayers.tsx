@@ -1,10 +1,11 @@
 import { useEffect } from "react";
 import type { Map as GlMap, LayerSpecification, SourceSpecification } from "maplibre-gl";
 import { addLayerInOrder, LAYERS } from "../mapLayers";
+import { ORTHO_SOURCE, SATELLITE_SOURCE, SATELLITE_FADE_END } from "../satellite";
 import { useMapHandle } from "../mapHandle";
 import {
-  CLOUD_REFRESH_MS, METEOSAT_CAPABILITIES_URL, METEOSAT_MAX_AGE_SECONDS, RELIEF_TILES, SATELLITE_MAX_ZOOM, SATELLITE_MIN_TILE_BYTES, SATELLITE_TILES, satelliteProbeUrl, WORLD_CLOUD_TILES,
-  findSatelliteDate, latestMeteosatTime, meteosatTiles, setOverlayInfo, useBasemap, useCloudsEnabled, useReliefEnabled,
+  CLOUD_REFRESH_MS, METEOSAT_CAPABILITIES_URL, METEOSAT_MAX_AGE_SECONDS, RELIEF_TILES, WORLD_CLOUD_TILES,
+  latestMeteosatTime, meteosatTiles, setOverlayInfo, useBasemap, useCloudsEnabled, useReliefEnabled,
 } from "../overlays";
 
 function removeLayer(map: GlMap, id: string) {
@@ -20,7 +21,6 @@ function putLayer(map: GlMap, id: string, source: SourceSpecification, layer: Om
   addLayerInOrder(map, { ...layer, id, source: id } as LayerSpecification);
 }
 
-const satelliteAttribution = (date: string) => `<a href="https://www.earthdata.nasa.gov/gibs">NASA GIBS · ${date}</a>`;
 const RELIEF_ATTRIBUTION = '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain © Mapzen, USGS, SRTM and others</a>';
 const WORLD_CLOUD_ATTRIBUTION = '<a href="https://view.eumetsat.int/">Satellite © EUMETSAT</a>';
 const METEOSAT_ATTRIBUTION = '<a href="https://view.eumetsat.int/">Meteosat © EUMETSAT</a>';
@@ -34,14 +34,21 @@ export function OverlayLayers() {
 
   useEffect(() => {
     if (basemap !== "satellite") { setOverlayInfo({ satelliteDate: undefined }); return; }
-    let cancelled = false;
-    setOverlayInfo({ satelliteDate: undefined });
-    void findSatelliteDate(Date.now() / 1000, async (date) => { const response = await fetch(satelliteProbeUrl(date)); return response.ok && (await response.blob()).size > SATELLITE_MIN_TILE_BYTES; }).then((date) => {
-      if (cancelled) return;
-      setOverlayInfo({ satelliteDate: date });
-      if (date) putLayer(map, LAYERS.satellite, { type: "raster", tiles: [SATELLITE_TILES(date)], tileSize: 256, maxzoom: SATELLITE_MAX_ZOOM, attribution: satelliteAttribution(date) }, { type: "raster", paint: { "raster-fade-duration": 0 } });
+    // Keep OSM underneath both rasters. Missing tiles leave the next available layer visible.
+    putLayer(map, LAYERS.satellite, SATELLITE_SOURCE, {
+      type: "raster", maxzoom: SATELLITE_FADE_END,
+      paint: { "raster-fade-duration": 180, "raster-opacity": ["interpolate", ["linear"], ["zoom"], 14, 1, SATELLITE_FADE_END, 0] },
     });
-    return () => { cancelled = true; removeLayer(map, LAYERS.satellite); setOverlayInfo({ satelliteDate: undefined }); };
+    putLayer(map, LAYERS.orthophotos, ORTHO_SOURCE, {
+      type: "raster", minzoom: 12,
+      paint: { "raster-fade-duration": 180, "raster-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 13, 1] },
+    });
+    setOverlayInfo({ satelliteDate: "2016–2017" });
+    return () => {
+      removeLayer(map, LAYERS.orthophotos);
+      removeLayer(map, LAYERS.satellite);
+      setOverlayInfo({ satelliteDate: undefined });
+    };
   }, [map, basemap]);
 
   useEffect(() => {

@@ -47,3 +47,8 @@ describe("weather preferences", () => {
     expect(result.current.wind).toBeUndefined();
   });
 });
+
+it("puts regional radars together after the global layers", () => {
+  const order = WEATHER_GROUPS.flatMap(group => WEATHER_SECTIONS.filter(s => s.group === group).map(s => s.id));
+  expect(order.slice(-2)).toEqual(["radarNorthAmerica", "radarAustralia"]);
+});

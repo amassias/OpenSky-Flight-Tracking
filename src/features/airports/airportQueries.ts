@@ -25,6 +25,7 @@ export function airportScheduleQuery(icao: string, mode: import("../../shared/ty
   return queryOptions({
     queryKey: ["airport-schedule", icao, mode],
     queryFn: ({ signal }) => api.airportSchedule(icao, mode, signal),
+    gcTime: 20 * 60_000,
     staleTime: 9 * 60_000,
     refetchInterval: 10 * 60_000,
     retry: false,

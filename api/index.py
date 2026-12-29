@@ -96,6 +96,12 @@ def map_airports():
     return JSONResponse(content=result, headers={"Cache-Control": "public, max-age=86400"})
 
 
+@app.get("/api/disruptions")
+def disruptions():
+    return cached(execute(service.handle_disruptions), "public, max-age=30, s-maxage=60")
+
+
+
 @app.get("/api/airport-conditions")
 def airport_conditions(airport: str = ""):
     result = execute(lambda: service.handle_airport_conditions(airport))

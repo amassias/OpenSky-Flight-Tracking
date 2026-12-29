@@ -22,6 +22,10 @@ export interface Turn {
   fr: boolean;
   /** Reference only, never a cached weather report. */
   airport?: Airport;
+  /** ICAO code of the airport open on the map when the question was asked. */
+  selected?: string;
+  /** A code follow-up rechecks the whole list until the visitor chooses. */
+  ambiguousPlace?: string;
   topic?: string;
   flightCallsign?: string;
   /** Said by the page, not an answer: left out of what the model reads. */

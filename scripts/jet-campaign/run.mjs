@@ -3,11 +3,14 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { parseArgs } from "node:util";
 import { chromium } from "@playwright/test";
+import { budget } from "./budget.mjs";
 import { corpus } from "./corpus.mjs";
 import { score } from "./evaluate.mjs";
 
 const { values: options } = parseArgs({
   options: {
+    live: { type: "boolean" },
+    offline: { type: "boolean" },
     base: { type: "string" },
     out: { type: "string", default: "test-results/jet-campaign/results.jsonl" },
     "stub-model": { type: "boolean" },
@@ -23,11 +26,15 @@ const { values: options } = parseArgs({
 const WORKER = "https://skytrace-jet.arthur-massias.workers.dev/ask";
 const VIEWS = { paris: "?at=49.000,2.500,8" };
 
+const offline = options.offline ? (await import("./offline.mjs")).offlineFeeds() : null;
+if (offline || !options.live) options["stub-model"] = true;
+const slots = options["stub-model"] ? null : budget(".cache/jet-live");
+if (slots && Number(options.workers) !== 1) throw Error("Use one worker for live tests");
 let server;
 let base = options.base;
 if (!base) {
   const { createServer } = await import("vite");
-  process.env.SKYTRACE_API_ORIGIN = "https://opensky-flight-tracking.vercel.app";
+  if (!offline) process.env.SKYTRACE_API_ORIGIN = "https://opensky-flight-tracking.vercel.app";
   server = await createServer({ server: { port: 5187, strictPort: true, host: "127.0.0.1" }, logLevel: "error" });
   await server.listen();
   base = "http://127.0.0.1:5187";
@@ -78,7 +85,7 @@ async function api(route) {
 }
 
 let nextCall = 0;
-let refusals = 0;
+
 /** One call every `interval` ms: the Worker allows six a minute. No address rotation, no retry storm. */
 async function model(route, calls) {
   const sent = route.request().postDataJSON();
@@ -88,8 +95,7 @@ async function model(route, calls) {
     call.stubbed = true;
     return route.fulfill({ json: { answer: "[model]" } });
   }
-  // After a run of quota refusals, stop asking: the remaining messages are recorded as blocked.
-  if (refusals >= 6) {
+  if (!slots.reserve()) {
     call.skipped = true;
     return route.fulfill({ status: 429, json: { reason: "quota" } });
   }
@@ -98,14 +104,15 @@ async function model(route, calls) {
   await new Promise((resolve) => setTimeout(resolve, wait));
   const started = Date.now();
   try {
-    const response = await route.fetch({ timeout: 40_000 });
+    const response = await route.fetch({ timeout: 40_000, maxRedirects: 0, maxRetries: 0 });
+    if (response.status() === 429) slots.stop();
     const body = await response.text();
     call.ms = Date.now() - started;
     call.status = response.status();
     const frames = body.split("\n").filter(Boolean).map((line) => JSON.parse(line));
     const last = frames.at(-1) ?? {};
     Object.assign(call, { reason: last.reason, answer: last.answer, action: last.action });
-    refusals = last.reason === "quota" ? refusals + 1 : 0;
+    if (["quota", "busy"].includes(last.reason)) slots.stop();
     await route.fulfill({ response, body });
   } catch (error) {
     call.reason = "unavailable";
@@ -127,9 +134,14 @@ async function run(item) {
   }, [item.lang, !!options.providers]);
   const page = await context.newPage();
   let calls = [];
-  await page.route("**/api/**", api);
+  if (offline) await context.route("**/*", route => {
+    const url = new URL(route.request().url());
+    return url.origin === new URL(base).origin && ["localhost", "127.0.0.1"].includes(url.hostname)
+      ? route.continue() : route.abort();
+  });
+  await page.route("**/api/**", offline ? offline.route : api);
   await page.route("**/_vercel/**", (route) => route.abort());
-  await page.route(WORKER, (route) => (route.request().method() === "POST" ? model(route, calls) : route.continue()));
+  await page.route(WORKER, (route) => (route.request().method() === "POST" ? model(route, calls) : offline ? route.abort() : route.continue()));
   const panel = page.locator(".jet-panel");
   const open = async () => {
     if (!(await panel.isVisible())) await page.getByRole("button", { name: "Jet", exact: true }).click();
@@ -200,5 +212,6 @@ for (const line of existsSync(options.out) ? readFileSync(options.out, "utf8").s
 }
 const counts = Object.values(tally).reduce((all, status) => ({ ...all, [status]: (all[status] ?? 0) + 1 }), {});
 console.log("done", todo.length, "cases", JSON.stringify(counts), "FlightAware-backed reads", JSON.stringify(aero));
+offline?.close();
 await browser.close();
 await server?.close();
