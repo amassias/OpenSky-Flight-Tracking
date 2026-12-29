@@ -15,7 +15,6 @@
     { "source": "/api/airports", "destination": "/api/index" },
     { "source": "/api/fetch-flights", "destination": "/api/index" },
     { "source": "/api/flights", "destination": "/api/index" },
-    { "source": "/api/disruptions", "destination": "/api/index" },
     { "source": "/api/airport-conditions", "destination": "/api/index" },
     { "source": "/api/weather-advisories", "destination": "/api/index" },
     { "source": "/api/weather-volcanoes", "destination": "/api/index" },

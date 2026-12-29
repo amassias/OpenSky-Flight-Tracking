@@ -1,4 +1,3 @@
-import { disruptionAnswer, disruptionQuery } from "./disruptionAnswer";
 import { stationAnswer } from "./stationAnswer";
 import { searchArea } from "./positionSearch";
 import { timedSearch } from "./timedSearch";
@@ -707,12 +706,6 @@ export default function JetPanel({
       return !result.soft;
     }
     try {
-      const scope = disruptionQuery(question);
-      if (scope !== undefined) {
-        const report = await api.disruptions(signal).catch(() => undefined);
-        if (!signal.aborted) append({ answer: disruptionAnswer(report, scope, fr), source: "nas", question, date: Date.now(), fr });
-        return;
-      }
       const arrival = utcArrival(question, fr);
       if (arrival) {
         respond(arrival);

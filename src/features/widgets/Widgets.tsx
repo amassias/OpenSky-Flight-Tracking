@@ -1,4 +1,3 @@
-import { Disruptions } from "./Disruptions";
 import { useMemo, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
@@ -116,7 +115,6 @@ export function Widgets({ shown, aircraft, watchlist, airports, onSelectFlight, 
     traffic: () => <TrafficWidget aircraft={aircraft} onSelectFlight={onSelectFlight} />,
     alerts: () => <AlertsWidget aircraft={aircraft} onSelectFlight={onSelectFlight} onShowAlerts={onShowAlerts} />,
     airports: () => airports.length ? airports.slice(0, AIRPORT_ROWS).map((airport) => <AirportRow key={airport.icao} airport={airport} onSelect={() => onSelectAirport(airport)} />) : <p>{t("widgets.noAirport")}</p>,
-    disruptions: () => <Disruptions onSelectAirport={onSelectAirport} />,
     bookmarks: () => <BookmarksWidget watchlist={watchlist} aircraft={aircraft} onOpenWatched={onOpenWatched} />,
   };
   return (

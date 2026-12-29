@@ -26,7 +26,7 @@ test("loads city labels only with satellite imagery and keeps them through zoom"
   expect(loaded.ok()).toBe(true);
   await expect(map).toHaveAttribute("data-map-overlays", /satellite-cities/);
   await expect(page.getByRole("link", { name: "Cities by Natural Earth" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /EOxCloudless/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Sentinel-2 cloudless/ })).toBeVisible();
   const visibleCities = () => page.evaluate(() => {
     const gl = (window as Window & { __skytraceMap?: GlMap }).__skytraceMap;
     if (!gl?.getLayer("satellite-cities")) return 0;
@@ -50,7 +50,7 @@ test("satellite credits stay above the mobile navigation", async ({ page }) => {
   await page.route("**/api/**", route => route.fulfill({ json: [] }));
   await page.route("https://tiles.maps.eox.at/**", route => route.fulfill({ path: "public/icon-512.png", contentType: "image/png", headers: { "access-control-allow-origin": "*" } }));
   await page.goto("/?at=48.85,2.35,5");
-  const credits = page.getByRole("link", { name: /EOxCloudless/ });
+  const credits = page.getByRole("link", { name: /Sentinel-2 cloudless/ });
   await expect(credits).toBeVisible();
   await credits.click({ trial: true, timeout: 5000 });
 });

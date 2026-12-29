@@ -308,7 +308,6 @@ API_ROUTES = {
     "/api/airports": lambda h, q: h.handle_get_popular_airports(),
     "/api/flights": _route_flights,
     "/api/fetch-flights": _route_flights,
-    "/api/disruptions": lambda h, q: h.handle_disruptions(),
     "/api/airport-conditions": lambda h, q: h.handle_airport_conditions(q.get("airport")),
     "/api/weather-advisories": lambda h, q: h.handle_weather_advisories(),
     "/api/weather-volcanoes": lambda h, q: h.handle_weather_volcanoes(),

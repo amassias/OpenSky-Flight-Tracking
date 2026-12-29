@@ -7,7 +7,7 @@ const NOW = Date.parse("2026-12-11T22:00:00Z") / 1000;
 describe("satellite basemap", () => {
   it("uses the attributed open mosaic and stops overscaling it at street zoom", () => {
     expect(SATELLITE_SOURCE.tiles[0]).toContain("s2cloudless_3857/default/g/{z}/{y}/{x}");
-    expect(SATELLITE_SOURCE.attribution).toContain("2016 &amp; 2017");
+    expect(SATELLITE_SOURCE.attribution).toContain("2016–17");
     expect(SATELLITE_SOURCE.maxzoom).toBe(14);
     expect(SATELLITE_FADE_END).toBeLessThanOrEqual(16);
   });

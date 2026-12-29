@@ -518,28 +518,6 @@ class ApiHandlersMixin:
             _remember_history(cache_key, now + 300, response)
         return response
 
-    def handle_disruptions(self):
-        """One shared FAA report, independent of schedule service and its budget."""
-        try:
-            report = airport_live.faa_report()
-        except Exception:  # Provider outage or invalid XML must not imply a clear airport.
-            return {"available": False, "items": [], "updated": None}
-        events = report["airports"]
-        rows = []
-        # US FAA identifiers can collide with unrelated IATA codes abroad.
-        candidates = {}
-        for icao, record in ALL_AIRPORTS.items():
-            if record.get("country") not in ("US", "PR", "GU", "VI", "AS", "MP"):
-                continue
-            for code in (record.get("iata"), icao[1:] if icao.startswith("K") else None):
-                if code and code in events:
-                    candidates.setdefault(code, set()).add(icao)
-        for code, alerts in events.items():
-            matches = candidates.get(code, set())
-            airport = self._airport_payload(next(iter(matches))) if len(matches) == 1 else None
-            rows.append({"code": code, "airport": airport, "alerts": alerts})
-        return {"available": True, "updated": report["updated"], "items": rows}
-
     def handle_airport_conditions(self, airport_icao):
         """Weather, wind-favoured runways, delays and reference data for one airport.
 

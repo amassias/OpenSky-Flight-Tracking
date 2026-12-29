@@ -203,25 +203,7 @@ def test_backup_rejects_wrong_station_time_or_missing_observation(line):
         assert airport_live._station_metar("LFBD") is None
 
 
-def test_disruptions_feed_includes_source_time_and_resolved_us_airports():
-    airport_live._cache.pop("faa", None)
-    xml = FAA_XML.replace(b"<AIRPORT_STATUS_INFORMATION>", b"<AIRPORT_STATUS_INFORMATION><Update_Time>Tue Dec 29 15:31:11 2026 GMT</Update_Time>")
-    with patch.object(airport_live._session, "get", return_value=Mock(content=xml)) as get:
-        result = handler().handle_disruptions()
-        assert result["updated"] == "2026-12-29T15:31:11+00:00"
-        assert {item["airport"]["icao"] for item in result["items"]} == {"KJFK", "KMIA"}
-        assert airport_live.faa_delays("KJFK", "JFK")[0]["reason"] == "wind"
-        assert get.call_count == 1
-    airport_live._cache.pop("faa", None)
-
-
-def test_disruptions_invalid_feed_is_not_an_empty_report():
-    airport_live._cache.pop("faa", None)
-    with patch.object(airport_live._session, "get", return_value=Mock(content=b"<html/>")):
-        assert not handler().handle_disruptions()["available"]
-
-
-def test_disruptions_bad_timestamp_preserves_delays():
+def test_faa_bad_timestamp_preserves_delays():
     airport_live._cache.pop("faa", None)
     xml = FAA_XML.replace(b"<AIRPORT_STATUS_INFORMATION>", b"<AIRPORT_STATUS_INFORMATION><Update_Time>unknown format</Update_Time>")
     with patch.object(airport_live._session, "get", return_value=Mock(content=xml)):

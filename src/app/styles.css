@@ -114,7 +114,7 @@ input { caret-color: var(--accent); }
 /* Map ------------------------------------------------------------------- */
 .map-surface { position: absolute; inset: 0; background: var(--bg); }
 .flight-map { position: relative; isolation: isolate; width: 100%; height: 100%; background: var(--bg); font-family: var(--body); }
-.flight-map .maplibregl-ctrl.maplibregl-ctrl-attrib { margin: 0; padding: 2px 8px; border-radius: var(--r-pill) 0 0 0; background: var(--panel); color: var(--quiet); font: 400 12px/1.3 var(--body); -webkit-backdrop-filter: var(--material); backdrop-filter: var(--material); }
+.flight-map .maplibregl-ctrl.maplibregl-ctrl-attrib { margin: 0; padding: 0 5px; background: color-mix(in srgb, var(--bg) 62%, transparent); color: var(--quiet); font: 400 10px/14px var(--body); }
 .flight-map .maplibregl-ctrl-attrib a { color: var(--muted); }
 .user-location-icon-wrap { border: 0; background: transparent; }
 .user-location-marker { position: relative; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); }
@@ -292,8 +292,12 @@ input { caret-color: var(--accent); }
 .topbar {
   position: fixed; inset: 0 0 auto; z-index: 1000; height: 48px; display: grid;
   grid-template-columns: minmax(max-content, 1fr) minmax(0, 560px) minmax(max-content, 1fr); align-items: center; gap: 16px; padding: 0 12px 0 14px;
-  background: var(--panel); border-bottom: 1px solid var(--line);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 72%, transparent), transparent);
 }
+/* The bar floats: the map runs under it, and only the controls carry a surface. */
+.topbar .brand, .topbar-actions { padding: 3px 8px; border-radius: var(--r-md); background: var(--panel); box-shadow: var(--shadow-float); }
+.topbar .omni-input { background: var(--panel); box-shadow: var(--shadow-float); }
+.workspace .flight-map { top: -48px; height: calc(100% + 48px); }
 .brand { display: inline-flex; align-items: center; gap: 9px; width: max-content; }
 .brand-mark { display: grid; place-items: center; width: 26px; height: 26px; color: var(--bg); border-radius: var(--r-sm); background: var(--text); }
 .brand strong { font: 650 15px/1 var(--display); letter-spacing: -0.02em; }
@@ -332,7 +336,7 @@ input { caret-color: var(--accent); }
   /* Top edge of a phone sheet at rest, measured from the bottom: half the map, plus half the bar under it. */
   --sheet: calc(50% + var(--bar) / 2);
   --inset-left: var(--edge); --inset-right: var(--edge);
-  position: fixed; inset: 48px 0 0; overflow: hidden; overflow: clip;
+  position: fixed; inset: 48px 0 0; clip-path: inset(-48px 0 0);
 }
 .workspace.has-widgets { --inset-left: calc(var(--widget-width) + var(--edge) * 2); }
 .workspace.has-dock { --inset-left: calc(var(--dock-width) + var(--edge) * 2); }

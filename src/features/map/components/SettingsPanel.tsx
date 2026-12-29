@@ -17,7 +17,7 @@ export function SettingsPanel({ labels, trails, airports, favoritesOnly, favorit
   const density = useDensityEnabled();
   const surface = useSurfaceEnabled();
   const tilt = useTiltEnabled();
-  const { satelliteDate, surface: surfaceState } = useOverlayInfo();
+  const { surface: surfaceState } = useOverlayInfo();
   return (
     <>
       <div className="basemap-choice" role="group" aria-label={t("toolbar.basemap")}>
@@ -28,7 +28,6 @@ export function SettingsPanel({ labels, trails, airports, favoritesOnly, favorit
           </button>
         ))}
       </div>
-      {basemap === "satellite" && <small className="popover-hint">{satelliteDate === undefined ? t("toolbar.satelliteLoading") : satelliteDate ? t("toolbar.satelliteDate", { date: satelliteDate }) : t("toolbar.satelliteNone")}</small>}
       <section className="settings-options" aria-label={t("dock.shown")}>
         <Switch label={t("toolbar.labels")} checked={labels.value} onChange={labels.onChange} />
         <Switch label={t("toolbar.trails")} checked={trails.value} onChange={trails.onChange} />

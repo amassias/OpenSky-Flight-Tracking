@@ -94,7 +94,6 @@ function listOf<T>(value: T[] | null | undefined): T[] {
 }
 
 export const api = {
-  disruptions: (signal?: AbortSignal) => request<import("./types").DisruptionReport>("/api/disruptions", undefined, signal),
   emergencies: async (signal?: AbortSignal) => {
     const response = await request<EmergencyFeedResponse>("/api/emergencies", undefined, signal);
     if (!response || !Array.isArray(response.states) || !Number.isFinite(response.time)) throw new ApiError("Global emergency feed returned an unreadable snapshot.", 502);

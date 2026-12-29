@@ -32,7 +32,6 @@ A failure is `{"success": false, "error": "…"}` with an HTTP status: `400` bad
 | `/api/aircraft-lookup` | `q` (registration or hex) | Airframe facts and photo credit when known. |
 | `/api/search-airports` | `q`, `limit` (1 to 100) | Airports matching a name, city or code, best match first. `match` says how: `code`, `name` (whole words) or `partial`. |
 | `/api/airports`, `/api/map-airports` | none | Busy airports; all airports with coordinates for map pins. |
-| `/api/disruptions` | none | FAA NAS Status airport alerts, US coverage only. `updated` is the source timestamp in UTC. An unavailable feed sets `available` to false. Unresolved airport codes remain in the list without a pin. |
 | `/api/airport-conditions` | `airport` (ICAO) | METAR and TAF, runways, frequencies, wind-favoured runway, FAA delays where covered. |
 | `/api/airport-board` | `airport` | Live arrivals and departures. |
 | `/api/aircraft-by-type` | `types` (comma-separated codes, a common start such as `A35`, or a maker) | The ICAO24 codes of the airframes of those types, from the bundled aircraft database. |
