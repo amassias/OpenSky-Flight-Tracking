@@ -108,6 +108,8 @@ test('the dashed heading line explains itself when hovered', async ({ page, isMo
   await page.goto('/?at=49.1,2.7,10');
   await page.locator('.aircraft-marker-wrap').first().dispatchEvent('click');
   await expect(page.locator('.flight-map')).toHaveAttribute('data-map-overlays', /heading-projection|future-path/);
+  // The map draws the line a few frames after it is announced; hovering earlier finds nothing.
+  await expect.poll(async () => (await renderedColors(page, 'projection-hit')).length, { timeout: 10_000 }).toBeGreaterThan(0);
   const box = (await page.locator('.flight-map').boundingBox())!;
   const point = await page.evaluate(() => (window as unknown as { __skytraceMap: DevMap }).__skytraceMap.project([2.7, 49.1]));
   // The line leaves the aircraft along its track (east-north-east): a few pixels along it is on the line.
