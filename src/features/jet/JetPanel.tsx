@@ -431,6 +431,7 @@ export default function JetPanel({
       const age = snapshot.time ? Date.now() / 1000 - snapshot.time : 0;
       if (age > SNAPSHOT_LIMIT) return null;
       return {
+        snapshotTime: snapshot.time ?? Date.now() / 1000,
         flights: snapshot.states.map((state) => ({ ...liveAircraftToFlight(state), aircraft_type: codes[state.icao24] })),
         partial: (!!snapshot.degraded && age < 60) || snapshot.coverage_complete === false,
         /** Set when the reading is not of this minute: positions are then judged at its own time. */
@@ -455,7 +456,7 @@ export default function JetPanel({
       const usable = routes && Object.keys(routes.routes ?? {}).length && places.size && Date.now() / 1000 - routes.time <= SNAPSHOT_LIMIT ? routes : null;
       if (!usable && needed) return null;
       // Where aircraft are is known without where they are going.
-      return { flights: world.flights, partial: world.partial, catalogue: places,
+      return { flights: world.flights, snapshotTime: world.snapshotTime, partial: world.partial, catalogue: places,
         routes: usable ?? { time: world.asOf ?? Date.now() / 1000, airborne: world.flights.length, routes: {}, lost_fields: [], lost: [] } };
     };
     const everywhere = async (types?: string) => (await readWorld(types))?.flights ?? null;

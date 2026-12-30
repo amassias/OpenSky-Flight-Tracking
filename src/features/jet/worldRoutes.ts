@@ -1,10 +1,12 @@
 import { operatorCode } from "../../shared/aircraftIdentity";
 import type { Airport, Flight, GlobalRoutesResponse } from "../../shared/types";
 import { bearingDeg, contradictsRoute, distanceKm } from "../../shared/utils";
+import { positionAge } from "../flights/flightTelemetry";
 import { NO_FILTERS } from "../map/mapFilters";
 import { countryCode, findPlace } from "./airportSearch";
 import { areaOf, type Area } from "./areas";
 import type { Criteria } from "./criteria";
+import { recentPosition } from "./evidence";
 import type { BoardRoute, Turn } from "./history";
 import { metroName, METROS } from "./metros";
 import { normalize } from "./places";
@@ -21,6 +23,7 @@ import { newest, readAgain } from "./worldSearch";
  * is said to be usual.
  */
 export interface WorldRead {
+  snapshotTime: number;
   flights: readonly Flight[];
   routes: GlobalRoutesResponse;
   catalogue: ReadonlyMap<string, Airport>;
@@ -60,14 +63,14 @@ export async function endOf(place: string, catalogue: ReadonlyMap<string, Airpor
     return { label: placeName(name, fr) ?? title, has: (icao) => codes.has(icao), main: airports.find(({ iata }) => iata === metro![0]) };
   }
   const found = await findPlace(place, signal);
-  if (!found.airports.length) {
+  if (!metro && !found.airports.length) {
     const city = METROS.find(([names]) => names.split("|").some((known) => known.length > 5 && sameWord(name, known)));
     if (city) return endOf(city[0].split("|")[0], catalogue, signal, fr);
   }
   if (!found.airports.length) return { place, airports: found.doubtful ?? [] };
   // "Toukyo", "washingon": once the airport is recognised, its city keeps all of its airports.
   const family = found.airports[0].match === "close" ? METROS.find(([names, iata]) => iata.split(" ").includes(found.airports[0].iata ?? "") && names.split("|").some((known) => sameWord(name, known))) : undefined;
-  if (family) return endOf(family[0].split("|")[0], catalogue, signal, fr);
+  if (!metro && family) return endOf(family[0].split("|")[0], catalogue, signal, fr);
   const codes = new Set(found.airports.map(({ icao }) => icao));
   return { label: found.label.replace(/^[a-z]/, (letter) => letter.toUpperCase()), has: (icao) => codes.has(icao), main: found.airports[0] };
 }
@@ -156,18 +159,24 @@ const OLD_FIX = 15 * 60;
 
 interface Match { flight: Flight; trip?: Trip; span?: [number, number] }
 
+function routeMatch(flight: Flight, { routes, catalogue }: Pick<WorldRead, "routes" | "catalogue">, criteria: Criteria, from?: End, to?: End): Match | undefined {
+  const route = routes.routes[flight.callsign.trim().toUpperCase()];
+  const trip = route ? tripOf(flight, route, catalogue) : undefined;
+  const span = trip && (covers(trip, from, to) ?? (criteria.either ? covers(trip, to, from) : undefined));
+  if (needsRoutes(criteria) && !span) return;
+  return { flight, trip, span };
+}
+
 /** The aircraft a search is about. A place nobody knows comes back as a doubt. */
-export async function matching(criteria: Criteria, { flights, routes, catalogue }: Pick<WorldRead, "flights" | "routes" | "catalogue">, signal: AbortSignal, fr: boolean) {
+export async function matching(criteria: Criteria, { flights, routes, catalogue, snapshotTime }: Pick<WorldRead, "snapshotTime" | "flights" | "routes" | "catalogue">, signal: AbortSignal, fr: boolean) {
   const [from, to] = await Promise.all([criteria.from, criteria.to].map((place) => (place ? placed(place, catalogue, signal, fr) : undefined)));
   if (isDoubt(from)) return { doubt: from };
   if (isDoubt(to)) return { doubt: to };
   let area: Area | undefined;
   for (let words = criteria.over?.split(" ") ?? []; words.length && !area; words = words.slice(0, -1)) area = await areaOf(words.join(" "));
   if (criteria.over && !area) return { doubt: { place: criteria.over, airports: [] } };
-  const needsRoute = needsRoutes(criteria);
   // "The busiest French airports": the country is that of the airports, not of the airlines.
   const land = criteria.top === "airports" ? criteria.country?.split(",") : undefined;
-  const newestFix = flights.reduce((latest, { time_position: at }) => Math.max(latest, at ?? 0), 0);
   const ranked = criteria.sort === "longest" || criteria.sort === "shortest" ? undefined : criteria.sort;
   const flying = search({ ...criteria, sort: ranked, ...(land ? { country: undefined } : {}) }, flights.filter((flight) => flight.on_ground === false), NO_FILTERS).visible;
   const matches: Match[] = [];
@@ -175,13 +184,10 @@ export async function matching(criteria: Criteria, { flights, routes, catalogue 
     if (criteria.cargo && !freight(flight)) continue;
     // Only the aircraft of the types asked for came back with one.
     if (criteria.privateJet && !flight.aircraft_type) continue;
-    if (flight.time_position != null && newestFix - flight.time_position > OLD_FIX) continue;
+    if ((positionAge(flight, snapshotTime) ?? Infinity) > OLD_FIX) continue;
     if (area && !area.contains(flight.latitude!, flight.longitude!)) continue;
-    const route = routes.routes[flight.callsign.trim().toUpperCase()];
-    const trip = route ? tripOf(flight, route, catalogue) : undefined;
-    const span = trip && (covers(trip, from, to) ?? (criteria.either ? covers(trip, to, from) : undefined));
-    if (needsRoute && !span) continue;
-    matches.push({ flight, trip, span });
+    const match = routeMatch(flight, { routes, catalogue }, criteria, from, to);
+    if (match) matches.push(match);
   }
   return { from, to, area, land, matches };
 }
@@ -219,7 +225,7 @@ export async function askWorld(criteria: Criteria, read: WorldRead, fr: boolean,
   };
   const code = (icao: string) => catalogue.get(icao)?.iata || icao;
   const city = (icao: string) => catalogue.get(icao)?.city?.split(/[,(/]/)[0].trim() || catalogue.get(icao)?.name || "";
-  const minutes = Math.round((Date.now() / 1000 - routes.time) / 60);
+  const minutes = Math.round((Date.now() / 1000 - read.snapshotTime) / 60);
   const title = [
     from && to ? `${from.label} ${criteria.either ? "↔" : "→"} ${to.label}` : from ? t("leaving", { place: from.label }) : to ? t("goingTo", { place: to.label }) : "",
     area?.label(fr).replace(/^[a-z]/, (letter) => letter.toUpperCase()),
@@ -295,14 +301,16 @@ export async function askWorld(criteria: Criteria, read: WorldRead, fr: boolean,
   };
   const waiting = ordered.filter(({ flight }) => !read.seen?.has(flight.icao24));
   if (!waiting.length) return { found: { answer: t(count === 1 ? "onlyOne" : "exhausted", { n: count }), notice: true }, flights: [] };
-  // The first ones as the live feed has them now. One it does not hear keeps the position of the reading.
-  const batch = waiting.slice(0, 6);
+  // Count at snapshot time, but only offer cards for recent positions.
+  const batch = waiting.slice(0, 4);
   const live = await Promise.all(batch.map(({ flight }) => readAgain(flight, signal)));
   signal.throwIfAborted();
-  const shown = batch.map((match, i) => {
-    const flight = newest(match.flight, live[i]);
-    return { match, flight: { ...flight, aircraft_type: flight.aircraft_type ?? match.flight.aircraft_type } };
-  }).filter(({ flight }) => flight.on_ground !== true && (!area || area.contains(flight.latitude!, flight.longitude!))).slice(0, 4);
+  const shown = batch.flatMap((original, i) => {
+    const flight = newest(original.flight, live[i]);
+    if (!recentPosition(flight) || flight.on_ground !== false || (area && !area.contains(flight.latitude!, flight.longitude!))) return [];
+    const match = flight === original.flight ? original : routeMatch(flight, read, criteria, from, to);
+    return match ? [{ match, flight }] : [];
+  });
   const said = read.seen?.size ? t("nextOne") : `${header}${t(count === 1 ? "foundOneWorld" : "foundWorld", { n: say(count), place: area ? t("inArea") : "" })}`;
   const best = ordered[0];
   const extreme = criteria.sort === "longest" || criteria.sort === "shortest" ? ` ${t(`sort.${criteria.sort}`)}${fr ? " :" : ":"} ${named(best)}, ${say(length(best))} km.` : "";
@@ -311,8 +319,7 @@ export async function askWorld(criteria: Criteria, read: WorldRead, fr: boolean,
     label: airlineOf(flight) ?? "", details: flight.aircraft_type ?? "", route: legOf(match),
   });
   const how = criteria.sort && !extreme ? ` ${t("here", { how: t(`sort.${criteria.sort}`) })}` : "";
-  // Landed since the reading: name them rather than claim there are none.
-  const older = shown.length ? how : ` ${t("landedSince")} ${waiting.slice(0, 4).map(named).join(", ")}.`;
+  const older = shown.length ? how : ` ${t("unconfirmedFlights")} ${batch.map(named).join(", ")}.`;
   const [first, ...others] = shown.map(card);
   return {
     found: { answer: `${said}${extreme}${older}${lostText} ${basis}`.trim(), count, ...(first ? { result: first } : {}), ...(others.length ? { others } : {}), ...(criteria.next && departures.length ? { choices: departures } : {}) },

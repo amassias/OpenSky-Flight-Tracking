@@ -21,16 +21,13 @@ export function currentEmergencies(listed: readonly LiveAircraft[], seen: readon
 
 /**
  * The adsb.lol squawk feed sometimes lists nothing while the worldwide snapshot shows 7500, 7600 or 7700.
- * Both are read: an aircraft is listed once, from the live feed when it appears in both.
+ * Both are read: an aircraft is listed once, with the most recent known squawk.
  */
 export function withSnapshotEmergencies(feed: EmergencyFeedResponse | undefined, snapshot: LiveFlightsResponse | undefined, nowSeconds: number): EmergencyFeedResponse | undefined {
   const time = snapshot?.time;
   if (!snapshot || time == null || nowSeconds - time > SNAPSHOT_MAX_AGE_SECONDS) return feed;
-  const extra = snapshot.states.filter((aircraft) => emergencyInfo(aircraft));
-  if (!feed) return { success: true, states: extra, count: extra.length, time, provider: "opensky", status: "fresh", observed_at: time, last_success_at: time, retry_after_seconds: 60 } as unknown as EmergencyFeedResponse;
-  const known = new Set(feed.states.map((aircraft) => aircraft.icao24));
-  const added = extra.filter((aircraft) => !known.has(aircraft.icao24));
-  if (!added.length) return feed;
-  const states = [...feed.states, ...added];
+  const states = currentEmergencies(feed?.states ?? [], snapshot.states);
+  if (!feed) return { success: true, states, count: states.length, time, provider: "opensky", status: "fresh", observed_at: time, last_success_at: time, retry_after_seconds: 60 } as unknown as EmergencyFeedResponse;
+  if (states.length === feed.states.length && states.every((state, index) => state === feed.states[index])) return feed;
   return { ...feed, states, count: states.length, time: Math.max(feed.time, time) };
 }

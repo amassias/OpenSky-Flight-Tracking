@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { api } from "../../shared/api";
-import type { Airport, Flight } from "../../shared/types";
+import type { Airport, Flight, LiveAircraft } from "../../shared/types";
 import { fromProposal, named } from "./criteria";
-import { askWorld, tripOf, type WorldRead } from "./worldRoutes";
+import { askWorld, endOf, tripOf, type WorldRead } from "./worldRoutes";
 
 const airport = (icao: string, iata: string, city: string, country: string, latitude: number, longitude: number) =>
   ({ icao, iata, city, country, name: city, latitude, longitude, airport_type: "large_airport", match: "name" }) as Airport;
@@ -14,7 +14,7 @@ const plane = (icao24: string, callsign: string, latitude: number, longitude: nu
   ({ icao24, callsign, latitude, longitude, true_track, on_ground: false, baro_altitude: 11000, time_position: Date.now() / 1000, ...more }) as Flight;
 const signal = new AbortController().signal;
 const read = (flights: Flight[], routes: Record<string, string>, lost: WorldRead["routes"]["lost"] = []): WorldRead =>
-  ({ flights, catalogue, routes: { time: Date.now() / 1000, airborne: 10, routes, lost_fields: [], lost } as unknown as WorldRead["routes"] });
+  ({ flights, catalogue, snapshotTime: Date.now() / 1000, routes: { time: Date.now() / 1000, airborne: 10, routes, lost_fields: [], lost } as unknown as WorldRead["routes"] });
 const ask = async (criteria: object, world: WorldRead) => {
   const answer = await askWorld({ mode: "find", ...criteria }, world, false, signal);
   if (!("found" in answer)) throw new Error("a doubt");
@@ -74,4 +74,46 @@ it("accepts a place the visitor wrote in another language or mistyped, not one t
   expect(named("Rome", "un vol vers madrid")).toBe(false);
   expect(fromProposal({ do: "search", from: "London", to: "York", mode: "find" }, "Show me flights from London to New York")).toBeUndefined();
   expect(fromProposal({ do: "search", top: "airports", mode: "find" }, "Will it rain at Heathrow tonight?")).toBeUndefined();
+});
+
+it("stops when both the metro catalogue and the airport search are empty", async () => {
+  const search = vi.mocked(api.searchAirports).mockResolvedValueOnce([]).mockRejectedValue(new Error("repeated query"));
+  await expect(endOf("chicago", new Map(), signal, false)).resolves.toMatchObject({ place: "chicago" });
+  expect(search).toHaveBeenCalledTimes(1);
+});
+
+it("rejects a whole batch of old or undated fixes", async () => {
+  const world = read([{ ...west, time_position: Date.now() / 1000 - 7200 }, { ...west, icao24: "b2", time_position: null }], { AFR6: "LFPG-KJFK" });
+  expect((await ask({ from: "paris", to: "new york" }, world)).count).toBeUndefined();
+});
+
+it("dates the answer by the position snapshot and drops unconfirmed cards", async () => {
+  const snapshotTime = Date.now() / 1000 - 600;
+  const world = read([{ ...west, time_position: snapshotTime }], { AFR6: "LFPG-KJFK" });
+  const result = await ask({ from: "paris", to: "new york" }, { ...world, snapshotTime });
+  expect(result.answer).toContain("10 min ago");
+  expect(result.count).toBe(1);
+  expect(result.result).toBeUndefined();
+  expect(result.answer).not.toContain("landed");
+});
+
+it("keeps the snapshot count but drops a live fix that contradicts the route", async () => {
+  const world = read([{ ...west, time_position: Date.now() / 1000 - 120 }], { AFR6: "LFPG-KJFK" });
+  vi.mocked(api.callsignLookup).mockResolvedValue({ success: true, found: true, aircraft: plane("a1", "AFR6", 52, -20, 90) as LiveAircraft });
+  const result = await ask({ from: "paris", to: "new york" }, world);
+  expect(result.count).toBe(1);
+  expect(result.result).toBeUndefined();
+});
+
+it("checks at most four flights and shows confirmed positions", async () => {
+  const flights = Array.from({ length: 6 }, (_, i) => plane("a" + i, "AFR" + i, 52, -20, 280, { time_position: Date.now() / 1000 - 120 }));
+  const world = read(flights, Object.fromEntries(flights.map(({ callsign }) => [callsign, "LFPG-KJFK"])));
+  vi.mocked(api.callsignLookup).mockImplementation(async (callsign) => ({
+    success: true, found: true, aircraft: plane("a" + callsign.slice(-1), callsign, 52, -21, 280) as LiveAircraft,
+  }));
+  const result = await ask({ from: "paris", to: "new york" }, world);
+  expect(api.callsignLookup).toHaveBeenCalledTimes(4);
+  expect(result.count).toBe(6);
+  expect(result.result).toBeDefined();
+  expect(result.others).toHaveLength(3);
 });

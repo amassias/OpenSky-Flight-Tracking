@@ -42,3 +42,13 @@ it("lets the latest reading of an aircraft decide", () => {
   expect(currentEmergencies([at("7700", 200)], [at("1200", 100)])).toHaveLength(1);
   expect(currentEmergencies([at("7700", 100)], [at(null, 200)])).toHaveLength(1);
 });
+
+it("updates or clears a live alert only when the snapshot has a newer code", () => {
+  const live = feed([{ ...row("aaa111", "7700"), time_position: 950 }]);
+  const merged = (code: string | null, time_position = 980) =>
+    withSnapshotEmergencies(live, world([{ ...row("aaa111", code), time_position }]), 1000);
+  expect(merged("1200")).toMatchObject({ states: [], count: 0 });
+  expect(merged("7600")?.states[0].squawk).toBe("7600");
+  expect(merged(null)?.states).toEqual(live.states);
+  expect(merged("1200", 940)?.states).toEqual(live.states);
+});
