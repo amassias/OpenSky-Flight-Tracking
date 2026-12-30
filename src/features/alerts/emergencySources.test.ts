@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { EmergencyFeedResponse, LiveAircraft, LiveFlightsResponse } from "../../shared/types";
-import { withSnapshotEmergencies } from "./emergencySources";
+import { currentEmergencies, withSnapshotEmergencies } from "./emergencySources";
 
 const row = (icao24: string, squawk: string | null) => ({ icao24, squawk, callsign: icao24.toUpperCase(), latitude: 1, longitude: 2 }) as LiveAircraft;
 const feed = (states: LiveAircraft[], time = 1000) => ({ success: true, time, count: states.length, states, provider: "adsb.lol", status: "fresh" }) as unknown as EmergencyFeedResponse;
@@ -16,8 +16,8 @@ it("keeps the live feed's row when both report the same aircraft", () => {
   expect(merged?.states).toHaveLength(1);
 });
 
-it("ignores a snapshot older than three minutes", () => {
-  const merged = withSnapshotEmergencies(feed([]), world([row("bbb222", "7600")], 700), 1000);
+it("ignores a snapshot older than fifteen minutes", () => {
+  const merged = withSnapshotEmergencies(feed([]), world([row("bbb222", "7600")], 99), 1000);
   expect(merged?.states).toEqual([]);
 });
 
@@ -29,4 +29,16 @@ it("still answers from the snapshot alone when the live feed failed", () => {
 
 it("returns nothing when neither source has data", () => {
   expect(withSnapshotEmergencies(undefined, undefined, 1000)).toBeUndefined();
+});
+
+it("still lists the emergencies of a snapshot a few minutes old", () => {
+  expect(withSnapshotEmergencies(feed([]), world([row("bbb222", "7600")], 600), 1000)?.states).toHaveLength(1);
+});
+
+it("lets the latest reading of an aircraft decide", () => {
+  const at = (squawk: string | null, time_position: number) => ({ ...row("aaa111", squawk), time_position });
+  expect(currentEmergencies([], [at("7700", 100), row("ccc333", "1200")])).toEqual([at("7700", 100)]);
+  expect(currentEmergencies([at("7700", 100)], [at("1200", 200)])).toEqual([]);
+  expect(currentEmergencies([at("7700", 200)], [at("1200", 100)])).toHaveLength(1);
+  expect(currentEmergencies([at("7700", 100)], [at(null, 200)])).toHaveLength(1);
 });

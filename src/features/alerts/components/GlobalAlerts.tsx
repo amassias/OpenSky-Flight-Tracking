@@ -1,13 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
+import { currentEmergencies } from "../emergencySources";
+import { useEmergencyAge } from "../useEmergencyAge";
 import { useGlobalEmergencies } from "../useGlobalEmergencies";
 import { endedEntries, mergeEmergencyLog, readEmergencyLog, writeEmergencyLog, type EmergencyLogEntry } from "../emergencyLog";
 import { emergencyInfo, formatTime, liveAircraftToFlight } from "../../../shared/utils";
 import { useT } from "../../../shared/i18n";
-import type { Flight } from "../../../shared/types";
+import type { Flight, LiveAircraft } from "../../../shared/types";
 
-export function GlobalAlerts({ onSelect }: { onSelect: (flight: Flight) => void }) {
+const NONE: readonly LiveAircraft[] = [];
+
+/** `aircraft` are the ones on the map: an emergency shown there is always listed here. */
+export function GlobalAlerts({ aircraft = NONE, onSelect }: { aircraft?: readonly LiveAircraft[]; onSelect: (flight: Flight) => void }) {
   const t = useT();
+  const ageOf = useEmergencyAge();
   const { now, alerts, snapshot, delayed, expired } = useGlobalEmergencies();
+  const states = useMemo(() => currentEmergencies(snapshot?.states ?? NONE, aircraft), [snapshot, aircraft]);
   const [log, setLog] = useState<EmergencyLogEntry[]>(readEmergencyLog);
   // Only a fresh observation counts: a delayed snapshot must not extend a signal.
   const fresh = snapshot && !delayed ? snapshot : undefined;
@@ -19,7 +26,7 @@ export function GlobalAlerts({ onSelect }: { onSelect: (flight: Flight) => void 
       return next;
     });
   }, [fresh]);
-  const earlier = useMemo(() => endedEntries(log, snapshot?.states ?? [], now), [log, snapshot, now]);
+  const earlier = useMemo(() => endedEntries(log, states, now), [log, states, now]);
   return (
     <section className="global-alerts" aria-label={t("alerts.title")} aria-busy={alerts.isPending}>
       <div className="alerts-heading"><h2>{t("alerts.title")}</h2>
@@ -32,16 +39,17 @@ export function GlobalAlerts({ onSelect }: { onSelect: (flight: Flight) => void 
         <p>{snapshot ? t("alerts.keptNote") : t("alerts.feedFailed")}</p>
         <button className="text-button" type="button" disabled={alerts.isFetching} onClick={() => alerts.refetch()}>{t("alerts.retry")}</button>
       </div>}
-      {snapshot && <>
-        {delayed && <p className="alerts-freshness">{t("alerts.lastObservation")}: {formatTime(snapshot.time)} UTC</p>}
-        {!snapshot.states.length && <p>{delayed ? t("alerts.noneDelayed") : t("alerts.none")}</p>}
-        {snapshot.states.map(aircraft => {
+      {(snapshot || states.length > 0) && <>
+        {snapshot && delayed && <p className="alerts-freshness">{t("alerts.lastObservation")}: {formatTime(snapshot.time)} UTC</p>}
+        {!states.length && <p>{delayed ? t("alerts.noneDelayed") : t("alerts.none")}</p>}
+        {states.map(aircraft => {
           const emergency = emergencyInfo(aircraft);
           return <button className="global-alert-row" type="button" key={aircraft.icao24} onClick={() => onSelect(liveAircraftToFlight(aircraft))}>
             <strong>{aircraft.callsign || aircraft.registration || aircraft.icao24.toUpperCase()}</strong>
             {aircraft.airline_name && <span className="alert-operator">{aircraft.airline_name}</span>}
             <span>{emergency?.code}: {emergency?.label}</span>
-            <small>{[aircraft.registration, aircraft.aircraft_type].filter(Boolean).join(", ")}</small>
+            {(aircraft.registration || aircraft.aircraft_type) && <small>{[aircraft.registration, aircraft.aircraft_type].filter(Boolean).join(", ")}</small>}
+            {ageOf(aircraft) && <small>{ageOf(aircraft)}</small>}
             <span className="alert-action">{t("alerts.view")}</span>
           </button>;
         })}

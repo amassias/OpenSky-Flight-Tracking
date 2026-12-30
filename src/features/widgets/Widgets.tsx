@@ -2,6 +2,8 @@ import { useMemo, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import { airportConditionsQuery } from "../airports/airportQueries";
+import { currentEmergencies } from "../alerts/emergencySources";
+import { useEmergencyAge } from "../alerts/useEmergencyAge";
 import { useGlobalEmergencies } from "../alerts/useGlobalEmergencies";
 import { watchStatuses, type WatchEntry } from "../alerts/watchlist";
 import { ChevronDown } from "../../shared/components/icons";
@@ -10,8 +12,6 @@ import { LEAVE, PANEL_SPRING } from "../../shared/springs";
 import type { Airport, Flight, LiveAircraft } from "../../shared/types";
 import { speedText, useUnits } from "../../shared/units";
 import { emergencyInfo, formatAltitude, liveAircraftToFlight } from "../../shared/utils";
-import { positionAge } from "../flights/flightTelemetry";
-import { useNowSeconds } from "../map/aircraftMotion";
 import { trafficRecords } from "./trafficRecords";
 import { WIDGET_TITLES, type WidgetId } from "./widgetCatalogue";
 
@@ -21,7 +21,10 @@ const BOOKMARK_ROWS = 5;
 
 export interface WidgetsProps {
   shown: readonly WidgetId[];
+  /** The aircraft on the map that the filters keep. */
   aircraft: readonly LiveAircraft[];
+  /** Every aircraft on the map: filters never hide an emergency. */
+  traffic: readonly LiveAircraft[];
   watchlist: readonly WatchEntry[];
   /** Favourite airports, or the home airport when there is none. */
   airports: readonly Airport[];
@@ -57,19 +60,12 @@ function TrafficWidget({ aircraft, onSelectFlight }: Pick<WidgetsProps, "aircraf
   );
 }
 
-/** An emergency seen on the map is dropped this long after its last fix, for instance while live traffic is paused. */
-const SEEN_EMERGENCY_SECONDS = 120;
-
-function AlertsWidget({ aircraft, onSelectFlight, onShowAlerts }: Pick<WidgetsProps, "aircraft" | "onSelectFlight" | "onShowAlerts">) {
+function AlertsWidget({ traffic, onSelectFlight, onShowAlerts }: Pick<WidgetsProps, "traffic" | "onSelectFlight" | "onShowAlerts">) {
   const t = useT();
+  const ageOf = useEmergencyAge();
   const { alerts, snapshot, delayed } = useGlobalEmergencies({ withSnapshot: false });
-  // The squawk feed can miss a signal that the map already shows.
-  const now = useNowSeconds();
-  const states = useMemo(() => {
-    const listed = snapshot?.states ?? [];
-    const known = new Set(listed.map((item) => item.icao24));
-    return [...listed, ...aircraft.filter((item) => !known.has(item.icao24) && emergencyInfo(item) && (positionAge(item, now) ?? Infinity) <= SEEN_EMERGENCY_SECONDS)];
-  }, [aircraft, snapshot, now]);
+  // The banners on the map and this list must agree, whatever the squawk feed missed.
+  const states = useMemo(() => currentEmergencies(snapshot?.states ?? [], traffic), [snapshot, traffic]);
   if (!snapshot && !states.length) return <p>{t(alerts.isPending ? "alerts.checking" : "alerts.unavailable")}</p>;
   return (
     <>
@@ -77,7 +73,7 @@ function AlertsWidget({ aircraft, onSelectFlight, onShowAlerts }: Pick<WidgetsPr
       {!states.length && <p>{t(delayed ? "alerts.noneDelayed" : "alerts.none")}</p>}
       {states.slice(0, ALERT_ROWS).map((aircraft) => {
         const info = emergencyInfo(aircraft);
-        return <Row key={aircraft.icao24} tone="danger" title={nameOf(aircraft)} detail={info?.label} value={info?.code} onClick={() => onSelectFlight(liveAircraftToFlight(aircraft))} />;
+        return <Row key={aircraft.icao24} tone="danger" title={nameOf(aircraft)} detail={[info?.label, ageOf(aircraft)].filter(Boolean).join(", ")} value={info?.code} onClick={() => onSelectFlight(liveAircraftToFlight(aircraft))} />;
       })}
       {states.length > ALERT_ROWS && <button type="button" className="popover-reset" onClick={onShowAlerts}>{t("widgets.allAlerts", { count: states.length })}</button>}
     </>
@@ -108,12 +104,12 @@ function BookmarksWidget({ watchlist, aircraft, onOpenWatched }: Pick<WidgetsPro
 }
 
 /** The cards on the left of the map, or in the widgets panel on a phone. */
-export function Widgets({ shown, aircraft, watchlist, airports, onSelectFlight, onSelectAirport, onOpenWatched, onShowAlerts }: WidgetsProps) {
+export function Widgets({ shown, aircraft, traffic, watchlist, airports, onSelectFlight, onSelectAirport, onOpenWatched, onShowAlerts }: WidgetsProps) {
   const t = useT();
   useUnits();
   const content: Record<WidgetId, () => ReactNode> = {
     traffic: () => <TrafficWidget aircraft={aircraft} onSelectFlight={onSelectFlight} />,
-    alerts: () => <AlertsWidget aircraft={aircraft} onSelectFlight={onSelectFlight} onShowAlerts={onShowAlerts} />,
+    alerts: () => <AlertsWidget traffic={traffic} onSelectFlight={onSelectFlight} onShowAlerts={onShowAlerts} />,
     airports: () => airports.length ? airports.slice(0, AIRPORT_ROWS).map((airport) => <AirportRow key={airport.icao} airport={airport} onSelect={() => onSelectAirport(airport)} />) : <p>{t("widgets.noAirport")}</p>,
     bookmarks: () => <BookmarksWidget watchlist={watchlist} aircraft={aircraft} onOpenWatched={onOpenWatched} />,
   };

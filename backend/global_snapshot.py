@@ -98,8 +98,8 @@ def _airline_names(aircraft: List[list]) -> Dict[str, str]:
 
 
 EMERGENCY_SQUAWKS = {"7500", "7600", "7700"}
-# Older than this, a snapshot no longer counts as a current observation.
-EMERGENCY_MAX_AGE_SECONDS = 180
+# The snapshot is often several minutes old. Each aircraft keeps its own time, so clients can show its age.
+EMERGENCY_MAX_AGE_SECONDS = 900
 
 
 def snapshot_emergencies(world, known, now=None):

@@ -29,14 +29,15 @@ export function mergeEmergencyLog(log: readonly EmergencyLogEntry[], states: rea
   for (const aircraft of states) {
     const info = emergencyInfo(aircraft);
     if (!info) continue;
+    const seenAt = Math.min(nowSeconds, aircraft.last_contact ?? nowSeconds);
     const open = [...next].reverse().find((entry) => entry.icao24 === aircraft.icao24 && entry.code === info.code && nowSeconds - entry.lastSeen <= EMERGENCY_EPISODE_GAP_SECONDS);
     const position = { latitude: aircraft.latitude ?? null, longitude: aircraft.longitude ?? null, altitudeM: aircraft.baro_altitude ?? aircraft.geo_altitude ?? null };
     if (open) {
-      open.lastSeen = nowSeconds;
+      open.lastSeen = Math.max(open.lastSeen, seenAt);
       if (position.latitude != null && position.longitude != null) Object.assign(open, position);
       if (aircraft.callsign) open.callsign = aircraft.callsign.trim();
     } else {
-      next.push({ icao24: aircraft.icao24, code: info.code, label: info.label, callsign: (aircraft.callsign ?? "").trim(), firstSeen: nowSeconds, lastSeen: nowSeconds, ...position });
+      next.push({ icao24: aircraft.icao24, code: info.code, label: info.label, callsign: (aircraft.callsign ?? "").trim(), firstSeen: seenAt, lastSeen: seenAt, ...position });
     }
   }
   return next.sort((a, b) => b.lastSeen - a.lastSeen).slice(0, EMERGENCY_LOG_MAX);

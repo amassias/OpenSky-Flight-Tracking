@@ -35,7 +35,7 @@ For a materially faster and quota-free local setup, the most reliable option is 
 
 ## Emergency signals and diversions
 
-The **Alerts** traffic tab requests global squawks 7500/7600/7700 from the open-source [adsb.lol API](https://api.adsb.lol/docs). It refreshes once a minute while that tab or the **Alerts** widget is on screen, with a shared server/CDN cache. Feed failures are labelled unavailable rather than an empty sky. Complete callsigns can also be searched outside the map viewport; ticket flight numbers cannot always resolve alphanumeric ATC callsigns.
+The **Alerts** traffic tab requests global squawks 7500/7600/7700 from the open-source [adsb.lol API](https://api.adsb.lol/docs). It refreshes once a minute while that tab or the **Alerts** widget is on screen, with a shared server/CDN cache. The list also holds every emergency shown on the map and those of the worldwide snapshot up to 15 minutes old, with the age of any reading over two minutes. The latest reading of an aircraft decides, so a cleared code goes away. Feed failures are labelled unavailable rather than an empty sky. Complete callsigns can also be searched outside the map viewport; ticket flight numbers cannot always resolve alphanumeric ATC callsigns.
 
 The selected flight's [readsb trace](https://github.com/wiedehopf/readsb/blob/dev/README-json.md) supplies sampled emergency/priority codes and the observed change times, including a signal which has since cleared. The latest leg boundary, matching callsign and trace time prevent a previous flight's emergency being attached to the current one. ADS-B data does not establish medical or technical causes, and an absent code does not rule out an incident.
 

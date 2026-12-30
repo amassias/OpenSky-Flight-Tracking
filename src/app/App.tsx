@@ -611,7 +611,7 @@ export function App() {
   // An empty bookmarks card only takes room from the map.
   const visibleWidgets = shownWidgets(widgetPreferences).filter((id) => id !== "bookmarks" || mobile || watchlist.length > 0);
   const widgetsVisible = !mobile && !dockOpen && !mapExpanded && visibleWidgets.length > 0 && (roomy || !trafficOpen);
-  const widgets = <Widgets shown={visibleWidgets} aircraft={filteredLive} watchlist={watchlist} airports={favorites.length ? favorites : homeAirport ? [homeAirport] : []}
+  const widgets = <Widgets shown={visibleWidgets} aircraft={filteredLive} traffic={liveStates} watchlist={watchlist} airports={favorites.length ? favorites : homeAirport ? [homeAirport] : []}
     onSelectFlight={selectFlight} onSelectAirport={openAirport} onOpenWatched={openWatched} onShowAlerts={() => { setMapMenu(null); setTrafficOpen(true); setTab("alerts"); }} />;
   const dockItems: DockItem[] = [
     { id: "Jet", label: "Jet", icon: JetIcon, panel: <JetPanel viewKey={JSON.stringify(latestViewRef.current ?? mapView)} available={!!liveFallbackSnapshot} replaying={replaying} key={detailsFlight?.icao24 ?? request?.airport.icao} flight={detailsFlight} path={currentTrack?.track.path} traffic={liveStates}
@@ -824,7 +824,7 @@ export function App() {
                   <Suspense fallback={null}>
                     <WatchList entries={watchlist} live={liveStates} onOpen={openWatched} onRemove={entry => setWatchlist(current => current.filter(item => item.icao24 !== entry.icao24))}
                       notify={typeof Notification === "undefined" ? undefined : { enabled: watchNotify, blocked: notificationsBlocked, onToggle: toggleWatchNotify }} />
-                    <GlobalAlerts onSelect={selectFlight} />
+                    <GlobalAlerts aircraft={liveStates} onSelect={selectFlight} />
                   </Suspense>
                 )}
                 live={mapUnavailable ? (
