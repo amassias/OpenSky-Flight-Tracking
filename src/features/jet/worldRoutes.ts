@@ -1,14 +1,14 @@
 import { operatorCode } from "../../shared/aircraftIdentity";
 import type { Airport, Flight, GlobalRoutesResponse } from "../../shared/types";
-import { bearingDeg, distanceKm } from "../../shared/utils";
+import { bearingDeg, contradictsRoute, distanceKm } from "../../shared/utils";
 import { NO_FILTERS } from "../map/mapFilters";
 import { countryCode, findPlace } from "./airportSearch";
 import { areaOf, type Area } from "./areas";
 import type { Criteria } from "./criteria";
 import type { BoardRoute, Turn } from "./history";
-import { METROS } from "./metros";
+import { metroName, METROS } from "./metros";
 import { normalize } from "./places";
-import { regionOf } from "./regions";
+import { regionName, regionOf } from "./regions";
 import { operator, search } from "./search";
 import { jetText } from "./text";
 import { sameWord, type Doubt } from "./understand";
@@ -39,41 +39,48 @@ export interface End {
   main?: Airport;
 }
 
-export async function endOf(place: string, catalogue: ReadonlyMap<string, Airport>, signal: AbortSignal): Promise<End | Doubt> {
+/** The name of a region, country or large city in the language of the answer. */
+export function placeName(place: string, fr: boolean): string | undefined {
+  const name = normalize(place).replace(/[-']/g, " ").trim();
+  const country = countryCode(name);
+  return regionName(name, fr) ?? (country ? new Intl.DisplayNames([fr ? "fr" : "en"], { type: "region" }).of(country) : metroName(name, fr));
+}
+
+export async function endOf(place: string, catalogue: ReadonlyMap<string, Airport>, signal: AbortSignal, fr: boolean): Promise<End | Doubt> {
   const name = normalize(place).replace(/[-']/g, " ").trim();
   const title = name.replace(/(^| )[a-z]/g, (letter) => letter.toUpperCase());
   const region = regionOf(name);
-  if (region) return { label: title, has: (icao) => /^[A-Z]{4}$/.test(icao) && region.test(icao) };
+  if (region) return { label: placeName(name, fr) ?? title, has: (icao) => /^[A-Z]{4}$/.test(icao) && region.test(icao) };
   const country = countryCode(name);
-  if (country) return { label: title, has: (icao) => catalogue.get(icao)?.country === country };
+  if (country) return { label: placeName(name, fr) ?? title, has: (icao) => catalogue.get(icao)?.country === country };
   const metro = METROS.find(([names]) => names.split("|").includes(name))?.[1].split(" ");
   const airports = metro && [...catalogue.values()].filter((airport) => metro.includes(airport.iata ?? ""));
   if (airports?.length) {
     const codes = new Set(airports.map(({ icao }) => icao));
-    return { label: name === "nyc" || name === "ny" ? "New York" : title, has: (icao) => codes.has(icao), main: airports.find(({ iata }) => iata === metro![0]) };
+    return { label: placeName(name, fr) ?? title, has: (icao) => codes.has(icao), main: airports.find(({ iata }) => iata === metro![0]) };
   }
   const found = await findPlace(place, signal);
   if (!found.airports.length) {
     const city = METROS.find(([names]) => names.split("|").some((known) => known.length > 5 && sameWord(name, known)));
-    if (city) return endOf(city[0].split("|")[0], catalogue, signal);
+    if (city) return endOf(city[0].split("|")[0], catalogue, signal, fr);
   }
   if (!found.airports.length) return { place, airports: found.doubtful ?? [] };
   // "Toukyo", "washingon": once the airport is recognised, its city keeps all of its airports.
   const family = found.airports[0].match === "close" ? METROS.find(([names, iata]) => iata.split(" ").includes(found.airports[0].iata ?? "") && names.split("|").some((known) => sameWord(name, known))) : undefined;
-  if (family) return endOf(family[0].split("|")[0], catalogue, signal);
+  if (family) return endOf(family[0].split("|")[0], catalogue, signal, fr);
   const codes = new Set(found.airports.map(({ icao }) => icao));
   return { label: found.label.replace(/^[a-z]/, (letter) => letter.toUpperCase()), has: (icao) => codes.has(icao), main: found.airports[0] };
 }
 
 /** The place a search names. Words it dragged along are dropped: "portugal qui a decolle". */
-async function placed(place: string, catalogue: ReadonlyMap<string, Airport>, signal: AbortSignal): Promise<End | Doubt> {
-  const whole = await endOf(place, catalogue, signal);
+async function placed(place: string, catalogue: ReadonlyMap<string, Airport>, signal: AbortSignal, fr: boolean): Promise<End | Doubt> {
+  const whole = await endOf(place, catalogue, signal, fr);
   if ("has" in whole) return whole;
   const words = normalize(place).split(/[^a-z0-9]+/);
   for (let n = words.length - 1; n > 0; n--) {
     const name = words.slice(0, n).join(" ");
     if (name.length < 4) break;
-    const end = await endOf(name, catalogue, signal);
+    const end = await endOf(name, catalogue, signal, fr);
     if ("has" in end && end.main?.match !== "close") return end;
   }
   return whole;
@@ -86,9 +93,6 @@ export interface Trip {
   /** Only one leg fits where the aircraft is and where it is heading. */
   sure: boolean;
 }
-
-/** Kilometres an aircraft may stray from the direct line: airways, weather, a wide approach. */
-const detour = (direct: number) => Math.max(300, direct * 0.3);
 
 /** The part of the route an aircraft is flying. Undefined: it is not on that route, whatever its callsign says. */
 export function tripOf(flight: Pick<Flight, "latitude" | "longitude" | "true_track">, route: string, catalogue: ReadonlyMap<string, Airport>): Trip | undefined {
@@ -107,11 +111,9 @@ export function tripOf(flight: Pick<Flight, "latitude" | "longitude" | "true_tra
       continue;
     }
     const direct = distanceKm(from, to), behind = distanceKm(from, at), ahead = distanceKm(at, to);
+    if (contradictsRoute(at, flight.true_track, from, to)) continue;
     const extra = behind + ahead - direct;
-    if (extra > detour(direct)) continue;
     const off = flight.true_track == null ? 0 : Math.abs(((flight.true_track - bearingDeg(at, to) + 540) % 360) - 180);
-    // Far from both ends, an aircraft flying away from its destination is on another flight.
-    if (off > 110 && behind > 150 && ahead > 150) continue;
     legs.push({ leg, score: extra / (direct + 100) + off / 180, away: off > 110 });
   }
   if (!legs.length) return blind && stops.length === 2 ? { stops, leg: 0, sure: false } : undefined;
@@ -155,8 +157,8 @@ const OLD_FIX = 15 * 60;
 interface Match { flight: Flight; trip?: Trip; span?: [number, number] }
 
 /** The aircraft a search is about. A place nobody knows comes back as a doubt. */
-export async function matching(criteria: Criteria, { flights, routes, catalogue }: Pick<WorldRead, "flights" | "routes" | "catalogue">, signal: AbortSignal) {
-  const [from, to] = await Promise.all([criteria.from, criteria.to].map((place) => (place ? placed(place, catalogue, signal) : undefined)));
+export async function matching(criteria: Criteria, { flights, routes, catalogue }: Pick<WorldRead, "flights" | "routes" | "catalogue">, signal: AbortSignal, fr: boolean) {
+  const [from, to] = await Promise.all([criteria.from, criteria.to].map((place) => (place ? placed(place, catalogue, signal, fr) : undefined)));
   if (isDoubt(from)) return { doubt: from };
   if (isDoubt(to)) return { doubt: to };
   let area: Area | undefined;
@@ -200,14 +202,14 @@ export function sayLost(lost: GlobalRoutesResponse["lost"], catalogue: ReadonlyM
   return lost.map(([, callsign, route, heard, lat, lon]) => {
     const stops = route.split("-");
     return `${callsign} (${code(stops[0])} → ${code(stops.at(-1)!)}), ${t("lastHeard", { time: new Date(heard * 1000).toISOString().slice(11, 16) })}${nearby(lat, lon)}`;
-  }).join(" ; ");
+  }).join(fr ? " ; " : "; ");
 }
 
 /** Answers a search over the whole sky, with up to four aircraft read again before they are shown. */
 export async function askWorld(criteria: Criteria, read: WorldRead, fr: boolean, signal: AbortSignal): Promise<{ found: WorldAnswer; flights: Flight[] } | { doubt: Doubt }> {
   const t = jetText(fr);
   const { routes, catalogue } = read;
-  const result = await matching(criteria, read, signal);
+  const result = await matching(criteria, read, signal, fr);
   if ("doubt" in result && result.doubt) return { doubt: result.doubt };
   const { from, to, area, land, matches } = result as Exclude<typeof result, { doubt: Doubt }> & { matches: Match[] };
   const say = (value: number) => Math.round(value).toLocaleString(fr ? "fr-FR" : "en-US");

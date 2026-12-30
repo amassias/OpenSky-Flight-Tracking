@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { focusLabels, labelLevelForZoom, placeLabels } from "./mapLabels";
-import { aircraftIconKind } from "../../shared/utils";
 import { airlineLogo, operatorCode } from "../../shared/aircraftIdentity";
 
 describe("map detail levels", () => {
@@ -26,16 +25,6 @@ describe("map detail levels", () => {
     const shut = [wall(130, 90), wall(20, 90), wall(90, 118), wall(90, 65)];
     expect(placeLabels([one], null, shut).size).toBe(0);
     expect(placeLabels([one], "a", shut).get("a")).toBe("right");
-  });
-  it("uses specific aircraft types ahead of broad weight categories", () => {
-    expect(aircraftIconKind({ aircraft_type: "AT76", category: 3 })).toBe("turboprop");
-    expect(aircraftIconKind({ aircraft_type: "E190", category: 3 })).toBe("regional");
-    expect(aircraftIconKind({ aircraft_type: "A359", category: 3 })).toBe("heavy");
-    expect(aircraftIconKind({ aircraft_type: "A320" })).toBe("airliner");
-    expect(aircraftIconKind({ aircraft_type: "C172" })).toBe("small");
-    expect(aircraftIconKind({ aircraft_type: "H125" })).toBe("helicopter");
-    expect(aircraftIconKind({ aircraft_category: "B1" })).toBe("glider");
-    expect(aircraftIconKind({ aircraft_type: "ZZZZ" })).toBe("unknown");
   });
   it("prefers the operating callsign and omits unknown logos", () => {
     expect(operatorCode({ callsign: "EJU123", airline_code: "AFR" })).toBe("EJU");

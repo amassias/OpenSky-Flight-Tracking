@@ -156,7 +156,7 @@ for (const pointCount of [0, 1]) {
 
 test("keeps observing a flight selected from the world snapshot and draws the browser trail", async ({ page }) => {
   const now = Math.floor(Date.now() / 1000);
-  await page.route("**/api/global-snapshot", route => route.fulfill({ json: {
+  await page.route("**/api/global-snapshot*", route => route.fulfill({ json: {
     success: true, provider: "opensky", time: now, count: 1,
     fields: ["icao24", "callsign", "latitude", "longitude", "baro_altitude", "on_ground", "fix_age"],
     aircraft: [["39abcd", "AFR123", 49.1, 2.7, 8400, false, 10]],

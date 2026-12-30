@@ -139,7 +139,7 @@ export const api = {
     const response = await request<AircraftFlightsResponse>("/api/aircraft-flights", { registration }, signal);
     return { ...response, flights: listOf(response.flights) };
   },
-  /** The airframes of a type, by ICAO24 code: the world feed carries none. */
+  /** The airframes of a type, by ICAO24 code. The server also knows the types of a maker. */
   aircraftByType: async (types: string, signal?: AbortSignal) =>
     (await request<{ aircraft?: Record<string, string> }>("/api/aircraft-by-type", { types }, signal)).aircraft ?? {},
   aircraftLookup: (query: string, signal?: AbortSignal) => request<AircraftLookupResponse>("/api/aircraft-lookup", { q: query }, signal),
@@ -165,7 +165,7 @@ export const api = {
   },
   /** Every aircraft in the world from the shared Global snapshot (ADR 0008). */
   globalSnapshot: async (signal?: AbortSignal): Promise<LiveFlightsResponse> => {
-    const body = await request<Parameters<typeof decodeGlobalSnapshot>[0]>("/api/global-snapshot", undefined, signal);
+    const body = await request<Parameters<typeof decodeGlobalSnapshot>[0]>("/api/global-snapshot", { layout: "columns" }, signal);
     const snapshot = await decodeGlobalSnapshot(body);
     if (!snapshot) throw new ApiError("Global snapshot unavailable", 503);
     return { ...snapshot, states: cleanStates(snapshot.states) };

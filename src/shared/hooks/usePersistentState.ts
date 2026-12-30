@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 type Updater<T> = T | ((current: T) => T);
 
-function readStored<T>(key: string, fallback: T): T {
+/** The stored value of a `usePersistentState` key, for code that runs before the app. */
+export function readStored<T>(key: string, fallback: T): T {
   try {
     const stored = window.localStorage.getItem(key);
     return stored ? (JSON.parse(stored) as T) : fallback;

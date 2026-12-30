@@ -1,6 +1,7 @@
 from unittest.mock import Mock, patch
 
 import pytest
+import requests
 
 from backend import airport_live
 from backend import server
@@ -212,3 +213,20 @@ def test_faa_bad_timestamp_preserves_delays():
         assert report["airports"]
         assert airport_live.faa_delays("KJFK", "JFK")
     airport_live._cache.pop("faa", None)
+
+
+def test_a_route_service_failure_is_not_remembered_as_no_route(monkeypatch):
+    monkeypatch.setattr(airport_live, "_cache", {})
+    answers = [requests.Timeout(), Mock(status_code=503), Mock(status_code=404)]
+    get = Mock(side_effect=answers)
+    monkeypatch.setattr(airport_live, "_get", get)
+    now = [1_000.0]
+    monkeypatch.setattr(airport_live.time, "time", lambda: now[0])
+
+    for _ in answers:
+        assert airport_live.callsign_route("EZY37UJ") is None
+        now[0] += 60
+    assert get.call_count == 3
+    # The service answered that it does not know the callsign: that is kept.
+    assert airport_live.callsign_route("EZY37UJ") is None
+    assert get.call_count == 3

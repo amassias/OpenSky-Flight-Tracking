@@ -295,7 +295,7 @@ export async function hazards(volcanoes: boolean, fr: boolean, signal: AbortSign
   const byHazard = new Map<string, string[]>();
   for (const item of advisories) byHazard.set(item.hazard, [...(byHazard.get(item.hazard) ?? []), item.region?.replace(/^[A-Z]{4} /, "") ?? ""]);
   const list = [...byHazard].sort((a, b) => b[1].length - a[1].length)
-    .map(([hazard, regions]) => `${hazard.replace(/_/g, " ")} ${regions.length} (${some(regions, 3).toLowerCase()})`).join(" ; ");
+    .map(([hazard, regions]) => `${hazard.replace(/_/g, " ")} ${regions.length} (${some(regions, 3).toLowerCase()})`).join(fr ? " ; " : "; ");
   return { answer: t("hazardList", { n: advisories.length, list }) };
 }
 
@@ -309,7 +309,7 @@ export async function flownBy(ident: string, fr: boolean, signal: AbortSignal): 
   const list = result.flights.filter((flight) => flight.actual_out || flight.actual_off).slice(0, 6).map((flight) => {
     const when = (flight.actual_off ?? flight.actual_out)!.slice(0, 10);
     return `${when} ${cityOf(flight.origin?.city) || "?"} → ${cityOf(flight.destination?.city) || "?"} (${flight.ident})`;
-  }).join(" ; ");
+  }).join(fr ? " ; " : "; ");
   return { answer: list ? t("recentFlights", { ident, list }) : t("noRecent", { ident }), notice: !list };
 }
 

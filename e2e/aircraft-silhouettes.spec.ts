@@ -24,7 +24,7 @@ async function mockFeed(page: Page, dense = false) {
   await page.route('https://api.planespotters.net/**', route => route.fulfill({ json: { photos: [] } }));
 }
 
-test('renders model sprites, headings, fallback and map states in both themes', async ({ page }, info) => {
+test('renders typed drawings, headings, fallback and map states in both themes', async ({ page }, info) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const errors: string[] = [];
   const modelDownloads: string[] = [];
@@ -33,17 +33,18 @@ test('renders model sprites, headings, fallback and map states in both themes', 
   await mockFeed(page);
   await page.goto('/?at=48.46,2.2,10');
   await expect(page.locator('.aircraft-marker')).toHaveCount(6);
-  for (const [hex, id, heading] of [['aa0001', 'a320', '0deg'], ['aa0002', 'b738', '90deg'], ['aa0003', 'a380', '180deg'], ['aa0004', 'heli', '270deg']]) {
+  for (const [hex, id, heading] of [['aa0001', 'a320', '0deg'], ['aa0002', 'b738', '90deg'], ['aa0003', 'a388', '180deg'], ['aa0004', 'ec35', '270deg']]) {
     const marker = page.locator(`[data-icao24="${hex}"]`);
     await expect(marker).toHaveAttribute('data-aircraft-model', id);
-    await expect(marker.locator('use').first()).toHaveAttribute('href', `#aircraft-model-${id}`);
     expect(await marker.evaluate(el => (el as HTMLElement).style.getPropertyValue('--heading'))).toBe(heading);
-    expect(await marker.locator('use').first().evaluate(el => (el as SVGGraphicsElement).getBBox().width)).toBeGreaterThan(20);
+    expect(await marker.locator('svg path').first().evaluate(el => (el as SVGGraphicsElement).getBBox().width)).toBeGreaterThan(20);
   }
   await expect(page.locator('[data-icao24="aa0002"]')).toHaveClass(/emergency/);
   await expect(page.locator('[data-icao24="aa0003"]')).toHaveClass(/ground/);
-  await expect(page.locator('[data-icao24="aa0005"] svg')).toHaveAttribute('viewBox', '0 0 64 64');
-  await expect(page.locator('[data-icao24="aa0006"] svg')).toHaveAttribute('viewBox', '0 0 64 64');
+  // An unknown type and a missing one are both the neutral aircraft.
+  const outlines = await Promise.all(['aa0005', 'aa0006'].map(hex => page.locator(`[data-icao24="${hex}"] svg path`).first().getAttribute('d')));
+  expect(outlines[0]).toBeTruthy();
+  expect(outlines[0]).toBe(outlines[1]);
   await expect(page.locator('.aircraft-marker-wrap').filter({ has: page.locator('[data-icao24="aa0006"]') })).toHaveAttribute('data-freshness', 'delayed');
   await expect(page.locator('.aircraft-model-rotor')).toHaveCSS('animation-name', 'none');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -110,5 +111,5 @@ test('preserves silhouettes through dense zoom and a less detailed feed', async 
   }
   const restored = page.locator('[data-icao24="aa0001"]');
   await expect(restored).toHaveAttribute('data-aircraft-model', 'a320');
-  expect(await restored.locator('use').first().evaluate(el => (el as SVGGraphicsElement).getBBox().width)).toBeGreaterThan(20);
+  expect(await restored.locator('svg path').first().evaluate(el => (el as SVGGraphicsElement).getBBox().width)).toBeGreaterThan(20);
 });

@@ -5,9 +5,10 @@ import type { WatchEntry } from "./watchlist";
 
 /**
  * Watches the live snapshot for events on saved aircraft and reports each one. It only
- * sees aircraft inside the current map view, and only while this page is open.
+ * sees aircraft inside the current map view, and only while this page is open. `live` is null
+ * until the first snapshot: an empty sky would make the first real one look like news.
  */
-export function useWatchAlerts(watchlist: readonly WatchEntry[], live: readonly LiveAircraft[], onEvent: (event: WatchEvent) => void) {
+export function useWatchAlerts(watchlist: readonly WatchEntry[], live: readonly LiveAircraft[] | null, onEvent: (event: WatchEvent) => void) {
   const memory = useRef<WatchMemory>(emptyWatchMemory());
   const primed = useRef(false);
   const handler = useRef(onEvent);
@@ -18,6 +19,7 @@ export function useWatchAlerts(watchlist: readonly WatchEntry[], live: readonly 
   useEffect(() => { primed.current = false; }, [signature]);
 
   useEffect(() => {
+    if (!live) return;
     if (!watchlist.length) { memory.current = emptyWatchMemory(); primed.current = false; return; }
     const result = detectWatchEvents(memory.current, primed.current, watchlist, live, Date.now() / 1000);
     memory.current = result.memory;

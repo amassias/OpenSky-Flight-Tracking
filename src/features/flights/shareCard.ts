@@ -1,3 +1,4 @@
+import { translate } from "../../shared/i18n";
 import type { Flight, TrackPoint } from "../../shared/types";
 import { formatAltitude, formatSpeed, routeLabel } from "../../shared/utils";
 
@@ -19,12 +20,12 @@ export function shareCardContent(flight: Flight, path: readonly TrackPoint[], ob
     title: flight.callsign?.trim() || flight.registration || flight.icao24.toUpperCase(),
     subtitle: subtitle || routeLabel(flight),
     facts: [
-      { label: "Route", value: routeLabel(flight) },
-      { label: "Altitude", value: formatAltitude(flight.baro_altitude ?? flight.geo_altitude) },
-      { label: "Speed", value: formatSpeed(flight.velocity) },
+      { label: translate("share.route"), value: routeLabel(flight) },
+      { label: translate("share.altitude"), value: formatAltitude(flight.baro_altitude ?? flight.geo_altitude) },
+      { label: translate("share.speed"), value: formatSpeed(flight.velocity) },
     ],
     profile: altitudes.filter((_, index) => index % step === 0 || index === altitudes.length - 1),
-    footer: `Observed ${observedAt.toISOString().slice(0, 16).replace("T", " ")} UTC, SkyTrace. Data: OpenSky, adsb.fi, adsb.lol`,
+    footer: translate("share.footer", { time: observedAt.toISOString().slice(0, 16).replace("T", " ") }),
   };
 }
 
@@ -75,7 +76,7 @@ export function drawShareCard(canvas: HTMLCanvasElement, content: ShareCardConte
     context.stroke();
     context.fillStyle = "#6f8aa6";
     context.font = "400 22px system-ui, sans-serif";
-    context.fillText("Altitude profile", left, top - 12);
+    context.fillText(translate("share.profile"), left, top - 12);
   }
 
   context.fillStyle = "#6f8aa6";

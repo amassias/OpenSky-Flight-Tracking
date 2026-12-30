@@ -2,13 +2,14 @@ import { recordedFixes, TRACE_LAYERS } from "../traceLayers";
 import { longitudeInRange } from "../../../shared/geoBounds";
 import { airlineLogo } from "../../../shared/aircraftIdentity";
 import { aircraftGlyph } from "../aircraftGlyph";
+import { drawnHeading } from "../aircraftSilhouette";
 import { AircraftHoverStore } from "../aircraftHover";
 import { mapColors } from "../mapColors";
 import { AircraftGlLayer } from "./AircraftGlLayer";
 import { MapCanvas } from "./MapCanvas";
 import { RadarLayer } from "./RadarLayer";
 import { useRefreshOnChange } from "../useRefreshOnChange";
-import { useReplay } from "../../flights/replay";
+import { useReplayActive } from "../../flights/replay";
 import { ScrubMarker } from "./ScrubMarker";
 import { ReplayMarker } from "./ReplayMarker";
 import { FrameListener } from "./FrameListener";
@@ -32,7 +33,7 @@ import { useWeatherCount } from "../../weather/weatherState";
 import type { Airport, Bounds, Flight, LiveAircraft, LiveFlightsResponse, MapTheme, MapView, TrackPoint, TrackResponse } from "../../../shared/types";
 import { isAircraftInBounds } from "../../flights/liveCache";
 import { useLiveTraffic } from "../useLiveTraffic";
-import { altitudeColor, emergencyInfo, boundsEqual, expandBounds, formatAltitude, liveAircraftToFlight, quantizeBounds } from "../../../shared/utils";
+import { altitudeColor, emergencyInfo, boundsEqual, formatAltitude, liveAircraftToFlight, requestedBounds } from "../../../shared/utils";
 import { filterAircraft, type MapFilters } from "../mapFilters";
 import { aircraftGlide } from "../aircraftGlide";
 import { isPositionEstimated, subscribeToFrame, subscribeToTick, useNowSeconds } from "../aircraftMotion";
@@ -94,13 +95,14 @@ function useLogoOrNothing(elementRef: RefObject<HTMLElement | null>, look: Marke
 const AIRCRAFT_MARKER_SIZE = 30;
 
 function planeIcon({ aircraft, heading = 0, active = false, onGround = false, icao24, emergency = false, label, airborne = false }: PlaneIconOptions): MarkerLook {
-  const { model, glyph, kind, size, shape } = aircraftGlyph(aircraft);
+  const { model, glyph, silhouette } = aircraftGlyph(aircraft);
+  const turn = drawnHeading(silhouette, Number.isFinite(heading) ? heading : 0);
   const labelHtml = label
     ? `<span class="aircraft-label label-level-${label.level ?? 3} label-${label.side ?? "right"}">${label.logo ? `<img class="airline-logo" src="${escapeHtml(label.logo)}" alt="" height="18" referrerpolicy="no-referrer" />` : ""}<b>${escapeHtml(label.primary)}</b><i>${escapeHtml(label.secondary)}</i></span>`
     : "";
   return {
     className: `aircraft-marker-wrap${active ? " aircraft-marker-selected" : ""}`,
-    html: `<span class="aircraft-marker kind-${kind}${model ? " aircraft-model" : ""} ${active ? "active" : ""} ${onGround ? "ground" : ""} ${airborne ? "airborne" : ""} ${emergency ? "emergency" : ""}" data-aircraft-kind="${kind}" data-aircraft-shape="${shape}"${model ? ` data-aircraft-model="${model.id}" data-aircraft-match="${model.match}"` : ""}${icao24 ? ` data-icao24="${icao24}"` : ""} style="--aircraft-size:${size}px;--heading:${Number.isFinite(heading) ? heading : 0}deg">${glyph}</span>${labelHtml}`,
+    html: `<span class="aircraft-marker${model ? " aircraft-model" : ""} ${active ? "active" : ""} ${onGround ? "ground" : ""} ${airborne ? "airborne" : ""} ${emergency ? "emergency" : ""}"${silhouette.upright ? " data-aircraft-upright" : ""}${model ? ` data-aircraft-model="${model.id}"` : ""}${icao24 ? ` data-icao24="${icao24}"` : ""} style="--aircraft-size:${silhouette.size}px;--heading:${turn}deg">${glyph}</span>${labelHtml}`,
   };
 }
 
@@ -284,8 +286,8 @@ const AircraftMarker = memo(function AircraftMarker({ aircraft, active, selected
   }, [aircraft, look, elementRef]);
 
   // The markup is rewritten when identity or state changes, so the drawn heading starts over with it.
-  const drawnHeading = useRef<number | null>(null);
-  useEffect(() => { drawnHeading.current = null; }, [look]);
+  const lastHeading = useRef<number | null>(null);
+  useEffect(() => { lastHeading.current = null; }, [look]);
   useEffect(() => {
     let drawn: { x: number; y: number } | null = null;
     return subscribeToFrame((now) => {
@@ -300,9 +302,9 @@ const AircraftMarker = memo(function AircraftMarker({ aircraft, active, selected
         drawn = point;
         marker.setLngLat([longitude, latitude]);
       }
-      if (drawnHeading.current == null || Math.abs(drawnHeading.current - shown.heading) > 0.2) {
-        drawnHeading.current = shown.heading;
-        elementRef.current?.querySelector<HTMLElement>(".aircraft-marker")?.style.setProperty("--heading", `${Math.round(shown.heading * 100) / 100}deg`);
+      if (lastHeading.current == null || Math.abs(lastHeading.current - shown.heading) > 0.2) {
+        lastHeading.current = shown.heading;
+        elementRef.current?.querySelector<HTMLElement>(".aircraft-marker:not([data-aircraft-upright])")?.style.setProperty("--heading", `${Math.round(shown.heading * 100) / 100}deg`);
       }
     });
   }, [handle, markerRef, elementRef]);
@@ -1092,7 +1094,7 @@ export function FlightMap({
     if (bounds) onViewportCenter?.([(bounds.lamin + bounds.lamax) / 2, ((bounds.lomin + bounds.lomax) / 2 + 180) % 360 - 180]);
   }, [bounds, onViewportCenter]);
   // Bounds the camera reports are widened and snapped before they become a request.
-  const handleVisible = useCallback((visible: Bounds) => handleBounds(quantizeBounds(expandBounds(visible), 0.25), visible), [handleBounds]);
+  const handleVisible = useCallback((visible: Bounds) => handleBounds(requestedBounds(visible), visible), [handleBounds]);
   const t = useT();
   const [mapUnavailable, setMapUnavailable] = useState(false);
   const handleMapUnavailable = useCallback(() => {
@@ -1187,7 +1189,7 @@ export function FlightMap({
   // plane icons for normal views, then switch to the map's WebGL layer so
   // zooming out does not turn every aircraft into a DOM subtree.
   // While a replay runs, the selected aircraft is drawn at its past position only.
-  const replaying = useReplay().active;
+  const replaying = useReplayActive();
   const trafficStates = useMemo(() => replaying && selectedFlight
     ? visibleStates.filter(aircraft => aircraft.icao24.toLowerCase() !== selectedFlight.icao24.toLowerCase())
     : visibleStates, [replaying, selectedFlight, visibleStates]);

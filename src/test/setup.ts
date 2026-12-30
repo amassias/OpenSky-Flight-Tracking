@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, vi } from "vitest";
 import { cleanup, configure } from "@testing-library/react";
+import { forgetSnapshot } from "../shared/recentSnapshot";
 
 // Full-suite runs compete for CPU; the default 1 s lets slow-but-correct renders fail.
 configure({ asyncUtilTimeout: 4000 });
@@ -14,3 +15,5 @@ afterEach(() => {
   window.localStorage.clear();
   window.history.replaceState(null, "", "/");
 });
+
+afterEach(forgetSnapshot);

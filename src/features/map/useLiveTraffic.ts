@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { api, ApiError } from "../../shared/api";
+import { rememberSnapshot } from "../../shared/recentSnapshot";
 import type { Bounds, LiveAircraft, LiveFlightsResponse } from "../../shared/types";
 import { splitBoundsIntoTiles, viewportTileCount } from "../../shared/utils";
+import { LOCAL_CELLS, takeOpeningTraffic } from "./openingTraffic";
 import { newestFix, preserveAirframeAppearance, isAircraftInBounds, LIVE_AIRCRAFT_CACHE_TTL_MS, pruneExpiredViewportCache, viewportCacheKey, writeViewportCache, type ViewportCacheEntry } from "../flights/liveCache";
 import { causeFromError, causeFromReason, type LiveCause, type ReducedCoverage } from "./liveStatus";
 
@@ -117,7 +119,7 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
     // answers in a fraction of a second (the Local feed). Anything wider is
     // covered by the shared Global snapshot, one request for the whole world
     // (ADR 0008): no tiling, no per-cell cadence.
-    const wideView = viewportTileCount(bounds) > 2;
+    const wideView = viewportTileCount(bounds) > LOCAL_CELLS;
     if (wideView) coverageRef.current = null;
     const tiles = wideView ? [bounds] : splitBoundsIntoTiles(bounds);
     const totalViewportTiles = tiles.length;
@@ -293,10 +295,11 @@ export function useLiveTraffic({ bounds, visibleBoundsRef, liveAvailable, liveEn
             } else {
               globalCacheRef.current = null;
               // The world request belongs to the map, so a pan can join it.
-              globalRequestRef.current ??= api.globalSnapshot().finally(() => { globalRequestRef.current = null; });
+              globalRequestRef.current ??= (takeOpeningTraffic() ?? api.globalSnapshot()).finally(() => { globalRequestRef.current = null; });
               response = await globalRequestRef.current;
             }
             if (controller.signal.aborted) return;
+            rememberSnapshot(response);
             // A degraded answer is the last snapshot, labelled with its real age.
             cause = response.degraded ? causeFromReason(response.degraded_reason) : null;
             reducedCoverage = null;

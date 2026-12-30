@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import type { MapView } from "../shared/types";
-import { parseMapView } from "../shared/utils";
+import { sharedMapView } from "../shared/utils";
 
 /** Rounds a camera position the way the address bar records it, so tiny drifts compare equal. */
 export function roundMapView(view: MapView): MapView {
@@ -13,7 +13,7 @@ export function roundMapView(view: MapView): MapView {
  * the map, so follow mode settling every second does not re-render the app.
  */
 export function useMapViewState(initialParams: URLSearchParams) {
-  const [sharedView] = useState(() => initialParams.get("airport") || initialParams.get("icao24") ? null : parseMapView(initialParams.get("at")));
+  const [sharedView] = useState(() => sharedMapView(initialParams));
   const [mapView, setMapView] = useState<MapView | null>(sharedView);
   const urlTracksMapRef = useRef(true);
   const latestViewRef = useRef<MapView | null>(sharedView);

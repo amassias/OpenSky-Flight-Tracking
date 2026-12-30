@@ -10,13 +10,14 @@ const REACH = 0.5;
 
 /**
  * The newest position of the selected aircraft, asked at the click and then every few seconds,
- * whether or not the map still shows the area it is in.
+ * whether or not the map still shows the area it is in. `profile` places an aircraft that was opened
+ * without a position, by its registration or from the bookmarks.
  */
-export function useSelectedFix(selected: Flight | null, enabled: boolean): LiveAircraft | null {
+export function useSelectedFix(selected: Flight | null, enabled: boolean, profile?: Partial<Pick<LiveAircraft, "icao24" | "latitude" | "longitude">>): LiveAircraft | null {
   const [last, setLast] = useState<LiveAircraft | null>(null);
   const known = last && selected && sameLiveFlight(selected, last) ? last : null;
-  const latitude = known?.latitude ?? selected?.latitude;
-  const longitude = known?.longitude ?? selected?.longitude;
+  const placed = [known, selected, profile?.icao24 === selected?.icao24 ? profile : null].find(source => source?.latitude != null && source.longitude != null);
+  const { latitude, longitude } = placed ?? {};
   const current = Boolean(selected && selected.data_source !== "scheduled" && selected.data_source !== "opensky"
     && (selected.data_source === "live-nearby" || selected.primary_time === 0));
   useQuery({

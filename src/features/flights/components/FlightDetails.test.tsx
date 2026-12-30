@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { FlightDetails } from "./FlightDetails";
@@ -110,6 +110,18 @@ describe("FlightDetails", () => {
 });
 
 describe("route availability", () => {
+  it("claims no progress along a usual route the aircraft is not on", () => {
+    // Over Paris towards the north-east, on a callsign whose usual route is Bremen to Alicante.
+    const route = { route_source: "callsign" as const, departure_airport: "EDDW", arrival_airport: "LEAL",
+      departure_latitude: 53.05, departure_longitude: 8.79, arrival_latitude: 38.28, arrival_longitude: -0.56, latitude: 48.7, longitude: 2.2, velocity: 270 };
+    renderDetails({ ...route, true_track: 50 });
+    expect(screen.getByText("Usual route of this callsign, but the aircraft is not following it")).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /Flight progress/ })).toBeNull();
+    cleanup();
+    renderDetails({ ...route, true_track: 205 });
+    expect(screen.getByText("Usual route, not confirmed")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /Flight progress/ })).toBeInTheDocument();
+  });
   it("hides the optional altitude profile when no recorded altitude exists", () => {
     renderDetails({ data_source: "scheduled" });
     expect(screen.queryByText("Altitude profile")).not.toBeInTheDocument();

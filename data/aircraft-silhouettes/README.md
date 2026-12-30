@@ -1,75 +1,45 @@
-# Model-specific overhead silhouettes
+# Overhead aircraft drawings
 
-39 real-aircraft models are projected into 64×64, nose-east monochrome vector
-sprites. The map references the shared generated symbols; it never downloads 3D models,
-textures, or an external icon service. Generated SVGs are in
-`src/assets/aircraft/models/`; the initial HTML embeds `sprites.svg` once, and the runtime uses
-`rotors.json` and `catalogue.json`. A helicopter has separate body and rotor geometry.
+The map draws 172 aircraft seen from above, from the Cessna 172 to the A380, and a neutral one.
+`shapes.json` holds them as compact paths and maps 823 ICAO type codes to them, plus 2,049 rarer
+types by class. The app loads it as one cached file.
 
-## Sources and licences
+## Source and licence
 
-- **Geometry and derived sprites: GPL-2.0-only.** Flightradar24's community model
-  collection, revision `dd53267690c6a4ecbb290a3acf0284333a5d68a9`:
-  <https://github.com/Flightradar24/fr24-3d-models/tree/dd53267690c6a4ecbb290a3acf0284333a5d68a9>.
-  Model credit goes to FlightGear, FGMEMBERS and the original aircraft authors.
-  The unchanged `UPSTREAM-MODELS.md` preserves the original model-by-model source
-  and author links. `GPL-2.0.txt` supplies the licence. Each generated SVG is a
-  modified work: orthographic projection, raster union, contour simplification,
-  normalization and eastward rotation, made for SkyTrace on 2026-10-17.
-- **Reference type records and derived type metadata: CC-BY-SA-3.0.**
-  OpenAircraftType contributors and Wikipedia contributors, revision
-  `d7bdee5bc8d48f281daba79127d12956aa4574c5`:
-  <https://github.com/atoff/OpenAircraftType/tree/d7bdee5bc8d48f281daba79127d12956aa4574c5>.
-  The original records in `type-sources/` are unchanged. `type-metadata.json`
-  selects the available ICAO, model, class, engines and dimension fields;
-  absent values remain absent. `UPSTREAM-TYPES.md` preserves the source notice;
-  see `CC-BY-SA-3.0.txt` for the licence. The reference catalogue validates the
-  code-to-model associations; it does not replace SkyTrace's existing curated
-  aircraft names or claim to be an authoritative current registry.
+The drawings are the work of RexKramer1 and the BelugaProject:
+<https://github.com/RexKramer1/AircraftShapesSVG>, revision
+`0743718760c42a5e91801adc053b5b828a434a5e`, under the GPL-3.0 (`GPL-3.0.txt`).
 
-No fictional model or model with a different asset licence is included. The
-external-buffer An-225 glTF is also excluded from this binary-glTF pipeline.
-Textures, liveries and airline marks are not extracted.
+`shapes.json` is a modified work under the same licence, separate from the MIT licence of the
+SkyTrace code. Changes made for SkyTrace on 2026-12-30: outlines simplified and rounded, turned
+to point east, placed in a square of 400 units, detail lines trimmed to the body, helicopter
+blades redrawn as a separate rotor so that it can turn.
 
-## Rebuild and obtain the corresponding source
+## Rebuild
 
-From the repository root, with Python 3.13:
+`manifest.json` lists each source file with its SHA-256 and the type codes it stands for. The
+manifest, the pinned source files and the generator
+([scripts/build_aircraft_silhouettes.py](https://github.com/amassias/OpenSky-Flight-Tracking/blob/main/scripts/build_aircraft_silhouettes.py))
+are the corresponding source of `shapes.json`.
 
 ```sh
 python3 -m pip install -r scripts/requirements-aircraft-icons.txt
 python3 scripts/build_aircraft_silhouettes.py
-```
-
-The script downloads every original binary glTF model into
-`.cache/aircraft-models/`. `manifest.json` records its exact upstream path,
-commit, SHA-256, source licence, intended orientation and ICAO associations.
-These pinned original model files, the source links in `UPSTREAM-MODELS.md`,
-the generator and the manifest are the corresponding source for the sprites.
-Keep these notices, the source manifest, generator and licence with redistributed
-sprite packs; the pinned source URLs offer the original downloadable files.
-For an entirely local rebuild once the source is downloaded:
-
-```sh
 python3 scripts/build_aircraft_silhouettes.py --offline --check
-python3 scripts/build_aircraft_silhouettes.py --offline --preview /tmp/aircraft.png
 ```
 
-`--cache PATH` selects an existing source directory. Normal frontend builds do
-not run this script and need neither Python libraries nor network access to the
-model or type repositories.
+Downloads go to `.cache/aircraft-shapes/`. A normal frontend build needs neither Python nor the
+network.
 
-## Matching and rendering
+## Matching
 
-`catalogue.json` maps explicit ICAO type codes to a model sprite. `type` denotes a
-matching published type; `family` denotes a deliberately shared representative
-shape (for example A20N uses the A320 shape). This is a representative overhead
-symbol, not a claim about an individual airframe's exact variant, winglets,
-engines, dimensions or livery. All symbols are normalized for legibility, not
-scaled to real-world map dimensions. Missing and unsupported codes keep the
-existing category glyph. Aircraft identity is never inferred from an operator,
-callsign, registration prefix, speed or altitude.
+`types` are codes the drawing was made for. `families` borrow the closest drawing: an ATR 72-600
+uses the ATR 72-500, an MD-82 uses the Boeing 717. In `shapes.json` a borrowed drawing is marked
+with `~`. `classes` cover the other types by their
+official description, such as `L2T` for a twin turboprop, and their wake category. The descriptions
+come from the ICAO list kept by Mictronics (`descriptions` in the manifest). What is left falls back
+to the emitter category, then to a neutral aircraft (`src/features/map/aircraftSilhouette.ts`).
 
-The existing dense traffic threshold still uses canvas dots. A selected aircraft
-retains its detailed sprite even in that view or after a viewport refresh removes
-it from the feed. Ground, emergency, selected, estimated-position and freshness
-styles remain controlled by the map. Rotor animation respects reduced motion.
+`metres` is the real length or span of the drawn aircraft, whichever is larger; the manifest corrects
+it for the few source files whose scale is wrong. The map uses it on
+a compressed scale, so an A380 looks larger than an A320 and a Cessna stays legible.

@@ -236,8 +236,8 @@ def live_flights(
 
 # One OpenSky call for the whole world, shared by every visitor (ADR 0008).
 @app.get("/api/global-snapshot")
-def global_snapshot_route():
-    result = execute(lambda: server.shared_global_snapshot().get())
+def global_snapshot_route(layout: str = ""):
+    result = execute(lambda: server.global_snapshot_payload(layout))
     if isinstance(result, JSONResponse):
         return result
     # The CDN answers all visitors for a minute and keeps serving the last

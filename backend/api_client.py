@@ -451,6 +451,7 @@ class OpenSkyClient(PublicAdsbMixin, EmergencyFeedMixin, FlightAwareMixin, Track
 
         base_url = os.getenv("SKYTRACE_ROUTE_API_BASE_URL", "https://api.adsbdb.com/v0/callsign").rstrip("/")
         url = f"{base_url}/{quote(normalized, safe='')}"
+        answered = True
         try:
             timeout = float(os.getenv("SKYTRACE_ROUTE_TIMEOUT_SECONDS", "4"))
             response = self.session.get(
@@ -461,18 +462,21 @@ class OpenSkyClient(PublicAdsbMixin, EmergencyFeedMixin, FlightAwareMixin, Track
                 },
                 timeout=timeout,
             )
-            if response.status_code == 404 or response.status_code >= 400:
+            if response.status_code >= 400:
+                answered = response.status_code == 404
                 result = None
             else:
                 payload = response.json()
                 flight_route = ((payload or {}).get("response") or {}).get("flightroute") if isinstance(payload, dict) else None
                 result = self._normalize_callsign_route(flight_route, normalized)
         except (requests.RequestException, ValueError, TypeError):
+            answered = False
             result = None
 
         # Cache both successful and empty responses for a short period so an
-        # unknown callsign cannot create a request on every detail render.
-        ttl = max(30, float(os.getenv("SKYTRACE_ROUTE_CACHE_SECONDS", "300")))
+        # unknown callsign cannot create a request on every detail render. A
+        # service that did not answer is asked again after half a minute.
+        ttl = max(30, float(os.getenv("SKYTRACE_ROUTE_CACHE_SECONDS", "300"))) if answered else 30
         if len(self._route_cache) >= 256:
             oldest_key = min(self._route_cache, key=lambda key: self._route_cache[key][0])
             self._route_cache.pop(oldest_key, None)

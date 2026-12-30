@@ -74,6 +74,27 @@ def test_payload_is_compact_with_source_and_fix_age(client_with):
     assert aircraft["on_ground"] == 0
 
 
+def test_aircraft_carry_the_type_of_their_airframe(client_with, monkeypatch):
+    monkeypatch.setattr("backend.global_snapshot.types_of", lambda icao24s: {"bbb222": "A320"} if "bbb222" in set(icao24s) else {})
+    payload = client_with(FakeUpstream(upstream([opensky_row("bbb222"), opensky_row("aaa111")]))).get("/api/global-snapshot").json()
+
+    column = payload["fields"].index("aircraft_type")
+    assert [(row[0], row[column]) for row in payload["aircraft"]] == [("aaa111", None), ("bbb222", "A320")]
+
+
+def test_columns_hold_the_same_snapshot_as_rows(client_with):
+    client = client_with(FakeUpstream(upstream([opensky_row("bbb222"), opensky_row("aaa111", lat=10.0)])))
+    rows, columns = client.get("/api/global-snapshot").json(), client.get("/api/global-snapshot?layout=columns").json()
+
+    assert "aircraft" not in columns and columns["count"] == 2
+    assert [list(row) for row in zip(*columns["columns"])] == rows["aircraft"]
+
+
+def test_columns_of_an_empty_world_keep_one_list_per_field(client_with):
+    payload = client_with(FakeUpstream(upstream([]))).get("/api/global-snapshot?layout=columns").json()
+    assert payload["columns"] == [[] for _ in payload["fields"]]
+
+
 def test_snapshot_names_operators_from_callsigns(client_with):
     callsigns = [" afr1234 ", "AFR4321", "EZY4AB", "RYR2", "TAY3", "QZX1", "N123AB"]
     rows = [opensky_row(f"{i:06x}") for i in range(len(callsigns))]

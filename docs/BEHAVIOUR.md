@@ -59,7 +59,7 @@ The second [observation-integrity audit](audits/2026-10-13-observation-integrity
 
 ## Selected flight and seat map
 
-The drawer renders from the selected live state immediately. `/api/flight-route?callsign=AFR123` resolves the usual route separately from the slower aircraft/operations profile, photo and registry requests. Each lookup is abortable and cached under its own identity. Route coordinates travel in the response; geometric progress is explicitly estimated, and a usual callsign route never supplies a confirmed arrival time. Unknown progress and absent optional fields are hidden.
+The drawer renders from the selected live state immediately. `/api/flight-route?callsign=AFR123` resolves the usual route separately from the slower aircraft/operations profile, photo and registry requests. Each lookup is abortable and cached under its own identity. Route coordinates travel in the response; geometric progress is explicitly estimated, and a usual callsign route never supplies a confirmed arrival time. When the aircraft is far from that route or flies away from its destination, the panel says so and shows no progress. Unknown progress and absent optional fields are hidden.
 
 The cabin links, in the Aircraft section, go to the airline’s seat maps on [aeroLOPA](https://www.aerolopa.com/). Where the aircraft’s own pages were checked for the operator and type, each known layout has a link with its seat count, and its version name when the type has several. Otherwise one link goes to the airline’s page, or to a web search for an airline that is not in the list. ADS-B does not say which layout is flying, so every layout is offered, and SkyTrace copies nothing from aeroLOPA. The list is in `src/features/flights/seatMap.ts`; open a page before adding it.
 
@@ -97,7 +97,7 @@ The import adds **411 local ICAO-indexed logos**, including **220 operators with
 
 ## Aircraft silhouettes
 
-The live map uses 39 GPLv2 model silhouettes for 60 explicit ICAO type/family codes, with reference records from OpenAircraftType (CC-BY-SA-3.0). A single SVG sprite is embedded in the initial HTML; markers reference its symbols without loading models or additional images. Unsupported types retain the category glyph. Dense views draw the same silhouettes on canvas, so zoom never replaces aircraft with dots. Known airframe type metadata survives a less detailed feed response; labels remain sparse to avoid overlap. Sources, licences, pinned checksums and the offline rebuild command are in [the silhouette catalogue](../data/aircraft-silhouettes/README.md).
+The live map draws 172 aircraft seen from above, for 823 ICAO type codes and by class for 2,049 rarer ones, from the GPL-3.0 [AircraftShapesSVG](https://github.com/RexKramer1/AircraftShapesSVG) set. A type without its own drawing borrows a close relative, then the aircraft of its class, then a neutral one whose size follows the reported weight category. Sizes follow the real aircraft on a compressed scale. The drawings load as one cached file; detailed markers and the WebGL layer use the same ones, so zoom never changes an aircraft. The worldwide view knows the type of about 86% of the aircraft, from the airframe index in the repository. A known type survives a less detailed feed response. Sources, licence, checksums and the rebuild steps are in [data/aircraft-silhouettes](../data/aircraft-silhouettes/README.md), the decision in [ADR 0026](adr/0026-existing-aircraft-drawings.md).
 
 ## Freshness, airport layout and service checks
 

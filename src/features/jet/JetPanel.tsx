@@ -1,7 +1,7 @@
 import { comparisonTable } from "./comparison";
 import { aboutFlight, cardOf, readSky, REMARKABLE_TYPES, skyAirlines, skyNearest, skySummary, skySurprise, worldCount, type SkyAnswer, type SkyAsk } from "./sky";
 import { readWorldAsk, settle } from "./worldAsk";
-import { askWorld, isWorldwide, needsRoutes, matching, PRIVATE_JETS, sayLost } from "./worldRoutes";
+import { askWorld, isWorldwide, needsRoutes, matching, placeName, PRIVATE_JETS, sayLost } from "./worldRoutes";
 import { around, confirmFound, newest, readAgain, SNAPSHOT_LIMIT } from "./worldSearch";
 import { stationAnswer } from "./stationAnswer";
 import { searchArea } from "./positionSearch";
@@ -14,6 +14,7 @@ import { explanation, recentPosition, weatherMeasurement } from "./evidence";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePersistentState } from "../../shared/hooks/usePersistentState";
 import { api } from "../../shared/api";
+import { recentSnapshot } from "../../shared/recentSnapshot";
 import { useLanguage, useT } from "../../shared/i18n";
 import { airportConditionsQuery, airportBoardQuery, airportScheduleQuery } from "../airports/airportQueries";
 import { setWeatherEnabled, useWeatherEnabled } from "../weather/weatherState";
@@ -419,7 +420,7 @@ export default function JetPanel({
      */
     const readWorld = async (types?: string) => {
       const [snapshot, codes] = await Promise.all([
-        client.fetchQuery({ queryKey: ["jet-world"], queryFn: ({ signal: fetchSignal }) => api.globalSnapshot(AbortSignal.any([fetchSignal,AbortSignal.timeout(6000)])), staleTime: 10_000, retry: false }).catch(() => null),
+        client.fetchQuery({ queryKey: ["jet-world"], queryFn: ({ signal: fetchSignal }) => recentSnapshot(AbortSignal.any([fetchSignal,AbortSignal.timeout(6000)])), staleTime: 10_000, retry: false }).catch(() => null),
         types
           ? client.fetchQuery({ queryKey: ["jet-types", types], queryFn: ({ signal: fetchSignal }) => api.aircraftByType(types, AbortSignal.any([fetchSignal,AbortSignal.timeout(6000)])), staleTime: Infinity, retry: false }).catch(() => null)
           : ({} as Record<string, string>),
@@ -530,7 +531,7 @@ export default function JetPanel({
           return;
         }
         if (read) {
-          const result = await matching({ ...criteria, over: undefined }, read, signal);
+          const result = await matching({ ...criteria, over: undefined }, read, signal, fr);
           if (result.matches?.length) return timed(result.matches.map(({ flight }) => flight));
         }
         // Without the routes, only a town can still be answered, from the traffic heard around its airports.
@@ -615,7 +616,7 @@ export default function JetPanel({
         finish(found, traffic);
         return;
       }
-      // The world feed carries no military flag, and sizes need the types.
+      // The world feed carries no military flag, and a search by size or maker needs the list of types.
       const size = sized;
       const reachable = !criteria.military;
       /** The same search over every aircraft in the air. Null: the world could not be read. */
@@ -1221,7 +1222,7 @@ export default function JetPanel({
         }
         // "La grosse pomme": same thing for a route.
         const { from, to } = reply.action as Record<string, unknown>;
-        const places = [from, to].filter((name): name is string => typeof name === "string" && /^[\p{L}][\p{L}' .-]{1,39}$/u.test(name));
+        const places = [from, to].filter((name): name is string => typeof name === "string" && /^[\p{L}][\p{L}' .-]{1,39}$/u.test(name)).map((name) => placeName(name, fr) ?? name);
         if (kind === "search" && places.length) {
           const route = from && to ? places.join(" → ") : t(to ? "goingTo" : "leaving", { place: places[0] });
           offer(t("didYouMean"), [{ label: route, ask: from && to ? (fr ? `vols de ${places[0]} à ${places[1]}` : `flights from ${places[0]} to ${places[1]}`) : to ? (fr ? `vols vers ${places[0]}` : `flights to ${places[0]}`) : fr ? `vols au départ de ${places[0]}` : `flights from ${places[0]}` }]);

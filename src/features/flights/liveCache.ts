@@ -56,7 +56,8 @@ export function preserveAirframeAppearance(incoming: LiveAircraft, known?: LiveA
   if (!known || incoming === known || known.icao24 !== incoming.icao24) return incoming;
   return {
     ...incoming,
-    aircraft_type: incoming.aircraft_type || known.aircraft_type,
+    // The Global snapshot reads the type in our index; the Local feed reports it. The report wins.
+    aircraft_type: (incoming.data_source === "opensky" && known.aircraft_type) || incoming.aircraft_type || known.aircraft_type,
     aircraft_description: incoming.aircraft_description || known.aircraft_description,
     registration: incoming.registration || known.registration,
     category: incoming.category ?? known.category,

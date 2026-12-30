@@ -1,6 +1,6 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
-import { loadEnv } from "vite";
+import { loadEnv, type Plugin } from "vite";
 import { readFileSync } from "node:fs";
 
 // The logo catalogue records when each image was checked and why some are off. The app only needs
@@ -23,20 +23,23 @@ const compactLogoCatalogue = {
   },
 };
 
+// The map library is not needed for the first paint, but nothing is drawn on the map without it:
+// fetch it alongside the page, after what the first paint needs.
+const preloadMapLibrary: Plugin = {
+  name: "preload-map-library",
+  transformIndexHtml: {
+    order: "post",
+    handler: (_html, { bundle }) => Object.keys(bundle ?? {}).filter(file => /\/maplibre-[^/]+\.js$/.test(file))
+      .map(file => ({ tag: "link", injectTo: "head", attrs: { rel: "modulepreload", crossorigin: true, fetchpriority: "low", href: `/${file}` } })),
+  },
+};
+
 export default defineConfig(({ mode }) => {
   const environment = loadEnv(mode, process.cwd(), "");
   const apiOrigin = environment.SKYTRACE_API_ORIGIN || "http://localhost:8000";
 
   return {
-    plugins: [compactLogoCatalogue, react(), {
-      name: "aircraft-sprite",
-      // One shared vector sprite in the initial document: no model requests,
-      // duplicated path geometry per marker, or geometry in the JS entry.
-      transformIndexHtml(html) {
-        const sprite = readFileSync(new URL("./src/assets/aircraft/models/sprites.svg", import.meta.url), "utf8");
-        return html.replace("</body>", `${sprite}</body>`);
-      },
-    }],
+    plugins: [compactLogoCatalogue, preloadMapLibrary, react()],
     server: {
       port: 5173,
       proxy: {
@@ -57,10 +60,15 @@ export default defineConfig(({ mode }) => {
           //
           // MapLibre GL is the one exception (ADR 0010): it is about as large
           // as everything else together and imports nothing from the other
-          // libraries, so it loads as its own chunk right after the first
-          // paint instead of delaying it.
+          // libraries, so it is its own chunk, fetched beside the page without
+          // delaying the first paint (ADR 0027).
           manualChunks(id) {
+            // Its stylesheet stays with the page: in the library's chunk it made the entry
+            // import the whole library before the first paint.
+            if (id.endsWith(".css")) return undefined;
             if (id.includes("/node_modules/maplibre-gl/") || id.includes("/node_modules/@mapbox/") || id.includes("/node_modules/@maplibre/")) return "maplibre";
+            // The aircraft drawings change only with their generator, so they stay cached across deploys (ADR 0026).
+            if (id.includes("/data/aircraft-silhouettes/")) return "aircraft";
             return id.includes("/node_modules/") ? "vendor" : undefined;
           },
         },

@@ -77,7 +77,7 @@ describe("AircraftFrames", () => {
       plane({ icao24: "aa0002", aircraft_type: "B738" }),
       plane({ icao24: "aa0003", aircraft_type: "A388" }),
       plane({ icao24: "aa0004", aircraft_type: "EC35" }),
-    ]).map(item => item.shape);
+    ]).map(item => item.silhouette.id);
     expect(new Set(shapes).size).toBe(4);
   });
 

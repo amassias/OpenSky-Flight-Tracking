@@ -19,13 +19,14 @@ test("the generic aircraft has a solid fuselage in the DOM and in small map text
     const stroke = getComputedStyle(marker.querySelector("path")!).stroke;
 
     const image = new Image();
-    image.src = glyphImageUrl(aircraftGlyph({}).glyph, "#ffcc00", "#2b2300");
+    image.src = glyphImageUrl(aircraftGlyph({}).silhouette, "#ffcc00", "#2b2300", 32);
     await image.decode();
     const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 16;
+    canvas.width = canvas.height = 32;
     const context = canvas.getContext("2d")!;
-    context.drawImage(image, 0, 0, 16, 16);
-    const fuselage = [7, 8].map(row => context.getImageData(12, row, 1, 1).data[0]);
+    context.drawImage(image, 0, 0, 32, 32);
+    // Down the centre line, from behind the nose to the wing.
+    const fuselage = [10, 13].map(row => context.getImageData(16, row, 1, 1).data[0]);
     return { stroke, fuselage };
   });
 

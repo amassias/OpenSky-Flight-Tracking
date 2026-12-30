@@ -12,7 +12,7 @@ One MapLibre GL map draws the basemap, every layer and the detailed markers. `le
 - **Tooltips** are one small card owned by the map (`mapTooltip.ts`), shown on hover and on keyboard focus.
 - **Camera.** `flyTo` and `easeTo` replace Leaflet's `flyTo`, `panTo` and `flyToBounds`. A target is placed in the area no docked panel covers by moving the centre (`placementCenter`), not by MapLibre padding, which would stay set. The follow camera tags its moves (`follow`) so it neither clears the hover preview nor reports the map as moving.
 - **Geolocation** uses `navigator.geolocation` directly, with the same options and messages as Leaflet's `locate`.
-- **Loading.** The map is its own chunk (about 256 kB gzip), requested by the map component right after the first paint, so it no longer waits for a dense view. The vendor chunk shrinks by about 45 kB gzip (Leaflet and react-leaflet), so the first load is about 40 kB gzip lighter than before the map moved. Budgets in `scripts/check-bundle-size.mjs` follow.
+- **Loading.** The map is its own chunk (about 256 kB gzip), requested alongside the page at low priority since [0027](0027-load-order.md), so it no longer waits for a dense view. The vendor chunk shrinks by about 45 kB gzip (Leaflet and react-leaflet), so the first load is about 40 kB gzip lighter than before the map moved. Budgets in `scripts/check-bundle-size.mjs` follow.
 - **Content security.** MapLibre fetches tiles instead of using `<img>` elements, so the report-only policy gains `https://tile.openstreetmap.org` in `connect-src` (it stays in `img-src`).
 - **Development hook.** In development builds only, the map is exposed as `window.__skytraceMap` so a browser test can switch a layer off to measure it or ask where the map puts a coordinate.
 

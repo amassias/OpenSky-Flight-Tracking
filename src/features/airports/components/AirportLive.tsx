@@ -9,7 +9,7 @@ import { WeatherGuide } from "./WeatherGuide";
 import { SkyIcon } from "../../../shared/components/SkyIcon";
 import { isNight, skyKind } from "../../../shared/sky";
 import { observedRunways } from "../airportTraffic";
-import { useLanguage, useT, type TranslationKey } from "../../../shared/i18n";
+import { translate, useLanguage, useT, type TranslationKey } from "../../../shared/i18n";
 import { useNow } from "../../../shared/hooks/useNow";
 import type { Airport, AirportConditionsResponse, BoardFlight, Flight, FlightMode, LiveAircraft } from "../../../shared/types";
 import { formatAltitude, formatSpeed } from "../../../shared/utils";
@@ -22,8 +22,10 @@ function temperature(value?: number | null) {
 }
 
 function delayHeadline(delay: NonNullable<AirportConditionsResponse["delays"]>[number]) {
-  const span = delay.avg ? `avg ${delay.avg}` : delay.min && delay.max ? `${delay.min} – ${delay.max}` : delay.max ? `up to ${delay.max}` : null;
-  return [delay.direction ? `${delay.direction} delays` : delay.category, span].filter(Boolean).join(", ");
+  const span = delay.avg ? translate("airport.delayAverage", { time: delay.avg }) : delay.min && delay.max ? `${delay.min} – ${delay.max}` : delay.max ? translate("airport.delayUpTo", { time: delay.max }) : null;
+  const direction = delay.direction?.toLowerCase();
+  const kind = direction === "arrival" || direction === "departure" ? translate(`airport.delay.${direction}`) : delay.category;
+  return [kind, span].filter(Boolean).join(", ");
 }
 
 /** What a traveller reads first: local time, sky, temperature, wind, and a delay when there is one. */

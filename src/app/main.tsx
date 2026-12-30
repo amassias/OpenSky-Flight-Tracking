@@ -9,6 +9,8 @@ import { App } from "./App";
 import { registerServiceWorker } from "./registerServiceWorker";
 import { PanelBoundary } from "../shared/components/PanelBoundary";
 import { applyEmbedMode } from "./embed";
+import { readStored } from "../shared/hooks/usePersistentState";
+import { openTraffic } from "../features/map/openingTraffic";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -18,6 +20,7 @@ const queryClient = new QueryClient({
 
 applyEmbedMode(document.documentElement, window.location);
 registerServiceWorker();
+if (readStored("skytrace-live", true)) openTraffic(window.location.search, window.innerWidth, window.innerHeight);
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

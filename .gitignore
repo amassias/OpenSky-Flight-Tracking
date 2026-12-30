@@ -49,7 +49,7 @@ Thumbs.db
 # Test/cache
 .pytest_cache/
 .mypy_cache/
-.cache/aircraft-models/
+.cache/aircraft-shapes/
 .coverage
 coverage/
 node_modules/

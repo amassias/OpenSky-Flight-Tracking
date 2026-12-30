@@ -1,782 +1,1201 @@
 {
-  "modelSource": {
-    "repository": "Flightradar24/fr24-3d-models",
-    "revision": "dd53267690c6a4ecbb290a3acf0284333a5d68a9",
-    "license": "GPL-2.0-only"
+ "source": {
+  "repository": "RexKramer1/AircraftShapesSVG",
+  "revision": "0743718760c42a5e91801adc053b5b828a434a5e",
+  "licence": "GPL-3.0"
+ },
+ "shapes": {
+  "a318": {
+   "file": "Shapes SVG/A318.svg",
+   "sha256": "9496e9b70400165ea324d9616b4b59cf1386eeb0bf4886535ca17e37e8ccb4d2",
+   "name": "Airbus A318",
+   "types": "A318"
   },
-  "typeSource": {
-    "repository": "atoff/OpenAircraftType",
-    "revision": "d7bdee5bc8d48f281daba79127d12956aa4574c5",
-    "license": "CC-BY-SA-3.0"
+  "a319": {
+   "file": "Shapes SVG/A19N.svg",
+   "sha256": "1aee790a4fe0575c939f6e980b1b2a0889a3249039aaad32f0aeb810493814db",
+   "name": "Airbus A319",
+   "types": "A19N",
+   "families": "A319"
   },
-  "models": {
-    "a318": {
-      "name": "Airbus A318",
-      "types": [
-        "A318"
-      ],
-      "families": [],
-      "file": "models/a318.glb",
-      "sha256": "c453e58a35d84a4fcd1a817952cf0f9c58a6b1472d607cc113361770ac0746fa",
-      "rotation": -90,
-      "kind": "airliner"
-    },
-    "a319": {
-      "name": "Airbus A319",
-      "types": [
-        "A319"
-      ],
-      "families": [
-        "A19N"
-      ],
-      "file": "models/a319.glb",
-      "sha256": "25de212876725c6e26e0970ddcf5650b8c803ed3912550f596a57acccffbc9ae",
-      "rotation": -90,
-      "kind": "airliner"
-    },
-    "a320": {
-      "name": "Airbus A320",
-      "types": [
-        "A320"
-      ],
-      "families": [
-        "A20N"
-      ],
-      "file": "models/a320.glb",
-      "sha256": "40e9c3a829dce1ba77fd88c4ad1271ab20614b18805428b28981934eed912ef7",
-      "rotation": -90,
-      "kind": "airliner"
-    },
-    "a321": {
-      "name": "Airbus A321",
-      "types": [
-        "A321"
-      ],
-      "families": [
-        "A21N"
-      ],
-      "file": "models/a321.glb",
-      "sha256": "32cf293b8a9a621127df956c719a1e001af034cc7ca3d3a23290dd6886db11eb",
-      "rotation": -90,
-      "kind": "airliner"
-    },
-    "a332": {
-      "name": "Airbus A330-200",
-      "types": [
-        "A332"
-      ],
-      "families": [
-        "A338"
-      ],
-      "file": "models/a332.glb",
-      "sha256": "e223d8e315b59ace952df1f0d8437091eaac0051b4a418a0829d06af6d042c77",
-      "rotation": -90,
-      "kind": "heavy"
-    },
-    "a333": {
-      "name": "Airbus A330-300",
-      "types": [
-        "A333"
-      ],
-      "families": [
-        "A339"
-      ],
-      "file": "models/a333.glb",
-      "sha256": "2c4556a82cb6158152d38cf06c95ec9ffb0edbc8815c64030fe021e6f5121af1",
-      "rotation": -90,
-      "kind": "heavy"
-    },
-    "a343": {
-      "name": "Airbus A340-300",
-      "types": [
-        "A343"
-      ],
-      "families": [],
-      "file": "models/a343.glb",
-      "sha256": "4b3433f60e99b229a810b2859f918b937e12e30587a37927710f460a255fcfed",
-      "rotation": -90,
-      "kind": "heavy"
-    },
-    "a346": {
-      "name": "Airbus A340-600",
-      "types": [
-        "A346"
-      ],
-      "families": [],
-      "file": "models/a346.glb",
-      "sha256": "c82425bb173c41f9a75f25fbe3368efc03e186afd20ac0eed3141676d58ad2f4",
-      "rotation": -90,
-      "kind": "heavy"
-    },
-    "a359": {
-      "name": "Airbus A350-900",
-      "types": [
-        "A359"
-      ],
-      "families": [
-        "A35K"
-      ],
-      "file": "models/a359.glb",
-      "sha256": "efb23fce3a9ab4f1c27a0e93018fac73c65d028c2ec48d2a8d898e0f716b0025",
-      "rotation": -90,
-      "kind": "heavy"
-    },
-    "a380": {
-      "name": "Airbus A380-800",
-      "types": [
-        "A388"
-      ],
-      "families": [],
-      "file": "models/a380.glb",
-      "sha256": "eb24e3f0c8b7a415823e6a7d25b36f2174ca99e225b4ef3bf5e7f33855e96afb",
-      "rotation": -90,
-      "kind": "heavy"
-    },
-    "b736": {
-      "name": "Boeing 737-600",
-      "types": [
-        "B736"
-      ],
-      "families": [],
-      "file": "models/b736.glb",
-      "sha256": "2769301de449d5dc5f0b96eb2b861b2f241b1237aee83780298cb1b19cfbaac5",
-      "rotation": -90,
-      "kind": "airliner"
-    },
-    "b737": {
-      "name": "Boeing 737-700",
-      "types": [
-        "B737"
-      ],
-      "families": [
-        "B37M"
-      ],
-      "file": "models/b737.glb",
-      "sha256": "ad66bb64ed9c3691377a657bf69ec2893b99314069f088ee3700d09f8f85ec19",
-      "rotation": -90,
-      "kind": "airliner"
-    },
-    "b738": {
-      "name": "Boeing 737-800",
-      "types": [
-        "B738"
-      ],
-      "families": [
-        "B38M"
-      ],
-      "file": "models/b738.glb",
-      "sha256": "6274778ea362ef178985117ebc4716c7df580837b3e355ed121227fe1d3dd40d",
-      "rotation": -90,
-      "kind": "airliner"
-    },
-    "b739": {
-      "name": "Boeing 737-900",
-      "types": [
-        "B739"
-      ],
-      "families": [
-        "B39M"
-      ],
-      "file": "models/b739.glb",
-      "sha256": "6c3d94ae131949fa93c5f8207bd80c5897c6946a13e3810cb6610b0d4194bad7",
-      "rotation": -90,
-      "kind": "airliner"
-    },
-    "b744": {
-      "name": "Boeing 747-400",
-      "types": [
-        "B744"
-      ],
-      "families": [],
-      "file": "models/b744.glb",
-      "sha256": "020bc76acc974817b520528dd3376007cbe11a91ec88270970abf54bee27d9f8",
-      "rotation": -90,
-      "kind": "heavy"
-    },
-    "b748": {
-      "name": "Boeing 747-8",
-      "types": [
-        "B748"
-      ],
-      "families": [],
-      "file": "models/b748.glb",
-      "sha256": "c97d4c97654aca12c4960ce9b0202df6fc57ff3bf50ca7f5c9fe303d653d5922",
-      "rotation": -90,
-      "kind": "heavy"
-    },
-    "b752": {
-      "name": "Boeing 757-200",
-      "types": [
-        "B752"
-      ],
-      "families": [],
-      "file": "models/b752.glb",
-      "sha256": "7697b4d7995916d92a2e650ea4546800710b39e29635553ce7fbdecd56d5de3d",
-      "rotation": -90,
-      "kind": "airliner"
-    },
-    "b753": {
-      "name": "Boeing 757-300",
-      "types": [
-        "B753"
-      ],
-      "families": [],
-      "file": "models/b753.glb",
-      "sha256": "45014a61cf8880c0e396b4ecb76bfee23f67d00354de74c3bd38d07f1bac942b",
-      "rotation": -90,
-      "kind": "airliner"
-    },
-    "b762": {
-      "name": "Boeing 767-200",
-      "types": [
-        "B762"
-      ],
-      "families": [],
-      "file": "models/b762.glb",
-      "sha256": "eca66b1131a88dfee55256c0e57bdf594610139597ed66dec2a612ce1179c915",
-      "rotation": -90,
-      "kind": "heavy"
-    },
-    "b763": {
-      "name": "Boeing 767-300",
-      "types": [
-        "B763"
-      ],
-      "families": [],
-      "file": "models/b763.glb",
-      "sha256": "1b19acda8cc1af71b10ca5327bc0c22e262b7e66c6b05e2e29dadf0c86f34fb2",
-      "rotation": -90,
-      "kind": "heavy"
-    },
-    "b764": {
-      "name": "Boeing 767-400",
-      "types": [
-        "B764"
-      ],
-      "families": [],
-      "file": "models/b764.glb",
-      "sha256": "7e0e9f83e6dd67ed47cd44d4b47f1afd0782df150fca56a4c38e8cef1d655d07",
-      "rotation": -90,
-      "kind": "heavy"
-    },
-    "b772": {
-      "name": "Boeing 777-200",
-      "types": [
-        "B772"
-      ],
-      "families": [
-        "B77L"
-      ],
-      "file": "models/b772.glb",
-      "sha256": "cee6f187a593ef6c7369f707555ee50eaee4f2557bad1cb5cee73df8c46964b5",
-      "rotation": -90,
-      "kind": "heavy"
-    },
-    "b773": {
-      "name": "Boeing 777-300",
-      "types": [
-        "B773"
-      ],
-      "families": [
-        "B77W"
-      ],
-      "file": "models/b773.glb",
-      "sha256": "df0663ff62b50cd8308c847337eb7ba90dc2c0a5b6803f2cd0ae29deebd6915d",
-      "rotation": -90,
-      "kind": "heavy"
-    },
-    "b788": {
-      "name": "Boeing 787-8",
-      "types": [
-        "B788"
-      ],
-      "families": [],
-      "file": "models/b788.glb",
-      "sha256": "d533870061b14b8adabb56c2115622ba7aee1d919574bddafceec3a8febb854e",
-      "rotation": -90,
-      "kind": "heavy"
-    },
-    "b789": {
-      "name": "Boeing 787-9",
-      "types": [
-        "B789"
-      ],
-      "families": [
-        "B78X"
-      ],
-      "file": "models/b789.glb",
-      "sha256": "c891fd29642d7cf7c4f7d9d4a0708acab88ab8c11571bc1224524c0b84030675",
-      "rotation": -90,
-      "kind": "heavy"
-    },
-    "ask21": {
-      "name": "Schleicher ASK 21",
-      "types": [
-        "AS21"
-      ],
-      "families": [],
-      "file": "models/ask21.glb",
-      "sha256": "cef3b2f693f7949bcc661a54f8e143fa4595bb4926d579d71448208c18238b6e",
-      "rotation": -90,
-      "kind": "glider"
-    },
-    "atr42": {
-      "name": "ATR 42-500",
-      "types": [
-        "AT45"
-      ],
-      "families": [
-        "AT43",
-        "AT44",
-        "AT46"
-      ],
-      "file": "models/atr42.glb",
-      "sha256": "8674f1a205ecb56c9b0605113afbe3cd90afcc9cc4381ea80f8e7bc7d131bad4",
-      "rotation": -90,
-      "kind": "turboprop"
-    },
-    "bae146": {
-      "name": "BAe 146",
-      "types": [
-        "B462"
-      ],
-      "families": [
-        "B461",
-        "B463"
-      ],
-      "file": "models/bae146.glb",
-      "sha256": "e67300b842cc7ac09ef9b35be1e34da6b9650233afb373dd11b905f9a11a1f64",
-      "rotation": -90,
-      "kind": "regional"
-    },
-    "beluga": {
-      "name": "Airbus A300-600ST Beluga",
-      "types": [
-        "A3ST"
-      ],
-      "families": [],
-      "file": "models/beluga.glb",
-      "sha256": "f13eeac671d1f2d1346f23d9cd7897da07af9bff213a74b70c20b3195e188543",
-      "rotation": -90,
-      "kind": "heavy"
-    },
-    "citation": {
-      "name": "Cessna Citation II",
-      "types": [
-        "C550"
-      ],
-      "families": [
-        "C551"
-      ],
-      "file": "models/citation.glb",
-      "sha256": "52f1cac680a1a27d8ba78086c78021aee1e7b97571940cf224cb589cac38436a",
-      "rotation": -90,
-      "kind": "small"
-    },
-    "crj700": {
-      "name": "Bombardier CRJ700",
-      "types": [
-        "CRJ7"
-      ],
-      "families": [],
-      "file": "models/crj700.glb",
-      "sha256": "2611518d9b6ec2e949704b7b5bcf81fa39858678d22753c76d20d89d7a4c6889",
-      "rotation": -90,
-      "kind": "regional"
-    },
-    "crj900": {
-      "name": "Bombardier CRJ900",
-      "types": [
-        "CRJ9"
-      ],
-      "families": [],
-      "file": "models/crj900.glb",
-      "sha256": "9ccb1ecc1e95a277b941a6fa673a06fa8fe9dd31e3bd24d3c9459f464a9b7c96",
-      "rotation": -90,
-      "kind": "regional"
-    },
-    "cs100": {
-      "name": "Airbus A220-100",
-      "types": [
-        "BCS1"
-      ],
-      "families": [],
-      "file": "models/cs100.glb",
-      "sha256": "bdef3caf2ca59900c1406f2e836f67e1ba8a70372bb134cd0dc8f41586e7b78a",
-      "rotation": -90,
-      "kind": "regional"
-    },
-    "cs300": {
-      "name": "Airbus A220-300",
-      "types": [
-        "BCS3"
-      ],
-      "families": [],
-      "file": "models/cs300.glb",
-      "sha256": "1017903296b3b3bf22cee1b760718a59757c339116ac6514e2dd959728d4b903",
-      "rotation": -90,
-      "kind": "regional"
-    },
-    "e170": {
-      "name": "Embraer E170",
-      "types": [
-        "E170"
-      ],
-      "families": [],
-      "file": "models/e170.glb",
-      "sha256": "8d2639a839ba8bcf113282af16aacbb519df848e4012a61c99a64b44df715fbd",
-      "rotation": -90,
-      "kind": "regional"
-    },
-    "e190": {
-      "name": "Embraer E190",
-      "types": [
-        "E190"
-      ],
-      "families": [],
-      "file": "models/e190.glb",
-      "sha256": "211fc8c15640defe73a6262e1ece58353151e504c854698986f769c86c9aa23a",
-      "rotation": -90,
-      "kind": "regional"
-    },
-    "heli": {
-      "name": "Eurocopter EC135",
-      "types": [
-        "EC35"
-      ],
-      "families": [],
-      "file": "models/heli.glb",
-      "sha256": "f76e5b41df7d646719e3cde6157d0b08d58922cbd1d6bad04a37366713eafb48",
-      "rotation": -90,
-      "kind": "helicopter"
-    },
-    "pa28": {
-      "name": "Piper PA-28",
-      "types": [
-        "P28A"
-      ],
-      "families": [
-        "P28B",
-        "P28R",
-        "P28T"
-      ],
-      "file": "models/pa28.glb",
-      "sha256": "97c376bf5a2f0f4c8c8e55cd053f5ec3b43dd78afacea8261aa8c580bb5cd23d",
-      "rotation": -90,
-      "kind": "small"
-    },
-    "q400": {
-      "name": "De Havilland Canada Dash 8-400",
-      "types": [
-        "DH8D"
-      ],
-      "families": [],
-      "file": "models/q400.glb",
-      "sha256": "bf9be0ce17922fe00a555c9bf443103375a135954deb0b59d60c8fb576f104f0",
-      "rotation": -90,
-      "kind": "turboprop"
-    }
+  "a320": {
+   "file": "Shapes SVG/A320.svg",
+   "sha256": "f4e4d888738dd1af8eccaa415fafd9c6035619f12aeac8e5e4579e10a9e5a091",
+   "name": "Airbus A320",
+   "types": "A320"
   },
-  "typeRecords": [
-    {
-      "code": "A318",
-      "path": "src/A/AIRBUS/A318/A318.txt",
-      "sha256": "81712badfaceb486f02790c0eb0af5eb32fc3e41a8ce87148ee883f87db7406d"
-    },
-    {
-      "code": "A319",
-      "path": "src/A/AIRBUS/A319/A319.txt",
-      "sha256": "84cf47131ee773e406363d37e7173bebb49c203e83fbae00e20de1c48e2be47f"
-    },
-    {
-      "code": "A19N",
-      "path": "src/A/AIRBUS/A19N/A19N.txt",
-      "sha256": "e3c23aacdf666c984358abddbfb99293063cc8642ee8f4cd5f724ec93c633664"
-    },
-    {
-      "code": "A320",
-      "path": "src/A/AIRBUS/A320/A320.txt",
-      "sha256": "b0a8d83cb47e26bf7e6a081f940bc6ff8bfdbb693e6acef5d81e569e4097bb57"
-    },
-    {
-      "code": "A20N",
-      "path": "src/A/AIRBUS/A20N/A20N.txt",
-      "sha256": "32c219903081b5e2069a24503b2515ff6af4c88e6264c7ca7b228cfa52009337"
-    },
-    {
-      "code": "A321",
-      "path": "src/A/AIRBUS/A321/A321.txt",
-      "sha256": "621279d51636ea5432e9656050f9396847d0f5933735755deb35acb117c8cd01"
-    },
-    {
-      "code": "A21N",
-      "path": "src/A/AIRBUS/A21N/A21N.txt",
-      "sha256": "e86305216bafc89ae5be9937f6e31f93fb44284990c0736b3b5e74be0715b914"
-    },
-    {
-      "code": "A332",
-      "path": "src/A/AIRBUS/A332/A332.txt",
-      "sha256": "a1b12aa6731d6a0d5106a5fe95c864ede2e1b15a2b6e7c92e30f0061e9b56508"
-    },
-    {
-      "code": "A338",
-      "path": "src/A/AIRBUS/A338/A338.txt",
-      "sha256": "906884d3a2e8a88152dfe378ad470fce5398463c5fb0969edf2f79b4edbcff39"
-    },
-    {
-      "code": "A333",
-      "path": "src/A/AIRBUS/A333/A333.txt",
-      "sha256": "ac37b0fca94804f64234f17fcb2947adf7f44646c9b876be0b60e657e0188c54"
-    },
-    {
-      "code": "A339",
-      "path": "src/A/AIRBUS/A339/A339.txt",
-      "sha256": "5164b2eb37197bf8a667dfe0a8d60f201c9431862eba02d7964684d33baeb401"
-    },
-    {
-      "code": "A343",
-      "path": "src/A/AIRBUS/A343/A343.txt",
-      "sha256": "76d6e1646cda6952040c9e46e6ffd9a838843a6eaf37f0f093c2697bc94edcb3"
-    },
-    {
-      "code": "A346",
-      "path": "src/A/AIRBUS/A346/A346.txt",
-      "sha256": "b3af1de5579dec84cfdb62b65da5efb2da833bd16b995e2827406f010dcc0083"
-    },
-    {
-      "code": "A359",
-      "path": "src/A/AIRBUS/A359/A359.txt",
-      "sha256": "bd65c453e6368e77894c4ba36facd2f1fc0a84f26e4686eb6eef3b04fff5e2d4"
-    },
-    {
-      "code": "A35K",
-      "path": "src/A/AIRBUS/A35K/A35K.txt",
-      "sha256": "f1962443c40c869dd36f8a1a50cb0d0224157f0374c150fd8e377f440be1710d"
-    },
-    {
-      "code": "A388",
-      "path": "src/A/AIRBUS/A388/A388.txt",
-      "sha256": "c1bb1fe45dcbf4ab4a86d1e590b3958dd3fa077bc048249e8b7eab2b5e1d369b"
-    },
-    {
-      "code": "B736",
-      "path": "src/B/BOEING/B736/B736.txt",
-      "sha256": "f2a881cdc7029bb7e958ca97f75e18b91a0d0c58854ead1a77929e2b7dcdb3c9"
-    },
-    {
-      "code": "B737",
-      "path": "src/B/BOEING/B737/B737.txt",
-      "sha256": "efbeeba67aee430e21c2cb9581b5c72a022ebdad15e8168743404fb8780172d6"
-    },
-    {
-      "code": "B37M",
-      "path": "src/B/BOEING/B37M/B37M.txt",
-      "sha256": "9c400f1a088604e5a00c734df295478d7f1d803c76afd33c03bd95921042bea7"
-    },
-    {
-      "code": "B738",
-      "path": "src/B/BOEING/B738/B738.txt",
-      "sha256": "0984e9444ebbab77a43af310003585c36dadb7a638a6cc025436e4350c783f24"
-    },
-    {
-      "code": "B38M",
-      "path": "src/B/BOEING/B38M/B38M.txt",
-      "sha256": "64a4bb9145c9ed64cd887601bb9a90887f97290ead9cdc214ed555bc95f976e2"
-    },
-    {
-      "code": "B739",
-      "path": "src/B/BOEING/B739/B739.txt",
-      "sha256": "70e29ff29c477f471d5d43de378aa7a7862d706f6eea0e8481b51399e7b8912b"
-    },
-    {
-      "code": "B39M",
-      "path": "src/B/BOEING/B39M/B39M.txt",
-      "sha256": "63697a27159cb09557b2117b6f5f9764a59e221a3e22b7269c6120fbc6384c1e"
-    },
-    {
-      "code": "B744",
-      "path": "src/B/BOEING/B744/B744.txt",
-      "sha256": "f25180cbfae63658edf61086b46f976f5df67bb860f4295b1aba53d8cca7e089"
-    },
-    {
-      "code": "B748",
-      "path": "src/B/BOEING/B748/B748.txt",
-      "sha256": "599f60b9b1160724b2c2dc8649b9af8e0d58d5c37984c5a9bbe7bc96ca7cd64c"
-    },
-    {
-      "code": "B752",
-      "path": "src/B/BOEING/B752/B752.txt",
-      "sha256": "403ebd003b91b3b1a1b078531a8eb2c049a98bd96aa3cc7a35d89ffda9a9e7f8"
-    },
-    {
-      "code": "B753",
-      "path": "src/B/BOEING/B753/B753.txt",
-      "sha256": "9620f835453d045a5145c12e0f0ddadd3476d1f3d103e2930259a8918ce7b4cb"
-    },
-    {
-      "code": "B762",
-      "path": "src/B/BOEING/B762/B762.txt",
-      "sha256": "3cd853c0d8da850fc92e3ddf0e8957cea935c26c5f959d5b0780210ba0e58aba"
-    },
-    {
-      "code": "B763",
-      "path": "src/B/BOEING/B763/B763.txt",
-      "sha256": "5736291590aca980849d7844cd01828b369d954d06d621edd1d4c4f4f954991a"
-    },
-    {
-      "code": "B764",
-      "path": "src/B/BOEING/B764/B764.txt",
-      "sha256": "8f23acc84edbd05a7c9a833eaebd55ba189634e6a017a76c0797d97e666d96bd"
-    },
-    {
-      "code": "B772",
-      "path": "src/B/BOEING/B772/B772.txt",
-      "sha256": "95d14d6bf6f5f0dc3849824834b9ffb0b3b9cffcd0bb429871e126701d9789c1"
-    },
-    {
-      "code": "B77L",
-      "path": "src/B/BOEING/B77L/B77L.txt",
-      "sha256": "65e27df237a646615c03d0496cb9b95f02d4e8f6c8f3baf892388d279f7f88a3"
-    },
-    {
-      "code": "B773",
-      "path": "src/B/BOEING/B773/B773.txt",
-      "sha256": "778a8400d5d10cb0287e7f9241bf6363965f81440ce043764deebbedfc0f26ee"
-    },
-    {
-      "code": "B77W",
-      "path": "src/B/BOEING/B77W/B77W.txt",
-      "sha256": "6acadc1f79b1783358d1e6d921696b934cc845710ee09ae841c366d98926e9b5"
-    },
-    {
-      "code": "B788",
-      "path": "src/B/BOEING/B788/B788.txt",
-      "sha256": "6af6e2342216b8db8d1728f184934f28b5142740daf94fffe4df4837b9ce0de4"
-    },
-    {
-      "code": "B789",
-      "path": "src/B/BOEING/B789/B789.txt",
-      "sha256": "e5e43f21689d31aab4269c03aec802ba87e2b53b3c963a3f5b5971c568470b63"
-    },
-    {
-      "code": "B78X",
-      "path": "src/B/BOEING/B78X/B78X.txt",
-      "sha256": "afaf052f3eb938f1ff063637229a8cd6e695cddece18776350625b918ec53f5b"
-    },
-    {
-      "code": "AS21",
-      "path": "src/S/SCHLEICHER/AS21/AS21.txt",
-      "sha256": "744a1df42ad70e395ca926593ec8642bd59d53110c8e0bcc3065ec09d69fdb1c"
-    },
-    {
-      "code": "AT45",
-      "path": "src/A/ATR/AT45/AT45.txt",
-      "sha256": "58afb74010bf5023551115ca433f64b53cb98e7d383380e47b33bbd3ec43dc8b"
-    },
-    {
-      "code": "AT43",
-      "path": "src/A/ATR/AT43/AT43.txt",
-      "sha256": "cbedccc2cc5693b52ab9e7a2316f81aa97cd0b8ffeb5c9be1acf8bd29531faad"
-    },
-    {
-      "code": "AT44",
-      "path": "src/A/ATR/AT44/AT44.txt",
-      "sha256": "9d51b59530e42e01112a97f76acda5e7962c36477f121862f0c99458d1fc83f4"
-    },
-    {
-      "code": "AT46",
-      "path": "src/A/ATR/AT46/AT46.txt",
-      "sha256": "bc32473bf4fa26f190c9f3ff2a98c09f796da1a99fd7dddbf146f1adddc09f78"
-    },
-    {
-      "code": "B462",
-      "path": "src/B/BRITISH AEROSPACE/B462/B462.txt",
-      "sha256": "35c1e3495a173af5ff0db505f37dfe019c67c9ed6bc458c4a33a11836e90e067"
-    },
-    {
-      "code": "B461",
-      "path": "src/B/BRITISH AEROSPACE/B461/B461.txt",
-      "sha256": "f6e5d2da5fbe7cb96826b0b6b4a15c23581b58aa812c8143cf11e68223728e7f"
-    },
-    {
-      "code": "B463",
-      "path": "src/B/BRITISH AEROSPACE/B463/B463.txt",
-      "sha256": "4e502ce97b7543a6c25ff1580d24bd9903b251c101ae97d3bb8de08830b83752"
-    },
-    {
-      "code": "A3ST",
-      "path": "src/A/AIRBUS/A3ST/A3ST.txt",
-      "sha256": "d2ad396e9a122ac6a67776d86ecbcad395012b2d53459b47b3cff5c155efdb09"
-    },
-    {
-      "code": "C550",
-      "path": "src/C/CESSNA/C550/C550.txt",
-      "sha256": "2782ac556d663475569bffd33f96220065ac9c77fa3d2ed4b73722a040269c71"
-    },
-    {
-      "code": "C551",
-      "path": "src/C/CESSNA/C551/C551.txt",
-      "sha256": "41076fa5e6aeb77242b5518a0e66e91561f9dbc9d2334463dfe01f8e257390eb"
-    },
-    {
-      "code": "CRJ7",
-      "path": "src/C/CANADAIR/CRJ7/CRJ7.txt",
-      "sha256": "4cf2d062dab56912a9932bae2481540d35b0cd77a0accaed1981210374c89b83"
-    },
-    {
-      "code": "CRJ9",
-      "path": "src/C/CANADAIR/CRJ9/CRJ9.txt",
-      "sha256": "2512dc5aa18ddd4f68e4a9b503a6fa1c7a07e13a86383ad92e7133734144677f"
-    },
-    {
-      "code": "BCS1",
-      "path": "src/B/BOMBARDIER/BCS1/BCS1.txt",
-      "sha256": "f25a01d6731d4e692a7fd5ab7743bb39730cf5b3f32e1dca4922c23fce29da7d"
-    },
-    {
-      "code": "BCS3",
-      "path": "src/B/BOMBARDIER/BCS3/BCS3.txt",
-      "sha256": "45ff62f383c9bd9a034fe39b3c82d4303579663fb54372365b69e768858ac793"
-    },
-    {
-      "code": "E170",
-      "path": "src/E/EMBRAER/E170/E170.txt",
-      "sha256": "fb07170bc88eb9e7109301804a61ec083a6ef523202f548a7b53a4a1ec33293a"
-    },
-    {
-      "code": "E190",
-      "path": "src/E/EMBRAER/E190/E190.txt",
-      "sha256": "b61640a14c8d6fb33c874aca3139045c3232334e5e235e2a2055dacf9274afe3"
-    },
-    {
-      "code": "EC35",
-      "path": "src/A/AIRBUS HELICOPTERS/EC35/EC35.txt",
-      "sha256": "c56ad5ce93964587c6bc41b7c6bc3ea15a1347f26969f3282917153261b88119"
-    },
-    {
-      "code": "P28A",
-      "path": "src/P/PIPER/P28A/P28A.txt",
-      "sha256": "5b588b8936a25d567c06364735eaca3010513c5547b29d7a05dbe50cb1ed3c36"
-    },
-    {
-      "code": "P28B",
-      "path": "src/P/PIPER/P28B/P28B.txt",
-      "sha256": "953e197a948af5a5b18a2d6ccad260a9f0baf02b1961754fd961bcdbe863df72"
-    },
-    {
-      "code": "P28R",
-      "path": "src/P/PIPER/P28R/P28R.txt",
-      "sha256": "e8535863302fb4c7d010afd7e70f11c7faa5307618abcc14d46f18403bbb1cf9"
-    },
-    {
-      "code": "P28T",
-      "path": "src/P/PIPER/P28T/P28T.txt",
-      "sha256": "41117f8d6e07dba7295741c21478af5b0bde08e4d82feb2d6e963d31d3a47e71"
-    },
-    {
-      "code": "DH8D",
-      "path": "src/D/DE HAVILLAND CANADA/DH8D/DH8D.txt",
-      "sha256": "80f4f05bdcbe912570883b5ddbdaaefbde1f824560c9944b484a652dcfe370ef"
-    }
-  ]
+  "a20n": {
+   "file": "Shapes SVG/A20N.svg",
+   "sha256": "c583d8c43f47482cfab5692f198d071ced481bd02d56eaeba206d8de3ca4fb9e",
+   "name": "Airbus A320neo",
+   "types": "A20N",
+   "families": "C919 MC23"
+  },
+  "a321": {
+   "file": "Shapes SVG/A321.svg",
+   "sha256": "2f3cd52d4ef2d089e27cd367e6e0e4357c9d515f5b11181ed55f37dec772b721",
+   "name": "Airbus A321",
+   "types": "A321"
+  },
+  "a21n": {
+   "file": "Shapes SVG/A21N.svg",
+   "sha256": "488ef59a3a687f115cae199a9b96f0f43c4b0ee6d98cd6fb28f9d5a4598eeca9",
+   "name": "Airbus A321neo",
+   "types": "A21N"
+  },
+  "a300": {
+   "file": "Shapes SVG/A306.svg",
+   "sha256": "a25a3d9bf43c0cf6e02182f1c0811c61d26e54112a14e18d48f3b5750ca115cf",
+   "name": "Airbus A300-600",
+   "types": "A306",
+   "families": "A30B"
+  },
+  "a310": {
+   "file": "Shapes SVG/A310.svg",
+   "sha256": "8df3bb22e65d5c4d575cdfe4bd74f93fa9703c3dde1327ed3b63efd1e1674be2",
+   "name": "Airbus A310",
+   "types": "A310"
+  },
+  "beluga": {
+   "file": "Shapes SVG/A3ST.svg",
+   "sha256": "4b06b69435a979cb469ce2844ed45a1f3572c98d04e31159445912b531fd5aa9",
+   "name": "Airbus Beluga",
+   "types": "A3ST"
+  },
+  "belugaxl": {
+   "file": "Shapes SVG/A337.svg",
+   "sha256": "7597457a208754d7130efb2798a7caafd2e0f00bb3bf3d41719b6cbf4b75ace2",
+   "name": "Airbus BelugaXL",
+   "types": "A337"
+  },
+  "a332": {
+   "file": "Shapes SVG/A332.svg",
+   "sha256": "fa021081efa13d2dfaa4fbdec3fc0e59f3777f0b14ca198946949f0af38e7c27",
+   "name": "Airbus A330-200",
+   "types": "A332",
+   "families": "A330"
+  },
+  "a333": {
+   "file": "Shapes SVG/A333.svg",
+   "sha256": "bd43d6c6ef116eeb46de8531635516f669c6e05bcc9373bac58f52963cfbbf5c",
+   "name": "Airbus A330-300",
+   "types": "A333"
+  },
+  "a338": {
+   "file": "Shapes SVG/A338.svg",
+   "sha256": "0b55b515ce852bb5821b9429d429aa4fbb3f567311f30d63f253f5e781b32e04",
+   "name": "Airbus A330-800",
+   "types": "A338"
+  },
+  "a339": {
+   "file": "Shapes SVG/A339.svg",
+   "sha256": "c7d68bf825086dcaafbf993ba7536661222fe1980613ea8f7526a441ef6ac384",
+   "name": "Airbus A330-900",
+   "types": "A339"
+  },
+  "a342": {
+   "file": "Shapes SVG/A342.svg",
+   "sha256": "80ddfd0e66e612316762a5e9e939e0382a2228ef60179db52ea60c15d7597a02",
+   "name": "Airbus A340-200",
+   "types": "A342"
+  },
+  "a343": {
+   "file": "Shapes SVG/A343.svg",
+   "sha256": "97fbe79b39040e09de5a2aeeecd3f8cddee47240cfc284e3cdf44a8d79835d53",
+   "name": "Airbus A340-300",
+   "types": "A343",
+   "families": "IL96 IL86"
+  },
+  "a345": {
+   "file": "Shapes SVG/A345.svg",
+   "sha256": "9e1dbdef0b3a8256c789029c1ea0d5a35f88d9f1ca8d6cd1432edf622521da04",
+   "name": "Airbus A340-500",
+   "types": "A345"
+  },
+  "a346": {
+   "file": "Shapes SVG/A346.svg",
+   "sha256": "85339ee246cba4a04237a40d8d4936bac3cb014efbfea3f73a4f70e7a74c3ca6",
+   "name": "Airbus A340-600",
+   "types": "A346"
+  },
+  "a359": {
+   "file": "Shapes SVG/A359.svg",
+   "sha256": "40d73199c096d5399129b283e5fb6364b0a0cc56b3702b2c7450b454d6ef464b",
+   "name": "Airbus A350-900",
+   "types": "A359"
+  },
+  "a35k": {
+   "file": "Shapes SVG/A35K.svg",
+   "sha256": "3730eac659ac8d6de73968ef99b643ceeb8790552636b0de652ae79f24d8f73d",
+   "name": "Airbus A350-1000",
+   "types": "A35K"
+  },
+  "a388": {
+   "file": "Shapes SVG/A388.svg",
+   "sha256": "59df2bf141f8efdb949d4d278efbd77e631c83b1cfeec9fcb1228e715bb3cae8",
+   "name": "Airbus A380",
+   "types": "A388"
+  },
+  "bcs1": {
+   "file": "Shapes SVG/BCS1.svg",
+   "sha256": "d4ca9bd67913b1b65613a657f613c4e0bfaf022f4efef112ce3395297e6dbab5",
+   "name": "Airbus A220-100",
+   "types": "BCS1"
+  },
+  "bcs3": {
+   "file": "Shapes SVG/BCS3.svg",
+   "sha256": "8b64d06a5b87c449786708deade892e4ff4c27d53e9f8552db8a03db11addc9a",
+   "name": "Airbus A220-300",
+   "types": "BCS3"
+  },
+  "b703": {
+   "file": "Shapes SVG/B703.svg",
+   "sha256": "9b20edee973ec35d1b0e62c453b6017a4190865435ead6f46cc0f820888eb25f",
+   "name": "Boeing 707",
+   "types": "B703",
+   "families": "B701 B720 C135"
+  },
+  "b712": {
+   "file": "Shapes SVG/B712.svg",
+   "sha256": "b6a05084a50753af8c0aded8b66d9fbc86ea2cef697286b4c4721c7cbb5cafa6",
+   "name": "Boeing 717",
+   "types": "B712",
+   "families": "DC91 DC92 DC93 DC94 DC95 MD80 MD81 MD82 MD83 MD87 MD88 MD90 F70 F100 F28 BA11 T134"
+  },
+  "b722": {
+   "file": "Shapes SVG/B722.svg",
+   "sha256": "1ba45c9d9f6a8f0da47408557e202fd40a58ebd052875ca9f4073d75c29fcef6",
+   "name": "Boeing 727",
+   "types": "B722",
+   "families": "B721 T154 YK42"
+  },
+  "b733": {
+   "file": "Shapes SVG/B733.svg",
+   "sha256": "118037e63441a67b3462f4fe4930222a068a8411ef1a7140eee7af1eb04a448f",
+   "name": "Boeing 737-300",
+   "types": "B733",
+   "families": "B731 B732"
+  },
+  "b734": {
+   "file": "Shapes SVG/B734.svg",
+   "sha256": "87486024f311b224eb445f92bdd778e8b13194732a1ba29935eb62afbb772c5c",
+   "name": "Boeing 737-400",
+   "types": "B734"
+  },
+  "b735": {
+   "file": "Shapes SVG/B735.svg",
+   "sha256": "895f2e917aa3ca91d7edd53c56ec1be3a9af363efb51009108df291580e89f30",
+   "name": "Boeing 737-500",
+   "types": "B735"
+  },
+  "b737": {
+   "file": "Shapes SVG/B737.svg",
+   "sha256": "eebb971d4d6e4a61aedd2ad2bb178c938d8eb9cea5713ca978f31eb81ac9d1c7",
+   "name": "Boeing 737-700",
+   "types": "B737",
+   "families": "B736 B37M"
+  },
+  "b738": {
+   "file": "Shapes SVG/B738.svg",
+   "sha256": "e2fe8ac2753ee12f8839ffc9533d28e9a0cca9ae9542c80a658505a251764843",
+   "name": "Boeing 737-800",
+   "types": "B738"
+  },
+  "b38m": {
+   "file": "Shapes SVG/B38M.svg",
+   "sha256": "dcd861b5f8bc949fbe562513bab14772d620f41d30aaa68073b5c28ee418cf2d",
+   "name": "Boeing 737 MAX 8",
+   "types": "B38M"
+  },
+  "b739": {
+   "file": "Shapes SVG/B739.svg",
+   "sha256": "2e429ebf4b041f828a9600d3223438901102959519d5d1bb31e5c8191915593a",
+   "name": "Boeing 737-900",
+   "types": "B739"
+  },
+  "b39m": {
+   "file": "Shapes SVG/B39M.svg",
+   "sha256": "4aa7a5cf3569b9e7ef1219883e41e9fb702e4f1ef48d7897e9a155b39e184481",
+   "name": "Boeing 737 MAX 9",
+   "types": "B39M",
+   "families": "B3XM"
+  },
+  "b742": {
+   "file": "Shapes SVG/B742.svg",
+   "sha256": "bd82a5c49adf7024728320acffa5b7efa7a09b4408c15dfde09fe95ffafed6c9",
+   "name": "Boeing 747-200",
+   "types": "B742",
+   "families": "B741 B743 E4 VC25"
+  },
+  "b744": {
+   "file": "Shapes SVG/B744.svg",
+   "sha256": "d0066b4344fdd17f12efe5a97dfb89aa655a06264b4a71f19cbe8ed5baae1b42",
+   "name": "Boeing 747-400",
+   "types": "B744",
+   "families": "B74D B74R"
+  },
+  "b748": {
+   "file": "Shapes SVG/B748.svg",
+   "sha256": "9c28b7e4e6172f01ac1c03bf8c188ee47fd4fe3494ec6e96c915b35341bd5824",
+   "name": "Boeing 747-8",
+   "types": "B748"
+  },
+  "b74s": {
+   "file": "Shapes SVG/B74S.svg",
+   "sha256": "161b2e9a659de5459f7a7b160f87ff5f5b978fd3ef68e859777037faaad6e0c5",
+   "name": "Boeing 747SP",
+   "types": "B74S"
+  },
+  "blcf": {
+   "file": "Shapes SVG/BLCF.svg",
+   "sha256": "7cf6b0ef2f699c38ff49229d43cf586b87868b5432e3e6fee4464fdfc684d79d",
+   "name": "Boeing Dreamlifter",
+   "types": "BLCF"
+  },
+  "b752": {
+   "file": "Shapes SVG/B752.svg",
+   "sha256": "0f1152235aa5bd3df0b21bd1090517027aac9f1481d269331e547f1fa11e5c59",
+   "name": "Boeing 757-200",
+   "types": "B752"
+  },
+  "b753": {
+   "file": "Shapes SVG/B753.svg",
+   "sha256": "40a6ddfd0cf65cd58cb47592ca05bb72474c05be825bdfdacbaf265ea280e2e5",
+   "name": "Boeing 757-300",
+   "types": "B753"
+  },
+  "b762": {
+   "file": "Shapes SVG/B762.svg",
+   "sha256": "61693bb59afa204f9c071c512d6f63009dd287bc6a22253e0cb7051c9d9b0546",
+   "name": "Boeing 767-200",
+   "types": "B762"
+  },
+  "b763": {
+   "file": "Shapes SVG/B763.svg",
+   "sha256": "fa030d3f28029440979f640d5003ac3bbe8577fb6001d4a8206eb6e051a071ab",
+   "name": "Boeing 767-300",
+   "types": "B763"
+  },
+  "b764": {
+   "file": "Shapes SVG/B764.svg",
+   "sha256": "93766b724c9c8a07c976cbfe00314982f9d1ab8a807cab571267c4b6c62bee0d",
+   "name": "Boeing 767-400",
+   "types": "B764"
+  },
+  "b772": {
+   "file": "Shapes SVG/B772.svg",
+   "sha256": "af6e0cb2347bef9c87a3385e363e405fd2ddde10b2ed49b55ff22a1f34fa6853",
+   "name": "Boeing 777-200",
+   "types": "B772"
+  },
+  "b773": {
+   "file": "Shapes SVG/B773.svg",
+   "sha256": "40e2b636369f185b1ca73dddaea76cf570d43e2243394364801677dddc68cd52",
+   "name": "Boeing 777-300",
+   "types": "B773"
+  },
+  "b77l": {
+   "file": "Shapes SVG/B77L.svg",
+   "sha256": "61572aefc38ed5153f5e5422a104de8d84d5f9b37b133f67ac9adecd3c073270",
+   "name": "Boeing 777-200LR",
+   "types": "B77L",
+   "families": "B77F"
+  },
+  "b77w": {
+   "file": "Shapes SVG/B77W.svg",
+   "sha256": "5c8c9326ede5b5dc36fd5051d91daec42a089ee621f6c9fd0dfdd1bb2034fb2c",
+   "name": "Boeing 777-300ER",
+   "types": "B77W"
+  },
+  "b779": {
+   "file": "Shapes SVG/B779.svg",
+   "sha256": "88f32c35f96156a232d9c88a3c371fc2443e4d8745f2aa60c454fcbbedda3e79",
+   "name": "Boeing 777-9",
+   "types": "B779",
+   "families": "B778"
+  },
+  "b788": {
+   "file": "Shapes SVG/B788.svg",
+   "sha256": "4a7fc9d076d69b5505418a4871b4e243d375c367bb41d903eadbe2edfe48a3b3",
+   "name": "Boeing 787-8",
+   "types": "B788"
+  },
+  "b789": {
+   "file": "Shapes SVG/B789.svg",
+   "sha256": "637b3a366fd8e5cfdf28e2f8672ff400b51491817f22e4f3160672139b0c22ba",
+   "name": "Boeing 787-9",
+   "types": "B789"
+  },
+  "b78x": {
+   "file": "Shapes SVG/B78X.svg",
+   "sha256": "0c5512e52516f3062f48cfb7fdba705642b4cb2c4f856159cf080386d212bed0",
+   "name": "Boeing 787-10",
+   "types": "B78X"
+  },
+  "dc10": {
+   "file": "Shapes SVG/DC10.svg",
+   "sha256": "ec5b94c81c08e4b5a4b9ab9e2788b5c3a781b4b096bf45af4cdc6ae04ecb9faf",
+   "name": "Douglas DC-10",
+   "types": "DC10"
+  },
+  "md11": {
+   "file": "Shapes SVG/MD11.svg",
+   "sha256": "32614aed8dda4500e3385654fb014d1fc12542e3443953337c1b4839b0bae821",
+   "name": "McDonnell Douglas MD-11",
+   "types": "MD11",
+   "families": "L101"
+  },
+  "dc87": {
+   "file": "Shapes SVG/DC87.svg",
+   "sha256": "559760092f3745f7c13d02ecc9a803a1f1ce7c705a3ed9466c05f6fc6e41a938",
+   "name": "Douglas DC-8",
+   "types": "DC87",
+   "families": "DC85 DC86 DC8Q"
+  },
+  "il62": {
+   "file": "Shapes SVG/IL62.svg",
+   "sha256": "03de0a662ed0ffb33edc36797010b782984394a50b01d28c173f0b0a861e94e1",
+   "name": "Ilyushin Il-62",
+   "types": "IL62",
+   "families": "VC10"
+  },
+  "il76": {
+   "file": "Shapes SVG/IL76.svg",
+   "sha256": "2ab628390e1c8ee1f2fa0b13e4e5d8c3274dfe54f9d1eea7325fb9ba7ed9834a",
+   "name": "Ilyushin Il-76",
+   "types": "IL76",
+   "families": "A50"
+  },
+  "t204": {
+   "file": "Shapes SVG/T204.svg",
+   "sha256": "b909a204b9a7f54ea8ebee0f7e27707c42d346cca5bba4594dfb13948c7b6055",
+   "name": "Tupolev Tu-204",
+   "types": "T204",
+   "families": "T214"
+  },
+  "su95": {
+   "file": "Shapes SVG/SU95.svg",
+   "sha256": "1e7f765a1d8cb3016c1830cc3be79d413677c6ee21bd38ecdcdb6f9fcad5d26b",
+   "name": "Sukhoi Superjet 100",
+   "types": "SU95"
+  },
+  "e170": {
+   "file": "Shapes SVG/E170.svg",
+   "sha256": "783a7680c0eeef9d591963c86eb2cce9257b2d3fd092a84d194e1efe51129dc5",
+   "name": "Embraer 175",
+   "types": "E170",
+   "families": "E75L E75S E175 A148 A158 MRJ9"
+  },
+  "e195": {
+   "file": "Shapes SVG/E195.svg",
+   "sha256": "300d88ae1b7826f219031003dcca62694e24831131973809a4c2b3f5bb684d65",
+   "name": "Embraer 195",
+   "types": "E195",
+   "families": "E190 E290 E295"
+  },
+  "crj2": {
+   "file": "Shapes SVG/CRJ2.svg",
+   "sha256": "002ea95c812d99ddc5287efc890b17747bec8883ab97598105de28c976123ffc",
+   "name": "Bombardier CRJ200",
+   "types": "CRJ2",
+   "families": "CRJ1"
+  },
+  "crj7": {
+   "file": "Shapes SVG/CRJ7.svg",
+   "sha256": "ced416b8776b868d4923b2cc0ec26c86fcd8c8df52a158d1d2d4af1fb8160922",
+   "name": "Bombardier CRJ700",
+   "types": "CRJ7"
+  },
+  "crj9": {
+   "file": "Shapes SVG/CRJ9.svg",
+   "sha256": "33230f6c672e6c49cde751e57c9052520c4e02edc60b84e941ceb48bccba545a",
+   "name": "Bombardier CRJ900",
+   "types": "CRJ9",
+   "families": "AJ27"
+  },
+  "crjx": {
+   "file": "Shapes SVG/CRJX.svg",
+   "sha256": "4d120d8c5469f1dd9304c1b8f9cb959a0108ca523a953916893aae2b95752410",
+   "name": "Bombardier CRJ1000",
+   "types": "CRJX",
+   "metres": 39.1
+  },
+  "e145": {
+   "file": "Shapes SVG/E35L.svg",
+   "sha256": "303fe3ce06ce1f02a6517a46334ac92b1bd3cb4e3c64cabebeccfe794d58c0f6",
+   "name": "Embraer ERJ-145",
+   "types": "E35L",
+   "families": "E135 E145 E45X"
+  },
+  "j328": {
+   "file": "Shapes SVG/J328.svg",
+   "sha256": "44a826cdd812a62a9644035e3842e522cd221942f46fb0710cace0d9f933e79f",
+   "name": "Fairchild Dornier 328JET",
+   "types": "J328"
+  },
+  "rj85": {
+   "file": "Shapes SVG/RJ85.svg",
+   "sha256": "b7eb2df116524802f013e3268b1849231b7075de3148fc203fc9e241696edd58",
+   "name": "Avro RJ85",
+   "types": "RJ85",
+   "families": "B461 B462 B463 RJ70 RJ1H"
+  },
+  "at45": {
+   "file": "Shapes SVG/AT45.svg",
+   "sha256": "f064978f6a03198e696381aa7e3f65492652a55a21140cfd2a2e90a27e6cd2d2",
+   "name": "ATR 42",
+   "types": "AT45",
+   "families": "AT43 AT44 AT46"
+  },
+  "at75": {
+   "file": "Shapes SVG/AT75.svg",
+   "sha256": "3d16fe04abedd6b9d26e53ef80b7414febf1379e99a28a418d56b323b1ba3488",
+   "name": "ATR 72",
+   "types": "AT75",
+   "families": "AT72 AT73 AT76 AT7X"
+  },
+  "atp": {
+   "file": "Shapes SVG/ATP.svg",
+   "sha256": "106f48bccc57e403ba6c7db8eead2a4295b3b5297d780fb88f189408ddd34285",
+   "name": "British Aerospace ATP",
+   "types": "ATP",
+   "families": "A748 HS74"
+  },
+  "dh8c": {
+   "file": "Shapes SVG/DH8C.svg",
+   "sha256": "de48c8279b9c9e674514ae7af3b5af43fcd9aedb245d1c16695afd4383ff92f6",
+   "name": "De Havilland Dash 8-300",
+   "types": "DH8C",
+   "families": "DH8A DH8B"
+  },
+  "dh8d": {
+   "file": "Shapes SVG/DH8D.svg",
+   "sha256": "ba22c47b4398b49124845045f50da515fa7ca89487aea2fcdbd52637e67a4b7d",
+   "name": "De Havilland Dash 8-400",
+   "types": "DH8D"
+  },
+  "f50": {
+   "file": "Shapes SVG/F50.svg",
+   "sha256": "0ea28044e92a75fce29aca30b9de987ea08cacc189bb5bc846235eee831270e4",
+   "name": "Fokker 50",
+   "types": "F50",
+   "families": "F60 F27 AN24 AN30 AN32 SB20 MA60 A140 I114 CVLT G159"
+  },
+  "sf34": {
+   "file": "Shapes SVG/SF34.svg",
+   "sha256": "9016136e9171c6c6776c5cd1303a1f5ee231cc66f5851fb5648db92a1d2b560d",
+   "name": "Saab 340",
+   "types": "SF34",
+   "families": "E120 JS41 JS31 JS32 SH36 SH33 C408"
+  },
+  "d328": {
+   "file": "Shapes SVG/D328.svg",
+   "sha256": "aabe526f0ed2eb068d3d90f5dcaedf2478ca319785dea4f0a60471afc2c81041",
+   "name": "Dornier 328",
+   "types": "D328"
+  },
+  "d228": {
+   "file": "Shapes SVG/D228.svg",
+   "sha256": "00e572d9a8c2e27ba4899c9ca82e6b5a9846c0190a0e80d7e1c289a95e738321",
+   "name": "Dornier 228",
+   "types": "D228",
+   "families": "L410 DHC6 C212 Y12 AN28 M28 SC7"
+  },
+  "b190": {
+   "file": "Shapes SVG/B190.svg",
+   "sha256": "985df17b9452b20bf51b1545a41b7b9aebeceebe165327373aa4385a4338289a",
+   "name": "Beechcraft 1900",
+   "types": "B190",
+   "families": "SW3 SW4"
+  },
+  "b350": {
+   "file": "Shapes SVG/B350.svg",
+   "sha256": "9e5d2cf3b4c2139b6c6d6149d626cafb27f7f034fe533b58a9ecddad4dab0a3e",
+   "name": "Beechcraft King Air 350",
+   "types": "B350",
+   "families": "B300 BE20 BE30 BE10 BE9L BE9T BE99 MU2 AC90 AC95 PAY1 PAY2 PAY3 PAY4 C425 C441 P46U BE65 BE80 E110 E121 U21"
+  },
+  "f406": {
+   "file": "Shapes SVG/F406.svg",
+   "sha256": "cb05bb8c12714327df19609686471a357b25c30253522ef657a59e7d91fea91a",
+   "name": "Cessna Caravan II",
+   "types": "F406",
+   "families": "C402 C404 C414 C421 C401 C340 AC50 PA31"
+  },
+  "p180": {
+   "file": "Shapes SVG/P180.svg",
+   "sha256": "56bda97124df409a3cefb960dc80cfbf1432fa6533bc8eb08478a29d90da4843",
+   "name": "Piaggio Avanti",
+   "types": "P180"
+  },
+  "pc12": {
+   "file": "Shapes SVG/PC12.svg",
+   "sha256": "c1b20688cc0740166b25b4b24d2767f9cff79699e26265565af8b811a65f8639",
+   "name": "Pilatus PC-12",
+   "types": "PC12",
+   "families": "E100 TBM7 TBM8 TBM9 TBM0 AT8T AT6T AT5T SS2T M18 P750 EPIC"
+  },
+  "c208": {
+   "file": "Shapes SVG/C208.svg",
+   "sha256": "9b50d8d793481e76d25ccbeaf28285a3dbd3eb59514c0b745e2719d203f7955d",
+   "name": "Cessna Caravan",
+   "types": "C208",
+   "families": "GA8 AT3T KODI K100 DHC3 DH3T"
+  },
+  "pc6": {
+   "file": "Shapes SVG/PC6T.svg",
+   "sha256": "aa79e1e14cf0d32daf45591785473add3d4024b35bece599eaf92463708bbb38",
+   "name": "Pilatus PC-6",
+   "types": "PC6T",
+   "families": "PC6P PC6"
+  },
+  "pc9": {
+   "file": "Shapes SVG/PC9.svg",
+   "sha256": "e52a1488446548b12fc989fd0b3908e1c5f6f8f6e4cb42c020c96e41609cf7fc",
+   "name": "Pilatus PC-9",
+   "types": "PC9",
+   "families": "PC7 PC21 TEX2 TUCA E314 T34T T6 P51 SPIT T28 CJ6 P47 TBM CORS"
+  },
+  "c172": {
+   "file": "Shapes SVG/C172.svg",
+   "sha256": "322e61d3188a20457d57da7da4aed2a8a03e7b114311679af5a394c86ce158f1",
+   "name": "Cessna 172",
+   "types": "C172",
+   "families": "C120 C140 C150 C152 C162 C170 C175 C177 C180 C182 C185 C188 C205 C206 C207 C210 C72R C82R C82S C82T C77R T206 T210 P210 PA18 PA22 J3 HUSK CH7A CH7B BL8 M7 PA20 P208 P92 C42 EV97 A5 ULAC FDCT G3 GX VL3 AP32 ECHO CTLN SAVG EFOX FOX DHC2 L8 LA4 FK9 TWEN C337 C336 P337 SVNH S108 TAYB PA12 PA11 M5 M4 C195 C190 COY2 CH70 CH75 GLST BL17"
+  },
+  "p28a": {
+   "file": "Shapes SVG/P28A.svg",
+   "sha256": "1e5ca94619a9bc01cf44f83aaf02f22a4d4fae7bc2993217d80042a2eb5b0434",
+   "name": "Piper PA-28",
+   "types": "P28A",
+   "families": "P28B P28R P28T P28S P28U PA24 PA32 P32R P32T AA5 AA1 DR40 DR30 RALL TB10 TB20 TB21 TAMP TOBA TRIN BE23 BE24 AC11 AC14 AAT3 A210 WT9 PIVI NG5 CRUZ BREZ ALTO SLG4 RF6 PNR3 Z42 Z43 G115 D150 HR20 R200 ST10 TL30 MCR4 PNR2 FA62 BR23 SIRA EVSS T34P S208 ERCO PA38 PA25 PA36 AT3P SS2P CH60 GLAS NAVI F260 G120 DHC1"
+  },
+  "pa46": {
+   "file": "Shapes SVG/PA46.svg",
+   "sha256": "76908e5508b36292e2599d970f9bd3041fe282d671b4bcd2204771e2b18c1ed9",
+   "name": "Piper Malibu",
+   "types": "PA46",
+   "families": "P46T M20P M20T M20J BE33 BE35 BE36 B36T LEG2 LNC4 COL3 COL4 RV4 RV6 RV7 RV8 RV9 RV10 RV12 RV14 M600 M700 BT36"
+  },
+  "sr22": {
+   "file": "Shapes SVG/SR22.svg",
+   "sha256": "a6eaacc643527c4a2e7b02244650b24543b2323a7ac3d5430076ada347389c0a",
+   "name": "Cirrus SR22",
+   "types": "SR22",
+   "families": "SR20 S22T DA40 DA20 DV20 DA50 C400"
+  },
+  "da42": {
+   "file": "Shapes SVG/DA42.svg",
+   "sha256": "faf2b28e472f625344242ddfe52c8dce78d0b7326e1577d917ae83d37ce0e32e",
+   "name": "Diamond DA42",
+   "types": "DA42",
+   "families": "DA62 P06T PA44 BE76 PA34 PA23 PA27 PA30 BE55 BE56 BE58 BE60 BE95 C303 C310 C320 C335 AEST"
+  },
+  "bn2": {
+   "file": "Shapes SVG/BN2P.svg",
+   "sha256": "f7acc4349fa3d81781c41759b597fc240fad52b55773c806ff1ae355ceaafcb0",
+   "name": "Britten-Norman Islander",
+   "types": "BN2P",
+   "families": "BN2A BN2T TRIS P212 P68 P68T"
+  },
+  "e300": {
+   "file": "Shapes SVG/E300.svg",
+   "sha256": "22f4285329cbfb10dff3d484929ce1497859dfecbcbbd23c5ace85d6b20124e4",
+   "name": "Extra 300",
+   "types": "E300",
+   "families": "E200 E230 CP10 CAP2 SU26 SU29 YK52 YK18 G2"
+  },
+  "ls35": {
+   "file": "Shapes SVG/LJ35.svg",
+   "sha256": "d834eaa28bfde500ec943cecb6feab33c1227e9e44ac705d51de381a229d2eba",
+   "name": "Learjet 35",
+   "types": "LJ35",
+   "families": "LJ24 LJ25 WW24"
+  },
+  "cj3": {
+   "file": "Shapes SVG/C25B.svg",
+   "sha256": "04b548b451b7183c4077ff6f5ef18724ec51b5b89d6ee6979ee5f7ee449016ab",
+   "name": "Cessna Citation CJ3",
+   "types": "C25B",
+   "families": "C500 C501 C510 C525 C25A C25C C25M C550 C551 C560 C56X C55B E50P E55P HDJT EA50 SF50 PC24 FA10 MU30 LJ31 LJ40 LJ45 LJ55 LJ60 LJ70 LJ75 H25A H25B H25C H900 BE40 PRM1 ASTR SBR1"
+  },
+  "c750": {
+   "file": "Shapes SVG/C750.svg",
+   "sha256": "aef43493af9c1c65292309863e235bd9b5deed741f19dd06278c07f671ccf59d",
+   "name": "Cessna Citation X",
+   "types": "C750",
+   "families": "C650 C680 C68A C700 G150 G200 G280 GALX CL30 CL35 E545 E550 HA4T F2TH F2EX F2LX FA20 FA6X CL60 CL61 CL64 CL65"
+  },
+  "g650": {
+   "file": "Shapes SVG/GLF6.svg",
+   "sha256": "6edfbb1670000039f36fdc959cbc061ec92473658ed736911c65b91ef783d06d",
+   "name": "Gulfstream G650",
+   "types": "GLF6",
+   "families": "GLF2 GLF3 GLF4 GLF5 GA5C GA6C GA7C GA8C G650 G550 G450"
+  },
+  "gl5t": {
+   "file": "Shapes SVG/GL5T.svg",
+   "sha256": "26aaf74c3a13b6027c597018b4f35e8a28660a3e865f6dca20ad4d4fca4ff6bf",
+   "name": "Bombardier Global 5000",
+   "types": "GL5T",
+   "families": "GLEX GL6T GL7T GL8T"
+  },
+  "fa7x": {
+   "file": "Shapes SVG/FA7X.svg",
+   "sha256": "fdc14c4715442c9d66ff2bd1858efdd8b78b3b903316c330175adcfcb0cdd85c",
+   "name": "Dassault Falcon 7X",
+   "types": "FA7X",
+   "families": "FA8X FA50 F900 F9EX YK40"
+  },
+  "as21": {
+   "file": "Shapes SVG/AS21.svg",
+   "sha256": "8b538613c091e58d14a9578a259df4577772ed30972f0368831db66547a8d3f5",
+   "name": "Schleicher ASK 21",
+   "types": "AS21",
+   "families": "GLID AS20 AS22 AS24 AS25 AS26 AS28 AS29 AS30 AS31 AS33 AS34 DG10 DG1T DG30 DG40 DG50 DG60 DG80 LS4 LS6 LS8 LS9 LS10 DUOD ARCP ARCE DISC VENT JANU NIMB PK20 LK17 LK19 LK20 S12 S10S TS1J G102 G103"
+  },
+  "sf25": {
+   "file": "Shapes SVG/SF25.svg",
+   "sha256": "246b74c261645f9decd4bca5b0f27fb8359947cef361cdd3c74c98f2585f9b9e",
+   "name": "Scheibe Falke",
+   "types": "SF25",
+   "families": "G109 DIMO HK36 SF28"
+  },
+  "ec35": {
+   "file": "Shapes SVG/EC35.svg",
+   "sha256": "59463b64a6e742cf02a9864914be744cc0d1bbcaf29c93e681e2a69aeb61d600",
+   "name": "Airbus Helicopters H135",
+   "types": "EC35",
+   "families": "H135 A109 A119 B429 B427 B407 S76 EC55",
+   "rotor": true
+  },
+  "ec45": {
+   "file": "Shapes SVG/EC45.svg",
+   "sha256": "d2b3b4874641bfdaadbebd469233206e5357864d84a97c75a0f23d951f948bd7",
+   "name": "Airbus Helicopters H145",
+   "types": "EC45",
+   "families": "H145 B105 BK17 EXPL",
+   "rotor": true
+  },
+  "ec20": {
+   "file": "Shapes SVG/EC20.svg",
+   "sha256": "2e6b7789697f3ebdf1ec16b6a6de96878bb369af829ecf572fb7ed26aced1c31",
+   "name": "Airbus Helicopters H120",
+   "types": "EC20",
+   "families": "H120 EC30 H130 AS50 AS55 H125 AS35 B06 B505 G2CA H500 EN28 EN48 MD52 MD60",
+   "rotor": true
+  },
+  "as65": {
+   "file": "Shapes SVG/AS65.svg",
+   "sha256": "797802e97ca9a675bba562a0ce3b35b968e70f21d38ec8c03394dae020bf370d",
+   "name": "Airbus Helicopters Dauphin",
+   "types": "AS65",
+   "families": "S365 A169 H160 A149",
+   "rotor": true
+  },
+  "gazelle": {
+   "file": "Shapes SVG/GAZL.svg",
+   "sha256": "3cea03311dfdbec76dfcfe2fc7d3d5c59b5300b03298d66a554094418138a25d",
+   "name": "Aerospatiale Gazelle",
+   "types": "GAZL",
+   "families": "ALO2 ALO3 LAMA MI2",
+   "rotor": true
+  },
+  "as32": {
+   "file": "Shapes SVG/AS32.svg",
+   "sha256": "df71c581ff4864f11c2a5626bf639107a24f4d2aaede729670788bc1b9c5080b",
+   "name": "Airbus Helicopters Super Puma",
+   "types": "AS32",
+   "families": "EC25 AS3B PUMA S330 EC75 H175 A189 B412 MI8 MI17 S92 A139 KA32 KA27 MI26 S64 KA62 W3",
+   "rotor": true
+  },
+  "nh90": {
+   "file": "Shapes SVG/NH90.svg",
+   "sha256": "e7e779343fc7cd35cd90f710be44ceb5dbbcb4b6aa71dd7318a6cc6817938a99",
+   "name": "NHIndustries NH90",
+   "types": "NH90",
+   "families": "EH10",
+   "rotor": true,
+   "metres": 19.6
+  },
+  "r44": {
+   "file": "Shapes SVG/R44.svg",
+   "sha256": "d1db8411ed281bf9a94ba58471acdc5504bb612157a44bf887cf86583992d3c6",
+   "name": "Robinson R44",
+   "types": "R44",
+   "families": "R22 R66 H269 B47G UH12 EXEC BRB2",
+   "rotor": true
+  },
+  "uh1": {
+   "file": "Shapes SVG/UH1.svg",
+   "sha256": "cee0eea419556233a3ed58525ad8f5ad0dcd4d14289dd2d4babf903c0ba9b05a",
+   "name": "Bell UH-1",
+   "types": "UH1",
+   "families": "B212 B222 B230 B430 B214 UH1Y KMAX",
+   "rotor": true
+  },
+  "h60": {
+   "file": "Shapes SVG/H60.svg",
+   "sha256": "abed6b447915c3af33b62e975f99ea6a6be933f24244b24234eb294edc983ed9",
+   "name": "Sikorsky Black Hawk",
+   "types": "H60",
+   "families": "UH60 S70 H53 H53S CH53",
+   "rotor": true
+  },
+  "h47": {
+   "file": "Shapes SVG/H47.svg",
+   "sha256": "2f0204fcf4685f0c3cc353ee362896f10f545d1377b192dedc552ab177a8456a",
+   "name": "Boeing Chinook",
+   "types": "H47",
+   "families": "CH47 H46"
+  },
+  "h64": {
+   "file": "Shapes SVG/H64.svg",
+   "sha256": "07c26ea5b62df949d5d848369ae698b34abc4ab79d41a0d223456f65fdcc971b",
+   "name": "Boeing Apache",
+   "types": "H64",
+   "families": "AH64",
+   "rotor": true
+  },
+  "lynx": {
+   "file": "Shapes SVG/LYNX.svg",
+   "sha256": "7c8a7d682f9cf40907ca8887f849faee8bea58574f9ba2a36f73b548fa5b1c59",
+   "name": "Westland Lynx",
+   "types": "LYNX",
+   "rotor": true
+  },
+  "mi24": {
+   "file": "Shapes SVG/MI24.svg",
+   "sha256": "9c2a790bbf80332d1f6c96a990209a062c03e70ceda7d96e8c428244c54bfa83",
+   "name": "Mil Mi-24",
+   "types": "MI24",
+   "rotor": true
+  },
+  "s61": {
+   "file": "Shapes SVG/S61.svg",
+   "sha256": "33666ccbb200f61664ac01c548d47a91e5b66bb49524f9c76e32e048e684f84d",
+   "name": "Sikorsky Sea King",
+   "types": "S61",
+   "families": "S61R",
+   "rotor": true
+  },
+  "tiger": {
+   "file": "Shapes SVG/TIGR.svg",
+   "sha256": "93aa827f7338b9d4342e498558c73506f51e3f72220e89e99cd31c02a362394c",
+   "name": "Eurocopter Tiger",
+   "types": "TIGR",
+   "rotor": true
+  },
+  "gyro": {
+   "file": "Shapes SVG/GYRO.svg",
+   "sha256": "36465256b762a3c115119cf2d6d1a9eb595084259ad0b4fc19c5191787e6ccf0",
+   "name": "Gyrocopter",
+   "types": "GYRO",
+   "families": "MT CDUS CLON RAF2 MM16 MM22 MM24"
+  },
+  "v22": {
+   "file": "Shapes SVG/V22 fast.svg",
+   "sha256": "7bebc124496a53949b564872506ad1e29db572b82af1ba89a3c2abd833629edb",
+   "name": "Bell Boeing V-22 Osprey",
+   "types": "V22",
+   "families": "B609"
+  },
+  "ball": {
+   "file": "Shapes SVG/BALL.svg",
+   "sha256": "c308b18d48d301260f673a43f5df4a71b4236ff873e5682b388a2385e03137a8",
+   "name": "Balloon",
+   "types": "BALL",
+   "families": "SHIP ZZZB",
+   "upright": true,
+   "details": false
+  },
+  "a400": {
+   "file": "Shapes SVG/A400.svg",
+   "sha256": "ae3dbb38ba86915a22ec7473c77ff25747196e9e006d48a6ee32069055be74da",
+   "name": "Airbus A400M",
+   "types": "A400",
+   "families": "AN70 AN22"
+  },
+  "a124": {
+   "file": "Shapes SVG/A124.svg",
+   "sha256": "147a607e5c1acbad4e8abe79d84044c5905dcc2e46921a27eceb67744fdbc44b",
+   "name": "Antonov An-124",
+   "types": "A124",
+   "families": ""
+  },
+  "a225": {
+   "file": "Shapes SVG/A225.svg",
+   "sha256": "d84d54f822947e9f735fb96d9c9ab386dce4813bec2a94eb8b8d3580cd2ca904",
+   "name": "Antonov An-225",
+   "types": "A225"
+  },
+  "an12": {
+   "file": "Shapes SVG/AN12.svg",
+   "sha256": "a041f8096ddb3f8cc25167de597f0c4a766a905e83a4094d5028014ec5fde40e",
+   "name": "Antonov An-12",
+   "types": "AN12"
+  },
+  "an26": {
+   "file": "Shapes SVG/AN26.svg",
+   "sha256": "418a55c25b242bc644449d9b61fb13b268981e685c695e2e7b074437fbb6605d",
+   "name": "Antonov An-26",
+   "types": "AN26"
+  },
+  "c130": {
+   "file": "Shapes SVG/C130.svg",
+   "sha256": "c88b79b884cb8e5f67087520fff405bfdbaca8f4b560515cf4762cdf51f8f650",
+   "name": "Lockheed C-130 Hercules",
+   "types": "C130",
+   "families": "C30J L188 DHC7"
+  },
+  "c160": {
+   "file": "Shapes SVG/C160.svg",
+   "sha256": "532dc05533c7b1c191e8976734ef67de3e381c7f6e0970ac0cf7e82510a7a100",
+   "name": "Transall C-160",
+   "types": "C160",
+   "families": "C27J G222"
+  },
+  "c17": {
+   "file": "Shapes SVG/C17.svg",
+   "sha256": "0c43650c2fc3c8bca412ddfc4eb26cafd8317ac520f38bee1c97117b72c6bfe5",
+   "name": "Boeing C-17",
+   "types": "C17",
+   "families": "Y20"
+  },
+  "c5": {
+   "file": "Shapes SVG/C5M.svg",
+   "sha256": "58c838af84de7e80161f2a28bce2f41ed72a876808d54b8042f7b21b6aaf1871",
+   "name": "Lockheed C-5 Galaxy",
+   "types": "C5M",
+   "families": "C5"
+  },
+  "c2": {
+   "file": "Shapes SVG/C2.svg",
+   "sha256": "bde64531dad2620affd31e34ec858b0dba9f8b9feaf2d9b414ca19c4b5839d87",
+   "name": "Grumman C-2",
+   "types": "C2",
+   "families": "E2"
+  },
+  "c295": {
+   "file": "Shapes SVG/C295.svg",
+   "sha256": "503911b0f9d944ab2c320e29772c85e24e69dfcb22e09d6192017da89090ede2",
+   "name": "Airbus C295",
+   "types": "C295"
+  },
+  "cn35": {
+   "file": "Shapes SVG/CN35.svg",
+   "sha256": "c55585e2aca62cd662528abf8840ee4844afaa6a7b4a5b698565135c947d7873",
+   "name": "CASA CN-235",
+   "types": "CN35"
+  },
+  "e390": {
+   "file": "Shapes SVG/E390.svg",
+   "sha256": "2ec6b345da7d8a35a15a13f9883b1854d0a03407d1dae020110d2800926087bf",
+   "name": "Embraer C-390",
+   "types": "E390",
+   "families": "AN72 AN74"
+  },
+  "kc2": {
+   "file": "Shapes SVG/KC2.svg",
+   "sha256": "880d371f990fa1583b21b7fea60dabfd0e2b323db2f77d7f7a1d0ae2c82e7d95",
+   "name": "Kawasaki C-2",
+   "types": "KC2"
+  },
+  "p1": {
+   "file": "Shapes SVG/P1.svg",
+   "sha256": "a63b0ead36f79685d5c64a55e77966098a1f5c7952ce34fcac2a0eecf6d9b7e4",
+   "name": "Kawasaki P-1",
+   "types": "P1"
+  },
+  "kc46": {
+   "file": "Shapes SVG/KC46.svg",
+   "sha256": "c4673d9bcf67fba0e7a8bbd98e6e923b71b33fd0a23b7d27431182ce12ca3eb8",
+   "name": "Boeing KC-46",
+   "types": "KC46"
+  },
+  "k35": {
+   "file": "Shapes SVG/K35E.svg",
+   "sha256": "df4e4d3eacf0b40025a482767ff7daee694f6164508db63b85e7d9dc89e15045",
+   "name": "Boeing KC-135",
+   "types": "K35E",
+   "families": "K35R K35T"
+  },
+  "r135": {
+   "file": "Shapes SVG/R135.svg",
+   "sha256": "f9cd0f5d7b2d9e8977c427f74094c9bbbcdba9abab81c85a50e85532770c7c11",
+   "name": "Boeing RC-135",
+   "types": "R135",
+   "families": "E6"
+  },
+  "e8": {
+   "file": "Shapes SVG/E8.svg",
+   "sha256": "b05205e36357c5fcb692debbc0c1e6fba98da33806478ad789062e61ef88bba2",
+   "name": "Northrop Grumman E-8",
+   "types": "E8"
+  },
+  "e3": {
+   "file": "Shapes SVG/E3TF.svg",
+   "sha256": "4b1026afa1bbc78efdccb37d866c049cd8f965d5e883d8d62dc5e58a4a04ddbe",
+   "name": "Boeing E-3 Sentry",
+   "types": "E3TF",
+   "families": "E3CF"
+  },
+  "e737": {
+   "file": "Shapes SVG/E737.svg",
+   "sha256": "dfd565cb0e89c9b58b893bfdbbf041f41e0dcb68477c9be23c7b2caba2fd9ccf",
+   "name": "Boeing E-7",
+   "types": "E737",
+   "families": "E7"
+  },
+  "p3": {
+   "file": "Shapes SVG/P3.svg",
+   "sha256": "9809225d3305e589b2bcf4e0621b4ba5dfcdf62f1685dae00da16bad6eb468df",
+   "name": "Lockheed P-3 Orion",
+   "types": "P3",
+   "families": "IL18 IL38"
+  },
+  "p8": {
+   "file": "Shapes SVG/P8.svg",
+   "sha256": "1c053b37eee6d7c6ab6c1f775d1e27f1a9a769e3566359c3afde6d9e827df465",
+   "name": "Boeing P-8 Poseidon",
+   "types": "P8"
+  },
+  "u2": {
+   "file": "Shapes SVG/U2.svg",
+   "sha256": "4d707a9f84f865474bb8aa2cf61457cd0606e0594d05ddcec21208c0fecf6240",
+   "name": "Lockheed U-2",
+   "types": "U2"
+  },
+  "b52": {
+   "file": "Shapes SVG/B52.svg",
+   "sha256": "7214a3f1f80ee2ba0d7ac2a3e36ff47726bbdecce1372c207e48cf568770e81e",
+   "name": "Boeing B-52",
+   "types": "B52"
+  },
+  "b1": {
+   "file": "Shapes SVG/B1 slow.svg",
+   "sha256": "a96d3f1a9b9a44d599c580b42b58bb19c1c7a90af12c852bf7a37d71d1490a8e",
+   "name": "Rockwell B-1",
+   "types": "B1",
+   "families": "TU22 T160"
+  },
+  "b29": {
+   "file": "Shapes SVG/B29.svg",
+   "sha256": "dd117a3d71796841bd611c15cd074bf6e255c69b11631797578cfbafb6a47ec3",
+   "name": "Boeing B-29",
+   "types": "B29",
+   "families": "B17 LANC DC4 DC6 C97"
+  },
+  "sgup": {
+   "file": "Shapes SVG/SGUP.svg",
+   "sha256": "748c3ddb5ef9c019ea8fd6d925daa799e6fba62c26f97ee7ffa6061ba08e3800",
+   "name": "Super Guppy",
+   "types": "SGUP"
+  },
+  "dc3": {
+   "file": "Shapes SVG/DC3.svg",
+   "sha256": "ae2fceedfeff06849f61a1ec5c4a7b310eea042ad737a47dcd175bf13365fb1d",
+   "name": "Douglas DC-3",
+   "types": "DC3",
+   "families": "DC3T C46 BE18"
+  },
+  "st75": {
+   "file": "Shapes SVG/ST75.svg",
+   "sha256": "908c0216ed325bfef3970c90432cf2a01dbe2b308e78d69c0e6e5114b2614c72",
+   "name": "Boeing Stearman",
+   "types": "ST75",
+   "families": "TIGE AN2 WACO EAGL PTS1 PTS2 G164 DH82 WACF N3N CAMP SV4 BU31 G2T1"
+  },
+  "cl2t": {
+   "file": "Shapes SVG/CL2T.svg",
+   "sha256": "8897d4a872389e70135b880420226701010edc22c357ca6388a9541ce00d127b",
+   "name": "Canadair CL-415",
+   "types": "CL2T",
+   "families": "CL2P"
+  },
+  "a10": {
+   "file": "Shapes SVG/A10.svg",
+   "sha256": "2cc28ac299b4b1099254177fbd704c199ccf919ad23956bc002367f8b6675110",
+   "name": "Fairchild A-10",
+   "types": "A10"
+  },
+  "a4": {
+   "file": "Shapes SVG/A4.svg",
+   "sha256": "48c78449bdea648d54f7e03eb302a981d36a5b34f71a991d54c92d1cfd04da97",
+   "name": "Douglas A-4",
+   "types": "A4"
+  },
+  "ajet": {
+   "file": "Shapes SVG/AJET.svg",
+   "sha256": "2a4912a8396febe2d1a67eed2cedd764b43b35340cf2b2e413d0c05a5ba32a41",
+   "name": "Dassault/Dornier Alpha Jet",
+   "types": "AJET",
+   "families": "M346"
+  },
+  "eufi": {
+   "file": "Shapes SVG/EUFI.svg",
+   "sha256": "664bd93bfe7e9eb91d441aa3ffbc7c50e690cd5f519c5082a9498c2e56ede800",
+   "name": "Eurofighter Typhoon",
+   "types": "EUFI"
+  },
+  "f15": {
+   "file": "Shapes SVG/F15.svg",
+   "sha256": "a5d69cad2753a385ccafc7e7c111d8347dc495350e1784c3c3f0aa1d51c67023",
+   "name": "McDonnell Douglas F-15",
+   "types": "F15",
+   "families": "SU27 SU30 SU35 MG29 MG31 F14"
+  },
+  "f16": {
+   "file": "Shapes SVG/F16.svg",
+   "sha256": "2565989c8a1e235faa528e64571bc7797748ecf03b2bac41a187b2831a7723d5",
+   "name": "Lockheed Martin F-16",
+   "types": "F16",
+   "families": "F104"
+  },
+  "f18": {
+   "file": "Shapes SVG/F18H.svg",
+   "sha256": "19206c84d07560c1742ed84c87911186c6a0480d3bc072c77a3b7c76a41a2128",
+   "name": "McDonnell Douglas F/A-18",
+   "types": "F18H",
+   "families": "F18"
+  },
+  "f18s": {
+   "file": "Shapes SVG/F18S.svg",
+   "sha256": "ea12fbf42dc303b4da8d5c3ed5d5f460fc7d37f39643ee898929f8b870a02a26",
+   "name": "Boeing F/A-18 Super Hornet",
+   "types": "F18S"
+  },
+  "f22": {
+   "file": "Shapes SVG/F22.svg",
+   "sha256": "ef09a92cde4025d129cb7da147958dae3b64b41fab79d07ad94da4ad254450a9",
+   "name": "Lockheed Martin F-22",
+   "types": "F22"
+  },
+  "f35": {
+   "file": "Shapes SVG/F35.svg",
+   "sha256": "3f41fb0057adfbfd264c6b116d1c18abae603820e0ccbdc936bf906612d00548",
+   "name": "Lockheed Martin F-35",
+   "types": "F35",
+   "families": "VF35"
+  },
+  "f5": {
+   "file": "Shapes SVG/F5.svg",
+   "sha256": "f74d13353c865cde9d13a0c18e12ecf75f421ab40af02f172aa18a8114a3985e",
+   "name": "Northrop F-5",
+   "types": "F5",
+   "families": "F4"
+  },
+  "hawk": {
+   "file": "Shapes SVG/HAWK.svg",
+   "sha256": "5cff802e6c947db4a740fbb96470076a9516965706ba6f7aac05a5206d2af870",
+   "name": "BAE Systems Hawk",
+   "types": "HAWK",
+   "families": "T45"
+  },
+  "hunt": {
+   "file": "Shapes SVG/HUNT.svg",
+   "sha256": "928b4d37121910c311bcf61403e963184a280093bcb64335eea255487b33b13f",
+   "name": "Hawker Hunter",
+   "types": "HUNT"
+  },
+  "l159": {
+   "file": "Shapes SVG/L159.svg",
+   "sha256": "7e6de341d6c25837fc545bb43d401ceda99b421779c46e4e374e5a284e330def",
+   "name": "Aero L-159",
+   "types": "L159",
+   "families": "L39 L29 M345"
+  },
+  "m326": {
+   "file": "Shapes SVG/M326.svg",
+   "sha256": "6fcd590a0d5f52745ff98a048d7b001e65ce780bc7a5ce80e3bc5d062ab57a8c",
+   "name": "Aermacchi MB-326",
+   "types": "M326",
+   "families": "M339 T33 FOUG"
+  },
+  "mira": {
+   "file": "Shapes SVG/MIRA.svg",
+   "sha256": "222748defba076bc3c4fe38418104cfe1da5c0655ce3f1a3094c567ebf79fa0f",
+   "name": "Dassault Mirage",
+   "types": "MIRA",
+   "families": "MIR2 KFIR"
+  },
+  "mrf1": {
+   "file": "Shapes SVG/MRF1.svg",
+   "sha256": "be189afc8896de50d40c431187ffca9cfadfbfaf2f69d6bab731b9291fc2fb67",
+   "name": "Dassault Mirage F1",
+   "types": "MRF1"
+  },
+  "rfal": {
+   "file": "Shapes SVG/RFAL.svg",
+   "sha256": "4c84d110d7c352198537a94393f2cf8c94016a565958ba00686b7d8db9671bac",
+   "name": "Dassault Rafale",
+   "types": "RFAL"
+  },
+  "sb39": {
+   "file": "Shapes SVG/SB39.svg",
+   "sha256": "1a41eb6f6dacb345f48892be7a1ad0597753778cd41e66f887d2da4cf5b5111d",
+   "name": "Saab Gripen",
+   "types": "SB39",
+   "families": "GRIP J10"
+  },
+  "t38": {
+   "file": "Shapes SVG/T38.svg",
+   "sha256": "d003f10bbf2e31dbfcdacba157e40c43bba815d14c57c53548b286539ea9e2ea",
+   "name": "Northrop T-38",
+   "types": "T38"
+  },
+  "tor": {
+   "file": "Shapes SVG/TOR slow.svg",
+   "sha256": "55413d0fbf9acf7353a73bc89815bda2eaef028f98006de7d3ff186c5cbd0087",
+   "name": "Panavia Tornado",
+   "types": "TOR"
+  },
+  "q4": {
+   "file": "Shapes SVG/Q4.svg",
+   "sha256": "63a56b00aaaa4387ff9e977af34f5de1a8f1d6c6afd96dd015673d52c9a1c6cb",
+   "name": "Northrop Grumman Global Hawk",
+   "types": "Q4",
+   "families": "RQ4 MQ9 Q9 MQ1 Q1 TB2"
+  },
+  "plane": {
+   "file": "Shapes SVG/Unidentified.svg",
+   "sha256": "6d4bd612b4b50d5b0aff370acc026263b67e58cc0144431baf5a256db770e057",
+   "name": "Aircraft",
+   "details": false
+  }
+ },
+ "descriptions": {
+  "repository": "Mictronics/readsb-protobuf",
+  "revision": "b717ad8053ae224672f4e3d14bdc7ddb68c8f6cf",
+  "file": "webapp/src/db/types.json",
+  "sha256": "cdfd0205f9925302b1a6cd6c266f5409cfd387a2eda2a3a9e51fb86bc2801514",
+  "note": "ICAO Doc 8643 descriptions (kind, engines, weight), read to place the types without a drawing in a class."
+ },
+ "classes": {
+  "c172": "L1P A1P S1P",
+  "da42": "L2P/L",
+  "bn2": "A2P L3P/L",
+  "dc3": "L2P/M L3P/M",
+  "b29": "L4P",
+  "pc12": "L1T A1T S1T",
+  "b350": "L2T/L",
+  "f50": "L2T/M",
+  "cl2t": "A2T",
+  "c130": "L4T A4T",
+  "l159": "L1J/L",
+  "f16": "L1J/M",
+  "cj3": "L2J/L",
+  "c750": "L2J/M",
+  "b763": "L2J/H",
+  "fa7x": "L3J",
+  "rj85": "L4J/M",
+  "a343": "L4J/H",
+  "r44": "H1P H2P",
+  "ec20": "H1T",
+  "ec35": "H2T/L",
+  "as32": "H2T/M H3T",
+  "gyro": "G1P G1T",
+  "sf25": "L1E",
+  "v22": "T2T R2T"
+ }
 }

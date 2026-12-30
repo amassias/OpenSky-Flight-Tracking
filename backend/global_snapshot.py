@@ -19,6 +19,7 @@ from typing import Any, Callable, Dict, List, Literal, Optional
 
 from backend.api_client import GLOBAL_SNAPSHOT_DELAY_SECONDS, OpenSkyAPIError
 from backend.data_loader import live_airline
+from backend.type_index import types_of
 
 # Why a Global snapshot is stale: the credit budget or an upstream rate limit ("quota"),
 # or OpenSky failing ("provider"). The browser reads the same two words.
@@ -37,7 +38,7 @@ PUBLISHED_REFRESH_SECONDS = 60
 FIELDS = [
     "icao24", "callsign", "latitude", "longitude", "baro_altitude", "geo_altitude",
     "velocity", "true_track", "vertical_rate", "on_ground", "squawk", "category",
-    "source", "fix_age",
+    "source", "fix_age", "aircraft_type",
 ]
 CALLSIGN_COLUMN = FIELDS.index("callsign")
 # OpenSky position_source codes (state vector index 16).
@@ -120,6 +121,13 @@ def snapshot_emergencies(world, known, now=None):
             seen = int(time_ - (aircraft.pop("fix_age", 0) or 0))
             found.append({**aircraft, "last_contact": seen, "time_position": seen})
     return found
+
+
+def as_columns(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """The same snapshot with one list per field in `columns`: a fifth less to download than rows."""
+    rows = payload["aircraft"]
+    columns = [list(column) for column in zip(*rows)] if rows else [[] for _ in payload["fields"]]
+    return {**{key: value for key, value in payload.items() if key != "aircraft"}, "columns": columns}
 
 
 class GlobalSnapshot:
@@ -216,7 +224,11 @@ class GlobalSnapshot:
             self._anonymous = result.get("provider") == "opensky-anonymous"
             snapshot_time = result.get("time") or int(now)
             rows = (_compact_row(state, snapshot_time) for state in result.get("states") or [] if isinstance(state, list))
-            aircraft = [row for row in rows if row is not None]
+            # Neighbouring addresses share operators and types, so this order compresses better.
+            aircraft = sorted((row for row in rows if row is not None), key=lambda row: str(row[0]))
+            types = types_of(row[0] for row in aircraft)
+            for row in aircraft:
+                row.append(types.get(row[0]))
             self._snapshot = {
                 "success": True,
                 "provider": result.get("provider") or "opensky",

@@ -17,7 +17,9 @@ MAX_AGE_SECONDS = 30 * 60
 
 
 def has_usable_positions(snapshot: dict) -> bool:
-    fields, aircraft = snapshot.get("fields"), snapshot.get("aircraft")
+    fields, aircraft, columns = snapshot.get("fields"), snapshot.get("aircraft"), snapshot.get("columns")
+    if isinstance(columns, list) and columns and all(isinstance(column, list) for column in columns):
+        aircraft = [list(row) for row in zip(*columns)]
     count = snapshot.get("count")
     if not isinstance(fields, list) or not isinstance(aircraft, list) or type(count) is not int or count <= 0 or count != len(aircraft):
         return False
@@ -45,7 +47,7 @@ def problem(snapshot: Any, now: float) -> Optional[str]:
     return None if -60 <= age < MAX_AGE_SECONDS else f"the world snapshot is {age} seconds old"
 
 
-def main(url: str = URL) -> int:
+def check(url: str) -> int:
     try:
         with urlopen(url, timeout=20) as response:
             snapshot = json.load(response)
@@ -58,6 +60,11 @@ def main(url: str = URL) -> int:
         return 1
     print(f"Global snapshot: {snapshot['count']} aircraft, {int(time.time() - snapshot['time'])} seconds old.")
     return 0
+
+
+def main(url: str = URL) -> int:
+    """The rows of the public API, then the columns the app itself asks for."""
+    return max([check(url), check(f"{url}?layout=columns")])
 
 
 if __name__ == "__main__":

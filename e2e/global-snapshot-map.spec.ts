@@ -51,7 +51,7 @@ test('a closer zoom keeps a delayed world aircraft missing from the local feed',
   const calls: string[] = [];
   const now = Math.floor(Date.now() / 1000);
   await mockApi(page, calls);
-  await page.route('**/api/global-snapshot', route => route.fulfill({ json: {
+  await page.route('**/api/global-snapshot*', route => route.fulfill({ json: {
     ...snapshot(), count: 1, time: now,
     aircraft: [['abc123', 'WORLD1', 48, 2, 3000, 3000, 0, 90, 0, 0, null, 3, 'adsb', 90]],
   } }));

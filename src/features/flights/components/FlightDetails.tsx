@@ -7,7 +7,7 @@ import { Bookmark } from "../../../shared/components/customIcons";
 import { ChevronDown, Copy, Maximize2, Minimize2, Plane, Share2, TrendDown, TrendUp, TriangleAlert, X } from "../../../shared/components/icons";
 import type { AircraftPhoto } from "../../../shared/api";
 import type { Airport, Flight, TrackResponse } from "../../../shared/types";
-import { bearingDeg, compassPoint, distanceKm, emergencyInfo, flightNumberForCallsign, formatAltitude, formatDuration, formatSpeed, routeProgress, statusLabel, verticalTrend } from "../../../shared/utils";
+import { bearingDeg, compassPoint, contradictsRoute, distanceKm, emergencyInfo, flightNumberForCallsign, formatAltitude, formatDuration, formatSpeed, routeProgress, statusLabel, verticalTrend } from "../../../shared/utils";
 import { distanceText, useUnits, verticalRateText } from "../../../shared/units";
 import { PositionObservation } from "../../../shared/components/PositionObservation";
 import { translate, useT } from "../../../shared/i18n";
@@ -300,11 +300,13 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
   const coordinates = (airport?: Airport, fallback?: { latitude?: number | null; longitude?: number | null } | null) =>
     airport?.latitude != null && airport.longitude != null ? airport : fallback;
   const usualRoute = flight.route_source === "callsign";
-  const geometry = (flight.on_ground === true && !flight.departure_airport) ? null : routeProgress(
-    coordinates(origin, flight.departure_latitude != null ? { latitude: flight.departure_latitude, longitude: flight.departure_longitude } : operations?.origin),
-    coordinates(destination, flight.arrival_latitude != null ? { latitude: flight.arrival_latitude, longitude: flight.arrival_longitude } : operations?.destination),
-    flight,
-  );
+  const start = coordinates(origin, flight.departure_latitude != null ? { latitude: flight.departure_latitude, longitude: flight.departure_longitude } : operations?.origin);
+  const end = coordinates(destination, flight.arrival_latitude != null ? { latitude: flight.arrival_latitude, longitude: flight.arrival_longitude } : operations?.destination);
+  // A callsign can be used for another journey than its usual one: no progress is worked out along a route the aircraft is not on.
+  const elsewhere = usualRoute && flight.on_ground !== true && flight.latitude != null && flight.longitude != null
+    && start?.latitude != null && start.longitude != null && end?.latitude != null && end.longitude != null
+    && contradictsRoute([flight.latitude, flight.longitude], flight.true_track, [start.latitude, start.longitude], [end.latitude, end.longitude]);
+  const geometry = elsewhere || (flight.on_ground === true && !flight.departure_airport) ? null : routeProgress(start, end, flight);
   const flightawareProgress = operations?.progress_percent != null && operations.progress_percent >= 0 ? operations.progress_percent : null;
   const progress = flightawareProgress ?? geometry?.percent ?? null;
   // The published landing estimate knows the climb and the winds; the distance over the present speed does not.
@@ -449,7 +451,7 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
         {routeLoading && !hasRoute && <p className="conditions-note" role="status">{t("panel.lookingUp")}</p>}
       </section>}
 
-      {usualRoute && <p className="conditions-note route-source-note">{t("panel.usualRoute")}</p>}
+      {usualRoute && <p className="conditions-note route-source-note">{t(elsewhere ? "panel.usualRouteElsewhere" : "panel.usualRoute")}</p>}
       {flight.route_source === "flightaware" && <p className="conditions-note route-source-note"><a href={flightawareUrl(flight.callsign)} target="_blank" rel="noreferrer">FlightAware ↗</a></p>}
       <div className="live-readouts" aria-label={t("panel.readouts")}>
         {(flight.on_ground || flight.baro_altitude != null || flight.geo_altitude != null) && <div>

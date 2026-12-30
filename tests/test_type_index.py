@@ -1,6 +1,6 @@
 import pytest
 
-from backend.type_index import aircraft_of
+from backend.type_index import aircraft_of, types_of
 from scripts.build_type_index import build
 
 
@@ -18,3 +18,8 @@ def test_a_common_start_and_a_maker_cover_several_types():
 def test_refuses_anything_that_is_not_a_type(bad):
     with pytest.raises(ValueError):
         aircraft_of(bad)
+
+
+def test_types_of_reads_the_index_the_other_way():
+    airframe, code = next(iter(aircraft_of("A388").items()))
+    assert types_of([airframe, "zzzzzz"]) == {airframe: code}

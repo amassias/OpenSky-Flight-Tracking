@@ -1,3 +1,0 @@
-# Offline geometry extraction only; no application dependency.
-numpy==2.4.2
-Pillow==12.3.0

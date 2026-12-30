@@ -13,7 +13,7 @@
 - The world is the default scope. The screen is used only when the visitor says "here", "on the map" or "in this view", and Jet says so when it falls back on it.
 - "Over Spain" uses Natural Earth borders (public domain, simplified, loaded on demand). Seas are rough outlines.
 
-**Limits.** About one aircraft in five has no known route: private and military flights, and callsigns missing from the table. A position more than 15 minutes old is not counted. Positions and routes are cached apart for up to three minutes, so an aircraft that has just appeared can lack its route. Borders are simplified, so a count can differ by a few aircraft near them.
+**Limits.** About one aircraft in five has no known route: private and military flights, and callsigns missing from the table. A position more than 15 minutes old is not counted. Positions and routes are published together but cached apart, by GitHub (five minutes) and by our CDN, so an aircraft that has just appeared can lack its route for several minutes. Borders are simplified, so a count can differ by a few aircraft near them.
 
 **Model.** Gemma 4 26B stays. On 31 questions the rules did not understand, it proposed the right search nearly every time; the page then refused some of them for a translated name or an extra field. The page was fixed, not the model.
 

@@ -218,7 +218,7 @@ function topOf(q: string, slots: Omit<Criteria, "mode">, superlative: boolean, s
 export async function settle(ask: WorldAsk, catalogue: ReadonlyMap<string, Airport>, signal: AbortSignal): Promise<Criteria | undefined> {
   if (!ask.guess) return ask.criteria;
   const real = async (name: string) => {
-    const end = await endOf(name, catalogue, signal).catch(() => undefined);
+    const end = await endOf(name, catalogue, signal, false).catch(() => undefined);
     return !!end && "has" in end && (!end.main?.match || end.main.match === "name" || end.main.match === "code");
   };
   if (!ask.pair) return (await real(ask.criteria.from!)) ? ask.criteria : undefined;

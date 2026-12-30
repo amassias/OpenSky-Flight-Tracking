@@ -5,10 +5,11 @@ import json
 import os
 import re
 from functools import lru_cache
-from typing import Dict
+from typing import Dict, Iterable
 
 PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "type-index.json.gz")
 TERM = re.compile(r"^[A-Z0-9-]{2,12}$")
+TYPE_CODE = re.compile(r"^[A-Z0-9]{2,4}$")
 MAX_TERMS = 12
 
 
@@ -29,3 +30,13 @@ def aircraft_of(types: str) -> Dict[str, str]:
         if any(code.startswith(term) if len(term) <= 4 else term in maker.upper() for term in terms):
             found.update(dict.fromkeys(codes.split(), code))
     return found
+
+
+def types_of(icao24s: Iterable[str]) -> Dict[str, str]:
+    """{icao24: type code} of the airframes the index knows."""
+    wanted = set(icao24s)
+    return {
+        icao24: code
+        for code, (_, codes) in _index().items() if TYPE_CODE.match(code)
+        for icao24 in codes.split() if icao24 in wanted
+    }

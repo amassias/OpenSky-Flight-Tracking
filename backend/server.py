@@ -85,6 +85,13 @@ def shared_global_snapshot():
     return _global_snapshot
 
 
+def global_snapshot_payload(layout: str = ""):
+    """The Global snapshot as the browser asks for it: `columns`, or one row per aircraft."""
+    from backend.global_snapshot import as_columns
+    snapshot = shared_global_snapshot().get()
+    return as_columns(snapshot) if layout == "columns" else snapshot
+
+
 class ThreadingTCPServer(socketserver.ThreadingMixIn, socketserver.TCPServer):
     allow_reuse_address = True
 
@@ -321,7 +328,7 @@ API_ROUTES = {
     "/api/callsign-lookup": lambda h, q: h.handle_callsign_lookup(q.get("callsign")),
     "/api/airport-schedule": lambda h, q: h.handle_airport_schedule(q.get("airport"), q.get("direction", "departure")),
     "/api/airport-board": lambda h, q: h.handle_airport_board(q.get("airport")),
-    "/api/global-snapshot": lambda h, q: shared_global_snapshot().get(),
+    "/api/global-snapshot": lambda h, q: global_snapshot_payload(q.get("layout")),
     "/api/global-routes": lambda h, q: api_client.get_global_routes(),
     "/api/live-flights": _route_live_flights,
     "/api/flight-route": lambda h, q: h.handle_flight_route(q.get("callsign")),

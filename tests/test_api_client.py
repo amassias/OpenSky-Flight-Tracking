@@ -445,6 +445,19 @@ def test_callsign_route_caches_empty_404_response(monkeypatch):
     client.session.get.assert_called_once()
 
 
+def test_callsign_route_asks_again_after_a_failed_answer(monkeypatch):
+    monkeypatch.setenv("SKYTRACE_ROUTE_LOOKUP_ENABLED", "1")
+    client = OpenSkyClient()
+    client.session.get = Mock(return_value=_json_response({}, status_code=503))
+    now = [1_000.0]
+    monkeypatch.setattr("backend.api_client.time.time", lambda: now[0])
+
+    client.get_callsign_route("AFR6")
+    now[0] += 60
+    client.get_callsign_route("AFR6")
+    assert client.session.get.call_count == 2
+
+
 def test_flightaware_details_selects_and_caches_operational_record(monkeypatch):
     monkeypatch.setenv("FLIGHTAWARE_AEROAPI_KEY", "test-flightaware-key")
     monkeypatch.setenv("FLIGHTAWARE_MIN_INTERVAL_SECONDS", "1")

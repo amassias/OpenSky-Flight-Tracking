@@ -11,7 +11,9 @@ interface SnapshotBody {
   age_seconds?: number;
   degraded_reason?: DegradedReason;
   fields?: unknown;
+  /** One row per aircraft, or `columns`: one list per field, which is what the app asks for. */
   aircraft?: unknown;
+  columns?: unknown;
   airline_names?: Record<string, unknown>;
 }
 
@@ -19,16 +21,21 @@ const finiteNumber = (value: unknown) => typeof value === "number" && Number.isF
 const text = (value: unknown) => typeof value === "string" ? value : null;
 
 export async function decodeGlobalSnapshot(body: SnapshotBody | null): Promise<LiveFlightsResponse | null> {
-  if (!body || body.success === false || !Array.isArray(body.fields) || !Array.isArray(body.aircraft)) return null;
-  const columns = new Map(body.fields.map((name, index) => [name, index]));
-  if (!["icao24", "latitude", "longitude"].every(field => columns.has(field))) return null;
+  if (!body || body.success === false || !Array.isArray(body.fields)) return null;
+  const position = new Map(body.fields.map((name, index) => [name, index]));
+  if (!["icao24", "latitude", "longitude"].every(field => position.has(field))) return null;
+  const columns = Array.isArray(body.columns) && body.columns.every(Array.isArray) ? body.columns as unknown[][] : null;
+  const rows = Array.isArray(body.aircraft) ? body.aircraft as unknown[] : null;
+  const total = columns ? columns[position.get("icao24")!]?.length ?? 0 : rows?.length;
+  if (total == null) return null;
   const timestamp = finiteNumber(body.time);
   const time = timestamp != null && timestamp > 0 && timestamp <= 8.64e12 ? timestamp : null;
   const states: LiveAircraft[] = [];
   const unnamedOperators = new Map<LiveAircraft, string>();
-  for (const row of body.aircraft) {
-    if (!Array.isArray(row)) continue;
-    const at = (field: string): unknown => row[columns.get(field) ?? -1];
+  for (let index = 0; index < total; index++) {
+    const row = rows?.[index];
+    if (!columns && !Array.isArray(row)) continue;
+    const at = (field: string): unknown => columns ? columns[position.get(field) ?? -1]?.[index] : (row as unknown[])[position.get(field) ?? -1];
     const icao24 = text(at("icao24"));
     const latitude = finiteNumber(at("latitude"));
     const longitude = finiteNumber(at("longitude"));
@@ -47,14 +54,16 @@ export async function decodeGlobalSnapshot(body: SnapshotBody | null): Promise<L
       on_ground: ground === 1 || ground === true ? true : ground === 0 || ground === false ? false : null,
       squawk: text(at("squawk")), category: finiteNumber(at("category")),
       time_position: time != null && fixAge != null && fixAge >= 0 && fixAge <= time ? time - fixAge : null,
+      aircraft_type: text(at("aircraft_type")) ?? undefined,
       data_source: "opensky",
     };
     states.push(aircraft);
     if (operator && !airlineName) unnamedOperators.set(aircraft, operator);
   }
-  if (body.aircraft.length && !states.length) return null;
-  if (unnamedOperators.size) {
-    // Older snapshots can omit the name table. Keep the full catalogue out of the entry bundle.
+  if (total && !states.length) return null;
+  // The server names every operator it knows, from this same catalogue: only an older
+  // snapshot, without a name table, needs the 55 kB download.
+  if (unnamedOperators.size && !body.airline_names) {
     const catalogue = await import("./airlineNames").then(module => module.default, () => null);
     for (const [aircraft, operator] of unnamedOperators) aircraft.airline_name = catalogue?.[operator];
   }

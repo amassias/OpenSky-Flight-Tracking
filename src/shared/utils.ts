@@ -1,6 +1,5 @@
 import { translate } from "./i18n";
 import { longitudeRange } from "./geoBounds";
-import { aircraftModel } from "./aircraftIdentity";
 import { AIRLINE_ICAO_BY_IATA } from "./airlineCodes";
 import type { Bounds, Flight, FlightStatus, LiveAircraft, MapView, TrackPoint, TrackResponse } from "./types";
 import { altitudeText, speedText } from "./units";
@@ -14,43 +13,6 @@ export const ALTITUDE_COLOR_BANDS = [
   { maxMeters: 11_000, label: "26–36k ft", color: "#bf5af2" },
   { maxMeters: Number.POSITIVE_INFINITY, label: "36k+ ft", color: "#ff375f" },
 ] as const;
-
-export type AircraftIconKind = "helicopter" | "glider" | "balloon" | "small" | "turboprop" | "regional" | "airliner" | "heavy" | "unknown";
-
-type AircraftIconSource = Pick<Flight, "category" | "aircraft_category" | "aircraft_type" | "aircraft_description">;
-
-/**
- * Resolve a lightweight map silhouette from the ADS-B emitter category and
- * the aircraft profile when it is available. ADS-B categories are numeric in
- * OpenSky and commonly encoded as A1…A7 by public fallback feeds.
- */
-export function aircraftIconKind(aircraft: AircraftIconSource): AircraftIconKind {
-  const type = aircraft.aircraft_type?.trim().toUpperCase() ?? "";
-  const profile = `${type} ${aircraft.aircraft_description ?? aircraftModel(type) ?? ""}`.toLowerCase();
-  // A known type is more specific than an emitter weight category.
-  if (/helicopter|rotorcraft|gyrocopter|autogyro/.test(profile) || /^(H1[23456]5|EC[123][0-9]{2}|AS[35][0-9]{2}|R22|R44|R66|B06|B407|B429|S76|S92|A109|A139|A169|A189|UH60)$/.test(type)) return "helicopter";
-  if (/glider|sailplane/.test(profile)) return "glider";
-  if (/balloon|airship|blimp|dirigible/.test(profile)) return "balloon";
-  if (/^(AT[47][0-9]|DH8[A-D]|DHC[67]|C208|PC12|TBM[789]|BE[123][0-9]|B350|SF34|SB20)$/.test(type) || /turboprop|dash 8|king air/.test(profile)) return "turboprop";
-  if (/^(E1[789][0-9]|E29[05]|CRJ[1279X]|ERJ[134][0-9]|E[135]45|BCS[13])$/.test(type)) return "regional";
-  if (/^(A3[345][0-9K]|A388|B74[478]|B76[234]|B77[237WL]|B78[89X])$/.test(type)) return "heavy";
-  if (/^(A(19N|20N|21N|31[89]|32[01])|B73[0-9]|B3[789]M|B75[23]|C919)$/.test(type)) return "airliner";
-  if (/^(PC24|C25M|C700|FA8X|GL7T)$/.test(type)) return "small";
-  if (/cessna|piper|cirrus|diamond|beech|pilatus|ultralight|uav|drone/.test(profile)) return "small";
-  const categoryText = String(aircraft.aircraft_category ?? aircraft.category ?? "").trim().toUpperCase();
-  if (categoryText === "B1") return "glider";
-  if (categoryText === "B2") return "balloon";
-  const categoryNumber = Number(categoryText.replace(/^A/, ""));
-  if (categoryNumber === 7) return "helicopter";
-  if (categoryNumber === 8) return "glider";
-  if (categoryNumber === 9) return "balloon";
-  if ([1, 2, 11, 13, 14].includes(categoryNumber)) return "small";
-  if (categoryNumber === 5) return "heavy";
-  if ([3, 4, 6].includes(categoryNumber)) return "airliner";
-  if (/airbus|boeing/.test(profile)) return "airliner";
-  if (/embraer|bombardier/.test(profile)) return "regional";
-  return "unknown";
-}
 
 export function altitudeColor(value?: number | null): string {
   if (value == null || !Number.isFinite(value)) return ALTITUDE_UNKNOWN_COLOR;
@@ -191,6 +153,9 @@ export function splitBoundsIntoTiles(bounds: Bounds, maxTiles = 24): Bounds[] {
     .map(({ lamin, lamax, lomin, lomax }) => quantizeBounds({ lamin, lamax, lomin, lomax }, 0.05));
 }
 
+/** What the map asks for around what it shows: a margin for small pans, on a grid so that requests repeat. */
+export const requestedBounds = (visible: Bounds) => quantizeBounds(expandBounds(visible), 0.25);
+
 export function viewportTileCount(bounds: Bounds): number {
   const centerLat = (bounds.lamin + bounds.lamax) / 2;
   const latitudeNm = Math.max(1, (bounds.lamax - bounds.lamin) * 60);
@@ -295,6 +260,18 @@ export interface RouteProgress {
   etaSeconds: number | null;
 }
 
+/** Kilometres an aircraft may stray from the direct line: airways, weather, a wide approach. */
+const detour = (direct: number) => Math.max(300, direct * 0.3);
+
+/** Whether an aircraft is on another journey than the one from `from` to `to`: too far aside, or flying away from its end. */
+export function contradictsRoute(at: [number, number], track: number | null | undefined, from: [number, number], to: [number, number]): boolean {
+  const direct = distanceKm(from, to), behind = distanceKm(from, at), ahead = distanceKm(at, to);
+  if (behind + ahead - direct > detour(direct)) return true;
+  // Near either end an aircraft turns: its heading says nothing there.
+  if (track == null || behind <= 150 || ahead <= 150) return false;
+  return Math.abs(((track - bearingDeg(at, to) + 540) % 360) - 180) > 110;
+}
+
 /**
  * How far along its route an aircraft is, from where it is rather than from
  * sighting times: distance flown over (flown + still to fly). Measuring both
@@ -334,6 +311,11 @@ export function parseMapView(value: string | null): MapView | null {
   return { latitude, longitude, zoom };
 }
 
+
+/** The position a shared link opens at. An airport or an aircraft in the link decides instead. */
+export function sharedMapView(params: URLSearchParams): MapView | null {
+  return params.get("airport") || params.get("icao24") ? null : parseMapView(params.get("at"));
+}
 
 /**
  * Callsigns a ticket flight number is transmitted as: "AF1234" is flown as

@@ -91,6 +91,14 @@ export const setReplaySpeed = (speed: ReplaySpeed) => update({ speed });
 
 export const getReplay = () => state;
 
+const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
+
+/** The whole replay state, which changes on every frame while it plays. */
 export function useReplay(): ReplayState {
-  return useSyncExternalStore((listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; }, () => state, () => state);
+  return useSyncExternalStore(subscribe, () => state, () => state);
+}
+
+/** Whether a replay is open, for components that must not render at every frame. */
+export function useReplayActive(): boolean {
+  return useSyncExternalStore(subscribe, () => state.active, () => state.active);
 }

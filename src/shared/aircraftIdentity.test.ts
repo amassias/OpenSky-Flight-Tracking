@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aircraftIconKind, callsignsForFlightNumber, flightNumberForCallsign } from "./utils";
+import { callsignsForFlightNumber, flightNumberForCallsign } from "./utils";
 import { aircraftManufacturer, aircraftModel, airlineLogo } from "./aircraftIdentity";
 
 describe("sourced airline and aircraft catalogue", () => {
@@ -59,10 +59,6 @@ describe("sourced airline and aircraft catalogue", () => {
     expect(aircraftModel("GL7T")).toBe("Bombardier Global 7500 / 8000");
     expect(aircraftManufacturer(aircraftModel("FA8X"))).toBe("Dassault");
     expect(aircraftManufacturer(aircraftModel("C919"))).toBe("COMAC");
-    for (const type of ["PC24", "C25M", "C700", "FA8X", "GL7T"]) expect(aircraftIconKind({ aircraft_type: type })).toBe("small");
-    for (const type of ["H160", "EC45", "B429"]) expect(aircraftIconKind({ aircraft_type: type })).toBe("helicopter");
-    expect(aircraftIconKind({ aircraft_type: "TBM9" })).toBe("turboprop");
-    expect(aircraftIconKind({ aircraft_type: "C919" })).toBe("airliner");
     expect(aircraftModel("ZZZZ")).toBeNull();
   });
 });

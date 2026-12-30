@@ -56,6 +56,9 @@ describe("stable aircraft appearance", () => {
     expect(preserveAirframeAppearance(incoming, known)).toMatchObject({ aircraft_type: "A320", registration: "F-TEST", callsign: "EZY456", latitude: 50, baro_altitude: null });
     expect(preserveAirframeAppearance(incoming, known).airline_code).toBeUndefined();
     expect(preserveAirframeAppearance({ ...incoming, aircraft_type: "B738" }, known).aircraft_type).toBe("B738");
+    // Our index gives the types of the Global snapshot: it does not replace what the aircraft reported.
+    expect(preserveAirframeAppearance({ ...incoming, aircraft_type: "B738", data_source: "opensky" }, known).aircraft_type).toBe("A320");
+    expect(preserveAirframeAppearance({ ...incoming, aircraft_type: "B738", data_source: "opensky" }, { ...known, aircraft_type: undefined }).aircraft_type).toBe("B738");
     expect(preserveAirframeAppearance(incoming, { ...known, icao24: "def456" }).aircraft_type).toBeUndefined();
   });
 });

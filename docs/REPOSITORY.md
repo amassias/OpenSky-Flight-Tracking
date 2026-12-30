@@ -13,14 +13,13 @@
 | `src/features/widgets/` | Petites cartes à gauche de la carte |
 | `src/features/alerts/` | Watchlist et alertes |
 | `src/shared/` | API navigateur, types, unités, identité, catalogues générés et composants communs |
-| `src/assets/` | Ressources importées par le build, dont le sprite des silhouettes |
 | `src/test/` | Initialisation commune des tests frontend |
 | `backend/` | Services Python, clients fournisseurs, chargement des données et serveur local |
 | `api/` | Adaptateurs de déploiement FastAPI et proxy OpenSky Node |
 | `tests/` | Tests Python des services, données et routes FastAPI |
 | `e2e/` | Parcours navigateur Playwright |
 | `data/` | Catalogues embarqués, snapshots, provenance et licences |
-| `public/` | Ressources servies à leur URL stable : logos, manifestes et fichiers publics |
+| `public/` | Ressources servies à leur URL stable : logos, manifestes, film de présentation (`skytrace-film.mp4`) et fichiers publics |
 | `scripts/` | Génération, imports et validation des catalogues et assets |
 | `docs/` | Navigation documentaire, audits, décisions et archives |
 
@@ -39,13 +38,13 @@ Les configurations du build, les fichiers de dépendances et `.env.example` rest
 
 ## Données et fichiers générés
 
-Les catalogues et assets versionnés sont nécessaires à l’exécution : un fichier généré n’est pas automatiquement supprimable. Conserver les sources, hashes et licences prévus par les ADR 0004 et 0006.
+Les catalogues et assets versionnés sont nécessaires à l’exécution : un fichier généré n’est pas automatiquement supprimable. Conserver les sources, hashes et licences prévus par les ADR 0006 et 0026.
 
 - `scripts/build_airline_codes.py` produit `src/shared/airlineCodes.ts`.
 - `scripts/import_airline_logos.py` produit notamment `src/shared/airlineOperatorLogos.ts` et les logos publics.
 - `scripts/jet_catalog.py` produit `src/features/jet/operators.json`, à partir du catalogue des compagnies et de `data/airline-operator-countries.json`, tenu à la main.
 - `scripts/build-icons.mjs` produit `src/shared/components/icons.tsx`.
-- `scripts/build_aircraft_silhouettes.py` produit `src/assets/aircraft/models/`.
+- `scripts/build_aircraft_silhouettes.py` produit `data/aircraft-silhouettes/shapes.json` et copie les mentions de licence dans `public/aircraft-silhouettes/`.
 - `node_modules/`, `dist/`, les caches Python et les résultats Playwright sont des sorties locales ignorées.
 
 ## Vérification d’un changement de structure

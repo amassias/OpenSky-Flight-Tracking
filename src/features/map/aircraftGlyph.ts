@@ -1,44 +1,33 @@
-import { aircraftSilhouette } from "./aircraftSilhouette";
-import { aircraftTypology } from "./aircraftTypology";
-import { aircraftIconKind } from "../../shared/utils";
+import { AIRCRAFT_BOX, aircraftSilhouette, type AircraftLook, type AircraftSilhouette } from "./aircraftSilhouette";
 
-/**
- * How an aircraft is drawn: the silhouette of its exact model when the catalogue
- * has one, otherwise the shape of its class. Its size follows the wingspan band.
- */
-export function aircraftGlyph(aircraft: Parameters<typeof aircraftIconKind>[0]) {
-  const model = aircraftSilhouette(aircraft.aircraft_type);
-  const typology = aircraftTypology(aircraft);
-  const glyph = model
-    ? `<svg viewBox="0 0 64 64" aria-hidden="true"><use href="${model.symbol}"/>${model.rotor ? `<use href="${model.rotor.symbol}" class="aircraft-model-rotor" style="transform-origin:${model.rotor.cx}px ${model.rotor.cy}px"/>` : ""}</svg>`
-    : typology.symbolSvg;
-  return { model, glyph, kind: model?.kind ?? aircraftIconKind(aircraft), shape: model?.id ?? typology.id, size: typology.sizePx };
+const VIEW_BOX = `0 0 ${AIRCRAFT_BOX} ${AIRCRAFT_BOX}`;
+const DETAIL = 'fill="none" stroke="#000" stroke-opacity=".5" stroke-width="9"';
+const markup = new Map<string, string>();
+
+/** The inline SVG of a detailed marker. It takes the marker's colour, and its rotor can turn. */
+function glyphSvg({ id, body, detail, rotor }: AircraftSilhouette): string {
+  let svg = markup.get(id);
+  if (!svg) {
+    svg = `<svg viewBox="${VIEW_BOX}" aria-hidden="true"><path d="${body}"/>${detail ? `<path ${DETAIL} d="${detail}"/>` : ""}${rotor ? `<path class="aircraft-model-rotor" style="transform-origin:${rotor.x}px ${rotor.y}px" d="${rotor.path}"/>` : ""}</svg>`;
+    markup.set(id, svg);
+  }
+  return svg;
+}
+
+/** The silhouette of an aircraft with its marker markup. `model` is null when the drawing is not of its type or family. */
+export function aircraftGlyph(aircraft: AircraftLook) {
+  const silhouette = aircraftSilhouette(aircraft);
+  const model = silhouette.match === "type" || silhouette.match === "family" ? silhouette : null;
+  return { silhouette, model, glyph: glyphSvg(silhouette) };
 }
 
 /**
- * A self-contained SVG data URL for one glyph and colour, so a WebGL texture
- * never depends on external <use> resolution or a zoom-time download. The dark
- * edge keeps the shape readable on a light map.
+ * A self-contained SVG data URL of one silhouette, drawn as a map texture. The edge is stroked
+ * under every part first, so overlapping parts show no seam and it stays readable on a light map.
  */
-export function glyphImageUrl(glyph: string, color: string, edge: string): string {
-  const source = glyph.includes("xmlns=") ? glyph : glyph.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ');
-  const svg = new DOMParser().parseFromString(source, "image/svg+xml").documentElement;
-  for (const use of svg.querySelectorAll("use")) {
-    const symbol = document.querySelector(use.getAttribute("href") ?? "");
-    if (!symbol) continue;
-    const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
-    group.innerHTML = symbol.innerHTML;
-    use.replaceWith(group);
-  }
-  svg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-  svg.setAttribute("width", "64");
-  svg.setAttribute("height", "64");
-  svg.setAttribute("color", color);
-  svg.setAttribute("fill", "currentColor");
-  // Outline the combined silhouette so overlapping paths cannot draw seams.
-  const silhouette = document.createElementNS("http://www.w3.org/2000/svg", "g");
-  silhouette.style.filter = `drop-shadow(0 0 1px ${edge})`;
-  silhouette.append(...svg.childNodes);
-  svg.append(silhouette);
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`;
+export function glyphImageUrl({ body, detail, rotor }: AircraftSilhouette, color: string, edge: string, pixels: number): string {
+  const solid = `<path d="${body}${rotor?.path ?? ""}"`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VIEW_BOX}" width="${pixels}" height="${pixels}">`
+    + `${solid} fill="none" stroke="${edge}" stroke-width="16" stroke-linejoin="round"/>${solid} fill="${color}"/>${detail ? `<path ${DETAIL} d="${detail}"/>` : ""}</svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }

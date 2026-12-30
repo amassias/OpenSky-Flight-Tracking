@@ -27,3 +27,10 @@ def test_report_requires_an_accurately_counted_usable_position():
     assert problem(snapshot(0, aircraft=[[True, "abc123", 2]]), NOW)
     assert problem(snapshot(0, time=True), NOW)
     assert problem(snapshot(0, count=2, aircraft=[None, [48, "abc123", 2]]), NOW) is None
+
+
+def test_the_columns_the_app_reads_are_checked_too():
+    columns = snapshot(0, aircraft=None, columns=[[48, 91], ["abc123", "def456"], [2, 3]], count=2)
+    assert problem(columns, NOW) is None
+    assert problem({**columns, "count": 3}, NOW)
+    assert problem({**columns, "columns": [[], [], []]}, NOW)

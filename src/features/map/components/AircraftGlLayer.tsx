@@ -10,8 +10,8 @@ import { mapColors } from "../mapColors";
 import { LAYERS, addLayerInOrder, emptyCollection } from "../mapLayers";
 import { useMapHandle } from "../mapHandle";
 
-/** Texture size of one silhouette; displayed scaled to its `size` in CSS pixels. */
-const IMAGE_PIXELS = 64;
+/** Texture pixels per CSS pixel: sharp on a dense screen, and smooth at any angle on the others. */
+const IMAGE_RATIO = 2;
 /** Pointer distance, in CSS pixels, within which an aircraft is picked. */
 const PICK_RADIUS = 14;
 
@@ -57,31 +57,32 @@ export function AircraftGlLayer({ aircraft, theme, previewId, excludeId, exclude
     const ready = new Set<string>();
     const loading = new Set<string>();
     const edge = () => mapColors(live.current.theme).aircraftEdge;
-    const iconKey = (item: DrawnAircraft, stroke: string) => `${item.shape}|${item.color}|${stroke}`;
+    const iconKey = ({ silhouette, color }: DrawnAircraft, stroke: string) => `${silhouette.id}|${silhouette.size}|${color}|${stroke}`;
     const loadIcon = (item: DrawnAircraft, key: string) => {
       if (loading.has(key)) return;
       loading.add(key);
+      const pixels = item.silhouette.size * IMAGE_RATIO;
       const image = new Image();
       image.onload = () => {
         if (cancelled) return;
         const canvas = document.createElement("canvas");
-        canvas.width = canvas.height = IMAGE_PIXELS;
+        canvas.width = canvas.height = pixels;
         const context = canvas.getContext("2d");
         if (!context) return;
-        context.drawImage(image, 0, 0, IMAGE_PIXELS, IMAGE_PIXELS);
-        map.addImage(key, context.getImageData(0, 0, IMAGE_PIXELS, IMAGE_PIXELS), { pixelRatio: 1 });
+        context.drawImage(image, 0, 0, pixels, pixels);
+        map.addImage(key, context.getImageData(0, 0, pixels, pixels), { pixelRatio: IMAGE_RATIO });
         ready.add(key);
         // Without this the aircraft would wait for the next scheduled update, up to two seconds away.
         iconFrame ||= requestAnimationFrame(() => { iconFrame = 0; if (!cancelled) refresh.current?.(); });
       };
-      image.src = glyphImageUrl(item.glyph, item.color, edge());
+      image.src = glyphImageUrl(item.silhouette, item.color, edge(), pixels);
     };
 
     map.addSource("aircraft", { type: "geojson", data: emptyCollection() });
     addLayerInOrder(map, {
       id: LAYERS.aircraft, type: "symbol", source: "aircraft",
       layout: {
-        "icon-image": ["get", "icon"], "icon-size": ["interpolate", ["linear"], ["zoom"], AIRCRAFT_ZOOM_SCALE.fromGlZoom, ["*", ["get", "scale"], AIRCRAFT_ZOOM_SCALE.smallest], AIRCRAFT_ZOOM_SCALE.toGlZoom, ["get", "scale"]], "icon-rotate": ["get", "rot"],
+        "icon-image": ["get", "icon"], "icon-size": ["interpolate", ["linear"], ["zoom"], AIRCRAFT_ZOOM_SCALE.fromGlZoom, AIRCRAFT_ZOOM_SCALE.smallest, AIRCRAFT_ZOOM_SCALE.toGlZoom, 1], "icon-rotate": ["get", "rot"],
         "icon-rotation-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true,
       },
       paint: { "icon-opacity": ["get", "opacity"] },
@@ -108,7 +109,7 @@ export function AircraftGlLayer({ aircraft, theme, previewId, excludeId, exclude
 
       const features: GeoJSON.Feature[] = shown.map((item) => ({
         type: "Feature",
-        properties: { icon: iconKey(item, stroke), rot: item.rotation, scale: item.size / IMAGE_PIXELS, opacity: item.opacity },
+        properties: { icon: iconKey(item, stroke), rot: item.rotation, opacity: item.opacity },
         geometry: { type: "Point", coordinates: [item.lng, item.lat] },
       }));
       source.setData({ type: "FeatureCollection", features });

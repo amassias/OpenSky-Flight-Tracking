@@ -1,7 +1,7 @@
 import type { LiveAircraft, MapTheme } from "../../shared/types";
 import { emergencyInfo } from "../../shared/utils";
 import { positionAge } from "../flights/flightTelemetry";
-import { aircraftGlyph } from "./aircraftGlyph";
+import { aircraftSilhouette, drawnHeading, type AircraftSilhouette } from "./aircraftSilhouette";
 import { mapColors } from "./mapColors";
 import { aircraftGlide, type AircraftGlide } from "./aircraftGlide";
 
@@ -34,11 +34,7 @@ export interface DrawnAircraft {
   rotation: number;
   color: string;
   opacity: number;
-  /** Rendered size in CSS pixels. */
-  size: number;
-  /** Silhouette identity: model or kind. */
-  shape: string;
-  glyph: string;
+  silhouette: AircraftSilhouette;
 }
 
 /** Whether the source already holds the same geometry and paint properties. */
@@ -48,7 +44,7 @@ export function sameAircraftFrame(previous: readonly DrawnAircraft[], next: read
     const before = previous[index];
     return before.id === item.id && before.lat === item.lat && before.lng === item.lng
       && before.rotation === item.rotation && before.color === item.color
-      && before.opacity === item.opacity && before.size === item.size && before.shape === item.shape;
+      && before.opacity === item.opacity && before.silhouette === item.silhouette;
   });
 }
 
@@ -56,7 +52,7 @@ export function sameAircraftFrame(previous: readonly DrawnAircraft[], next: read
 export class AircraftFrames {
   private aircraft: readonly LiveAircraft[] = [];
   private emergencyIds = new Set<string>();
-  private glyphs = new Map<string, Pick<DrawnAircraft, "shape" | "glyph" | "size">>();
+  private silhouettes = new Map<string, AircraftSilhouette>();
 
   constructor(private readonly glide: AircraftGlide = aircraftGlide) {}
 
@@ -64,10 +60,10 @@ export class AircraftFrames {
     if (this.aircraft === aircraft) return;
     this.aircraft = aircraft;
     // The silhouette only changes when a feed brings new identity, so it is resolved here, not per frame.
-    this.glyphs = new Map();
+    this.silhouettes = new Map();
     this.emergencyIds = new Set();
     for (const item of aircraft) {
-      this.glyphs.set(item.icao24, aircraftGlyph(item));
+      this.silhouettes.set(item.icao24, aircraftSilhouette(item));
       if (emergencyInfo(item)) this.emergencyIds.add(item.icao24);
     }
   }
@@ -80,11 +76,11 @@ export class AircraftFrames {
       const shown = this.glide.sample(item, now);
       if (!shown) continue;
       const age = positionAge(item, now);
-      const { shape, glyph, size } = this.glyphs.get(item.icao24)!;
+      const silhouette = this.silhouettes.get(item.icao24)!;
       drawn.push({
-        id: item.icao24, aircraft: item, lat: shown.position[0], lng: shown.position[1], rotation: shown.heading - 90,
+        id: item.icao24, aircraft: item, lat: shown.position[0], lng: shown.position[1], rotation: drawnHeading(silhouette, shown.heading) - 90,
         color: item.icao24 === previewId ? colors.accent : this.emergencyIds.has(item.icao24) ? colors.danger : item.on_ground ? colors.ground : colors.aircraft,
-        opacity: age == null || age > OLD_FIX_SECONDS ? 0.55 : 1, size, shape, glyph,
+        opacity: age == null || age > OLD_FIX_SECONDS ? 0.55 : 1, silhouette,
       });
     }
     return drawn;

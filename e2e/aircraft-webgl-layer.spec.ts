@@ -172,7 +172,7 @@ test('hovering an aircraft on the WebGL layer previews it, and leaving hides the
 
 test('selects a dense-layer aircraft across the date line in the visible world copy', async ({ page }) => {
   await mockApi(page);
-  await page.route('**/api/global-snapshot', route => {
+  await page.route('**/api/global-snapshot*', route => {
     const payload = snapshot();
     const aircraft = payload.aircraft.slice(0, 800).map(row => {
       const copy = [...row];
@@ -206,7 +206,7 @@ test('the layer survives a theme switch', async ({ page }) => {
       queryRenderedFeatures(options: { layers: string[] }): { properties: { icon: string } }[];
     } }).__skytraceMap;
     return map.queryRenderedFeatures({ layers: ['aircraft'] })
-      .map(feature => feature.properties.icon.split('|')[1]);
+      .map(feature => feature.properties.icon.split('|')[2]);
   });
   const aircraftColor = () => page.locator('.app').evaluate(element => getComputedStyle(element).getPropertyValue('--aircraft').trim());
   const before = await aircraftColor();

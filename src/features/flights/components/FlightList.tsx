@@ -44,27 +44,31 @@ interface FlightCardProps {
   selected: boolean;
   onSelect: (flight: Flight) => void;
   onPreview?: (flight: Flight | null) => void;
-  now?: number;
+  live?: boolean;
+  /** Seconds since the last position, only once it is late: a card must not render at every tick. */
+  lateAge?: number | null;
   /** Where distance and direction are measured from; set only when the board is sorted by distance. */
   from?: [number, number] | null;
   fromYou?: boolean;
 }
 
-const FlightCard = memo(function FlightCard({ flight, selected, onSelect, onPreview, now, from, fromYou }: FlightCardProps) {
+function lateAge(flight: Flight, now: number) {
+  const age = positionAge(flight, now);
+  return age != null && age > LATE_AFTER_SECONDS ? age : null;
+}
+
+const FlightCard = memo(function FlightCard({ flight, selected, onSelect, onPreview, live = false, lateAge = null, from, fromYou }: FlightCardProps) {
   useUnits();
   const t = useT();
   const where = from && flight.latitude != null && flight.longitude != null
     ? `${distanceText(distanceKm(from, [flight.latitude, flight.longitude]))} ${compassPoint(bearingDeg(from, [flight.latitude, flight.longitude]))}`
     : null;
-  const age = now == null ? null : positionAge(flight, now);
-  const freshness = age == null ? "unknown" : age > LATE_AFTER_SECONDS ? "delayed" : "recent";
   const status = statusLabel(flight.status, flight.on_ground);
   const time = flight.primary_time ?? flight.first_seen ?? flight.last_seen;
   const emergency = emergencyInfo(flight);
   const trend = flight.on_ground ? null : verticalTrend(flight.vertical_rate);
   const airframe = [flight.registration_source === "schedule" ? null : flight.registration, flight.data_source === "live-nearby" ? null : flight.aircraft_type].filter(Boolean).join(", ");
   const tail = [flight.registration_source === "schedule" || flight.registration === flight.callsign ? null : flight.registration, flight.aircraft_type].filter(Boolean).join(", ");
-  const live = now != null;
   const operator = flight.airline_name || (!live ? airframe : null);
   const flightNumber = flightNumberForCallsign(flight.callsign);
   const model = flight.data_source === "live-nearby" ? aircraftModel(flight.aircraft_type) : null;
@@ -99,7 +103,7 @@ const FlightCard = memo(function FlightCard({ flight, selected, onSelect, onPrev
             // In the live list flying is the rule: only the exceptions are written, screen readers hear all.
             : <span className={live && statusKey === "airborne" ? "sr-only" : `flight-status-label status-text-${statusKey}`}>{status}</span>}
           {live && flight.data_source === "live-nearby" && tail && <span className="mono">{tail}</span>}
-          {now != null && age != null && age > LATE_AFTER_SECONDS && <span className={`flight-position-age freshness-${freshness}`} title={t("list.ageTitle")}>{positionAgeLabel(age)}</span>}
+          {lateAge != null && <span className="flight-position-age freshness-delayed" title={t("list.ageTitle")}>{positionAgeLabel(lateAge)}</span>}
           {where && <span className="flight-bearing mono" title={t(fromYou ? "list.fromYou" : "list.fromCentre")}>{where}</span>}
           {time != null && <span className="flight-time">{formatTime(time)} UTC</span>}
         </span>
@@ -328,7 +332,8 @@ export function FlightList({
           <FlightCard
             key={flightId(flight)}
             flight={flight}
-            now={live ? now : undefined}
+            live={live}
+            lateAge={live ? lateAge(flight, now) : null}
             selected={selectedFlight ? flightId(selectedFlight) === flightId(flight) : false}
             onSelect={onSelect}
             onPreview={onPreview}

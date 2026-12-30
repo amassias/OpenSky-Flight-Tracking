@@ -36,6 +36,8 @@ WEATHER_TTL_SECONDS = 300
 FAA_TTL_SECONDS = 120
 ROUTE_TTL_SECONDS = 6 * 3600
 ROUTE_MISS_TTL_SECONDS = 1800
+# The service did not answer: that says nothing about the route, so ask again soon.
+ROUTE_FAILURE_TTL_SECONDS = 30
 # The public ADS-B point API caps a circle at 250 NM; 150 NM keeps one request
 # per board while giving inbound flights roughly half an hour of warning.
 BOARD_RADIUS_NM = 150
@@ -380,31 +382,34 @@ def callsign_route(callsign: str) -> Optional[List[Dict[str, Any]]]:
         return None
 
     def load():
+        """The airports, and how long to keep the answer."""
         try:
             response = _get(f"https://vrs-standing-data.adsb.lol/routes/{callsign[:2]}/{callsign}.json", timeout=4)
         except requests.RequestException:
-            return None
+            return None, ROUTE_FAILURE_TTL_SECONDS
+        if response.status_code == 404:
+            return None, ROUTE_MISS_TTL_SECONDS
         if response.status_code != 200:
-            return None
+            return None, ROUTE_FAILURE_TTL_SECONDS
         try:
             payload = response.json()
         except ValueError:
-            return None
+            return None, ROUTE_FAILURE_TTL_SECONDS
         airports = [
             {"icao": item.get("icao"), "iata": item.get("iata"), "name": item.get("name"), "city": item.get("location"),
              "latitude": item.get("lat"), "longitude": item.get("lon")}
             for item in payload.get("_airports") or [] if isinstance(item, dict) and item.get("icao")
         ]
-        return airports or None
+        return (airports, ROUTE_TTL_SECONDS) if airports else (None, ROUTE_MISS_TTL_SECONDS)
 
     key = f"route:{callsign}"
     with _cache_lock:
         hit = _cache.get(key)
         if hit and hit[0] > time.time():
             return hit[1]
-    value = load()
+    value, ttl = load()
     with _cache_lock:
-        _cache[key] = (time.time() + (ROUTE_TTL_SECONDS if value else ROUTE_MISS_TTL_SECONDS), value)
+        _cache[key] = (time.time() + ttl, value)
     return value
 
 

@@ -12,7 +12,7 @@ Keep dead reckoning (ADR 0007) and spread each correction over the following sec
 
 Airports are control-tower pins in three sizes. Small ones go first as the map zooms out, and none is left at a continental view. Where two would overlap, the larger stays. The open airport keeps its pin.
 
-Aircraft are solid yellow with a dark edge, one shape per typology when the exact model has no silhouette.
+Aircraft are solid yellow with a dark edge, one shape per class when the type has no drawing ([0026](0026-existing-aircraft-drawings.md)).
 
 ## Consequences
 

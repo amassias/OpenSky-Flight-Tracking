@@ -33,6 +33,19 @@ describe("api.globalSnapshot", () => {
     expect(result.states[0]).toMatchObject({ icao24: "abc123", on_ground: null, time_position: null });
   });
 
+  it("asks for one list per field and reads it, with the aircraft type", async () => {
+    const fetch = vi.fn<(url: URL) => Promise<Response>>(async () => new Response(JSON.stringify({
+      success: true, time: 1_000, fields: ["icao24", "latitude", "longitude", "fix_age", "aircraft_type"],
+      columns: [["abc123", "def456"], [48, 95], [2, 3], [10, 0], ["A320", null]],
+    })));
+    vi.stubGlobal("fetch", fetch);
+    const result = await api.globalSnapshot();
+    expect(fetch.mock.calls[0][0].searchParams.get("layout")).toBe("columns");
+    // The second latitude is impossible, so only that aircraft is dropped.
+    expect(result.states).toHaveLength(1);
+    expect(result.states[0]).toMatchObject({ icao24: "abc123", aircraft_type: "A320", time_position: 990 });
+  });
+
   it("requires position columns and allows a genuinely empty snapshot", async () => {
     const response = (fields: string[]) => new Response(JSON.stringify({ fields, aircraft: [] }));
     const fetch = vi.fn().mockResolvedValueOnce(response(["icao24"])).mockResolvedValueOnce(response(["longitude", "icao24", "latitude"]));

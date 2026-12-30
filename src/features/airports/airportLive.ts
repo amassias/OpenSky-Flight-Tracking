@@ -1,4 +1,4 @@
-import { translate, type Language } from "../../shared/i18n";
+import { translate, type Language, type TranslationKey } from "../../shared/i18n";
 import type { Airport, BoardFlight, BoardPhase, Flight, FlightAwareDetails, FlightMode, LiveAircraft, MetarReport } from "../../shared/types";
 import { ApiError } from "../../shared/api";
 import { distanceKm } from "../../shared/utils";
@@ -99,13 +99,14 @@ export function runwayLength(feet: number | null, units: UnitSystem, language: L
   return units === "metric" ? `${Math.round(feet * 0.3048).toLocaleString(language)} m` : `${feet.toLocaleString(language)} ft`;
 }
 
-const SURFACES: [RegExp, string][] = [
-  [/ASP|BIT|TAR|ASF|MAC/, "Asphalt"], [/CON|PEM|BET|COP/, "Concrete"], [/GRS|GRASS|TURF/, "Grass"],
-  [/GRV|GRAVEL/, "Gravel"], [/DIRT|SAND|SOIL|CLAY/, "Unpaved"], [/WATER/, "Water"],
+const SURFACES: [RegExp, TranslationKey][] = [
+  [/ASP|BIT|TAR|ASF|MAC/, "surface.asphalt"], [/CON|PEM|BET|COP/, "surface.concrete"], [/GRS|GRASS|TURF/, "surface.grass"],
+  [/GRV|GRAVEL/, "surface.gravel"], [/DIRT|SAND|SOIL|CLAY/, "surface.unpaved"], [/WATER/, "surface.water"],
 ];
 export function surfaceName(surface: string | null): string {
   if (!surface) return "—";
-  return SURFACES.find(([pattern]) => pattern.test(surface.toUpperCase()))?.[1] ?? surface;
+  const key = SURFACES.find(([pattern]) => pattern.test(surface.toUpperCase()))?.[1];
+  return key ? translate(key) : surface;
 }
 
 /** A board row as a selectable flight, with this airport filled in as one end of the route. */

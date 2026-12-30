@@ -4,10 +4,10 @@ import type { MapTheme } from "../../../shared/types";
 import { useLanguage } from "../../../shared/i18n";
 import { webglAvailable } from "../aircraftLayer";
 import { toGlZoom } from "../mapCamera";
+import { OPENING_VIEW } from "../openingTraffic";
 import { loadMapLibre, MapContext, type MapHandle } from "../mapHandle";
 
 const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> | <a href="https://opensky-network.org">OpenSky</a>, <a href="https://adsb.fi">adsb.fi</a>, <a href="https://adsb.lol">adsb.lol</a>';
-const DEFAULT_CENTER: [number, number] = [48.5, 2.2];
 
 interface MapCanvasProps {
   theme: MapTheme;
@@ -60,8 +60,8 @@ export function MapCanvas({ theme, initialView, onUnavailable, onReady, onContex
             sources: {},
             layers: [street.landLayer(latest.current.theme)],
           },
-          center: [(view?.center ?? DEFAULT_CENTER)[1], (view?.center ?? DEFAULT_CENTER)[0]],
-          zoom: toGlZoom(view?.zoom ?? 6),
+          center: [view?.center[1] ?? OPENING_VIEW.longitude, view?.center[0] ?? OPENING_VIEW.latitude],
+          zoom: toGlZoom(view?.zoom ?? OPENING_VIEW.zoom),
           minZoom: toGlZoom(1),
           maxZoom: toGlZoom(19),
           dragRotate: false,

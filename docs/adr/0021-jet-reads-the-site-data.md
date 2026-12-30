@@ -6,7 +6,7 @@ Jet only searched the aircraft in view, so "a flight from Marrakech" found no ai
 
 **Cost.** A place search reads at most two timetables per feed and a journey time at most four, within the shared FlightAware budget and its ten-minute cache. The `departed` direction is new: it is the only way to know about flights far from the airport they left.
 
-**Types.** The Global snapshot carries no aircraft type, so a worldwide search by type asks `/api/aircraft-by-type` for the airframes of that type (`data/type-index.json.gz`, built from the aircraft history by `scripts/build_type_index.py`; rebuild it after that history) and matches them by ICAO24 code. An airframe newer than the database is missed, and the answer says only known types are counted.
+**Types.** A worldwide search by type asks `/api/aircraft-by-type` for the airframes of that type (`data/type-index.json.gz`, built from the aircraft history by `scripts/build_type_index.py`; rebuild it after that history) and matches them by ICAO24 code. The Global snapshot carried no type at the time; it does since [ADR 0026](0026-existing-aircraft-drawings.md), but a search by maker or size still needs this list. An airframe newer than the database is missed, and the answer says only known types are counted.
 
 **Limits.** The Global snapshot carries no military flag, so that search still covers the view. A journey time that no timetable lists is an estimate from the distance, and says so. A flight missing from every timetable and board is unknown.
 

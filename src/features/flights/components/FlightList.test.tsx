@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { FlightList } from "./FlightList";
@@ -15,6 +15,23 @@ function renderList() {
 }
 
 describe("FlightList", () => {
+  it("leaves the cards alone while time passes and positions are recent", () => {
+    vi.useFakeTimers();
+    try {
+      let reads = 0;
+      const seen = Date.now() / 1000;
+      const live = Array.from({ length: 20 }, (_, n) => ({
+        icao24: `aaa${100 + n}`, get callsign() { reads++; return `AFR${n}`; }, status: "airborne", latitude: 48, longitude: 2, time_position: seen, data_source: "live-nearby",
+      })) as unknown as Flight[];
+      render(<FlightList flights={live} variant="live" selectedFlight={null} loading={false} hasSearched onSelect={vi.fn()} onRetry={vi.fn()} />);
+      reads = 0;
+      for (let second = 0; second < 10; second++) act(() => { vi.advanceTimersByTime(1_000); });
+      expect(reads).toBe(0);
+      act(() => { vi.advanceTimersByTime(200_000); });
+      expect(document.querySelectorAll(".flight-position-age")).toHaveLength(20);
+    } finally { vi.useRealTimers(); }
+  });
+
   it("shows how many flights a filter keeps and clears it", async () => {
     renderList();
     await userEvent.type(screen.getByRole("textbox", { name: /filter flights/i }), "AFR");

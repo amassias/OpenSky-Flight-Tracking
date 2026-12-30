@@ -25,7 +25,7 @@
   61 used model sprites (nine different source models). This is one dated snapshot,
   not a global coverage estimate. No browser JavaScript errors were reported.
 
-[Source contact sheet](aircraft-silhouettes.png) ·
+The contact sheet of these drawings went with them ([ADR 0026](../adr/0026-existing-aircraft-drawings.md)).
 [Live desktop capture](aircraft-silhouettes-live-desktop.png)
 
 Native theme transitions were allowed to finish before the final browser captures.

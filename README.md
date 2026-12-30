@@ -4,12 +4,14 @@ A live flight tracker. See the aircraft above you, follow a flight on the map, o
 
 [Open the demo](https://opensky-flight-tracking.vercel.app/) · [Run it locally](#run-locally) · [How it works](ARCHITECTURE.md) · [Releases](https://github.com/amassias/OpenSky-Flight-Tracking/releases)
 
-![SkyTrace live aircraft map and traffic list](docs/screenshots/skytrace-desktop-overview.png)
+[![SkyTrace in 50 seconds: the world map, the aircraft drawings, a flight, an airport, the weather, Jet and the phone layout](docs/media/skytrace-film.webp)](https://opensky-flight-tracking.vercel.app/skytrace-film.mp4)
+
+[Watch the film with sound](https://opensky-flight-tracking.vercel.app/skytrace-film.mp4) (50 seconds). It was recorded in the application on 30 December 2026 with real traffic. Emergency codes were neutralised for the recording.
 
 ## Features
 
 - "Above me" sorts the aircraft in view by distance from your location and shows their direction.
-- Yellow silhouettes distinguish aircraft types on the live map. The map shows trails, filters and alerts for the 7500, 7600 and 7700 emergency squawks.
+- Each aircraft on the live map is a yellow drawing of its own type: 172 drawings cover 823 type codes, from a Cessna 172 to an A380, plus helicopters, gliders and drones. An aircraft whose type is unknown gets a neutral shape. The map shows trails, filters and alerts for the 7500, 7600 and 7700 emergency squawks.
 - A flight panel shows the route, altitude, speed, a link to seat maps when available, sun side, weather at the destination, a photo, the airframe history and a trace replay. Eligible traces export to GPX and CSV.
 - Search takes a callsign, a flight number (`AF1234` finds `AFR1234`), a registration, a type, an airline or an airport. Type and airline search cover the aircraft in view.
 - Airport boards separate departures, arrivals, history and airport details. FlightAware schedules require a configured account. When OpenSky history is unavailable, the board labels nearby live traffic as a separate feed.
@@ -45,15 +47,21 @@ Worldwide traffic comes from OpenSky through a GitHub Actions publisher that tar
 
 ## Screenshots
 
-These screenshots show the December 2026 interface with live aircraft.
+These screenshots show the December 2026 interface in its dark theme, with live aircraft. `T` switches to the light map.
+
+![Live map over the Channel with the traffic list](docs/screenshots/skytrace-desktop-overview.png)
 
 ![A selected aircraft, its live map position and flight detail panel](docs/screenshots/skytrace-desktop-selected-flight.png)
 
 ![Unified aircraft and airport search](docs/screenshots/skytrace-desktop-search.png)
 
-![Paris CDG airport board with a labelled live fallback](docs/screenshots/skytrace-desktop-airport-board.png)
+![Paris CDG airport board built from live traffic](docs/screenshots/skytrace-desktop-airport-board.png)
 
-![SkyTrace light map with live aircraft](docs/screenshots/skytrace-desktop-light.png)
+![Winds aloft forecast over the North Atlantic](docs/screenshots/skytrace-desktop-weather.png)
+
+![Jet lists the flights from Paris to New York](docs/screenshots/skytrace-desktop-jet.png)
+
+![Satellite view around Paris](docs/screenshots/skytrace-desktop-satellite.png)
 
 ![Selected aircraft on a phone](docs/screenshots/skytrace-mobile-selected.png)
 
@@ -143,7 +151,9 @@ Unit and end-to-end tests use fixed API responses and spend no OpenSky credits. 
 
 ## License
 
-MIT.
+MIT, except the aircraft drawings.
+
+The drawings in `data/aircraft-silhouettes` and `public/aircraft-silhouettes` come from RexKramer1 and contributors and are licensed under [GPL-3.0](data/aircraft-silhouettes/GPL-3.0.txt). [Their notes](data/aircraft-silhouettes/README.md) give the source and the changes made.
 
 Interface icons are from [Font Awesome Free](https://fontawesome.com) (solid set) by Fonticons, Inc., licensed under [CC BY 4.0](https://fontawesome.com/license/free). Regenerate them with `node scripts/build-icons.mjs <fontawesome-free-web-folder>`.
 

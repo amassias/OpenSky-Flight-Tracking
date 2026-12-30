@@ -1,13 +1,16 @@
-import { translate } from "../../shared/i18n";
+import { getLanguage, translate } from "../../shared/i18n";
 import type { AirframeEntry } from "../../shared/types";
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS = {
+  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  fr: ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."],
+};
 
 /** "2021-06" becomes "Jun 2021"; "2022-08-09" becomes "9 Aug 2022". */
 export function formatHistoryDate(value: string | null | undefined): string | null {
   if (!value) return null;
   const [year, month, day] = value.split("-");
-  const name = MONTHS[Number(month) - 1];
+  const name = MONTHS[getLanguage()][Number(month) - 1];
   if (!year || !name) return null;
   return day ? `${Number(day)} ${name} ${year}` : `${name} ${year}`;
 }
@@ -26,7 +29,7 @@ export function describePeriod(entry: AirframeEntry, latestSnapshot?: string | n
     return to ? translate("history.until", { date: to }) : translate("history.noDates");
   }
   if (entry.to === null) return translate("history.seen", { from: from ?? "…", to: formatHistoryDate(latestSnapshot) ?? translate("history.latest") });
-  return from === to ? `Seen in ${from}` : `Seen ${from} – ${to}`;
+  return from === to ? translate("history.seenIn", { date: from ?? "…" }) : translate("history.seen", { from: from ?? "…", to: to ?? "…" });
 }
 
 export function entryTitle(entry: AirframeEntry): string {

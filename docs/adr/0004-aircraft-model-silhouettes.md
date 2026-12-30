@@ -1,6 +1,6 @@
 # 0004. Generate model silhouettes offline
 
-Status: accepted (2026-10-17)
+Status: superseded by [0026](0026-existing-aircraft-drawings.md) (2026-12-30). Accepted 2026-10-17.
 
 ## Context
 

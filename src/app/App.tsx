@@ -19,7 +19,7 @@ import { FlightMap } from "../features/map/components/FlightMap";
 import { JetIcon } from "../features/jet/JetIcon";
 import { MapDock, type DockItem, type MapMenu } from "../features/map/components/MapDock";
 import { shownWidgets, type WidgetPreferences } from "../features/widgets/widgetCatalogue";
-import { replayBounds, replayPoints, startReplay, stopReplay, useReplay } from "../features/flights/replay";
+import { replayBounds, replayPoints, startReplay, stopReplay, useReplayActive } from "../features/flights/replay";
 import { useWeatherCount } from "../features/weather/weatherState";
 import { PANEL_SPRING, LEAVE, SHEET_SPRING } from "../shared/springs";
 import { OmniSearch } from "./components/OmniSearch";
@@ -167,7 +167,7 @@ export function App() {
     setLiveFallbackSnapshot({ data, airportIcao });
   }, []);
 
-  const health = useQuery({ queryKey: ["health"], queryFn: ({ signal }) => api.health(signal), retry: false });
+  const health = useQuery({ queryKey: ["health"], queryFn: ({ signal }) => api.health(signal), retry: false, refetchInterval: query => query.state.status === "error" ? 30_000 : false });
   const initialCode = initialParams.get("airport");
   const initialAirport = useQuery({
     queryKey: ["initial-airport", initialCode],
@@ -186,13 +186,16 @@ export function App() {
   // Start the map feed while the health probe is still in flight. Production
   // can serve a live fallback even when the probe itself is cold; if the
   // probe later confirms that live data is disabled, the map effect aborts.
-  const liveAvailable = health.data?.live_available ?? health.data?.credentials_configured ?? health.isPending;
+  // A probe that fails says nothing about the feed: only an explicit "no" stops it.
+  const liveAvailable = health.data?.live_available ?? health.data?.credentials_configured ?? true;
 
   useEffect(() => {
     if (restoredAirport.current) return;
 
+    if (request) { restoredAirport.current = true; return; }
     if (initialCode) {
-      if (initialAirport.isLoading) return;
+      // A failed lookup keeps the link: the notice on the map offers to try again.
+      if (initialAirport.isLoading || initialAirport.isError) return;
       const fromUrl = initialAirport.data?.find((airport) => airport.icao === initialCode.toUpperCase());
       if (fromUrl) {
         restoredAirport.current = true;
@@ -208,7 +211,7 @@ export function App() {
       restoredAirport.current = true;
       setHomeAirport(recent[0] || popular.data.find((airport) => airport.icao === "LFPG") || popular.data[0]);
     }
-  }, [date, initialAirport.data, initialAirport.isLoading, initialCode, mode, popular.data, recent, setTrafficOpen]);
+  }, [date, initialAirport.data, initialAirport.isError, initialAirport.isLoading, initialCode, mode, popular.data, recent, request, setTrafficOpen]);
 
   const flights = useQuery({
     queryKey: ["flights", request?.airport.icao, request?.date, request?.mode],
@@ -222,7 +225,9 @@ export function App() {
   useEffect(() => {
     const requestedIcao24 = initialParams.get("icao24");
     if (restoredFlight.current || !requestedIcao24 || selectedFlight || !flights.data?.flights.length) return;
-    const match = flights.data.flights.find((flight) => flight.icao24 === requestedIcao24.toLowerCase());
+    // An airframe can leave the same airport twice in a day: the time in the link says which flight.
+    const sameAirframe = flights.data.flights.filter((flight) => flight.icao24 === requestedIcao24.toLowerCase());
+    const match = sameAirframe.find((flight) => flight.primary_time === Number(initialParams.get("time"))) ?? sameAirframe[0];
     if (match) { restoredFlight.current = true; setSelectedFlight(match); }
   }, [flights.data, initialParams, selectedFlight]);
 
@@ -254,7 +259,8 @@ export function App() {
     queryKey: ["flight-route", selectedFlight?.callsign],
     queryFn: ({ signal }) => api.flightRoute(selectedFlight!.callsign, signal),
     enabled: Boolean(selectedFlight?.callsign && /^[A-Z]{3}[A-Z0-9]{1,5}$/i.test(selectedFlight.callsign)) && selectedFlight?.data_source !== "scheduled" && selectedFlight?.data_source !== "opensky" && !selectedFlight?.primary_time,
-    staleTime: 15 * 60_000, gcTime: 30 * 60_000, retry: false,
+    // "No route" may only mean that the route service did not answer: ask again at the next opening.
+    staleTime: query => query.state.data?.departure_airport || query.state.data?.arrival_airport ? 15 * 60_000 : 30_000, gcTime: 30 * 60_000, retry: false,
   });
 
   const flightInfo = useQuery({
@@ -270,7 +276,7 @@ export function App() {
     retry: false,
   });
 
-  const selectedFix = useSelectedFix(selectedFlight, liveEnabled && liveAvailable);
+  const selectedFix = useSelectedFix(selectedFlight, liveEnabled && liveAvailable, flightInfo.data);
 
   // The selected aircraft keeps reporting after the click. Only a flight picked
   // from the live map or board is the current one; a recorded flight from an
@@ -287,7 +293,7 @@ export function App() {
 
   const { track, currentTrack, trackLoading, retryTrack } = useFlightTrack(detailsFlight, liveSelected);
   const replayable = useMemo(() => replayBounds(replayPoints(currentTrack?.track.path)), [currentTrack]);
-  const replaying = useReplay().active;
+  const replaying = useReplayActive();
 
   // Only the selected aircraft is looked up, never every marker, to keep the
   // photo provider's traffic reasonable. The registration usually arrives a
@@ -309,11 +315,13 @@ export function App() {
     const openingSharedFlight = Boolean(sharedIcao24 && !restoredFlight.current);
     urlTracksMapRef.current = !request && !selectedFlight && !openingSharedFlight;
     const query = buildUrlQuery({ request, airportView, selectedFlight, openingSharedFlight, sharedIcao24, view: latestViewRef.current ?? mapView, filters: sharedFilters ?? undefined, replayTime });
+    // The airport of the link could not be read yet: keep it for the next try or a reload.
+    if (initialCode && !restoredAirport.current && !request && !selectedFlight) return;
     const next = query ? `${window.location.pathname}?${query}` : window.location.pathname;
     // Follow mode settles the map every second; Safari throttles (and throws
     // on) frequent replaceState calls, so skip the ones that change nothing.
     if (next !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(null, "", next);
-  }, [airportView, latestViewRef, mapView, replayTime, request, selectedFlight, sharedFilters, sharedIcao24, urlTracksMapRef]);
+  }, [airportView, initialAirport.isError, initialCode, latestViewRef, mapView, replayTime, request, selectedFlight, sharedFilters, sharedIcao24, urlTracksMapRef]);
 
   const titleAirport = request ? request.airport.iata || request.airport.icao : null;
   useEffect(() => {
@@ -396,17 +404,22 @@ export function App() {
     const permission = Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission;
     setWatchNotify(permission === "granted");
   }, [setWatchNotify, watchNotify]);
-  useWatchAlerts(watchlist, liveStates, useCallback((event) => {
+  useWatchAlerts(watchlist, liveFallbackSnapshot ? liveStates : null, useCallback((event) => {
     const message = translate(`watch.${event.kind}`, { label: event.label, code: event.detail ?? "" });
     setToast(message);
     if (watchNotify && document.hidden && typeof Notification !== "undefined" && Notification.permission === "granted") {
       new Notification("SkyTrace", { body: message, tag: `skytrace-${event.icao24}-${event.kind}` });
     }
   }, [setToast, watchNotify]));
-  const filteredLive = useMemo(
-    () => filterAircraft(liveStates, deferredFilters).map((flight) => ({ ...withNewerFix(flight, detailsFlight), data_source: "live-nearby" as const })),
-    [deferredFilters, detailsFlight, liveStates],
+  const matchingLive = useMemo(
+    () => filterAircraft(liveStates, deferredFilters).map((flight) => ({ ...flight, data_source: "live-nearby" as const })),
+    [deferredFilters, liveStates],
   );
+  // Only the selected aircraft changes with its own position updates; the other cards keep their identity.
+  const filteredLive = useMemo(() => matchingLive.map((flight) => {
+    const latest = withNewerFix(flight, detailsFlight);
+    return latest === flight ? flight : { ...latest, data_source: "live-nearby" as const };
+  }), [detailsFlight, matchingLive]);
   const filtersActive = activeFilterCount(deferredFilters) > 0;
 
   // Airport board: recorded movements, falling back to the live map around
@@ -740,6 +753,10 @@ export function App() {
         {sharedIcao24 && !restoredFlight.current && initialParams.get("scheduled") !== "1" && <div className="shared-flight-notice" role="status">
           <strong>{sharedFlight.isError ? t("app.sharedDown") : t("app.sharedOpening")}</strong>
           {sharedFlight.isError && <><p>{readableApiError(sharedFlight.error)}</p><button type="button" className="text-button" onClick={() => sharedFlight.refetch()}>{t("alerts.retry")}</button></>}
+        </div>}
+        {initialAirport.isError && !sharedIcao24 && !request && !selectedFlight && <div className="shared-flight-notice" role="status">
+          <strong>{t("app.sharedAirportDown", { code: initialCode!.toUpperCase() })}</strong>
+          <p>{readableApiError(initialAirport.error)}</p><button type="button" className="text-button" onClick={() => initialAirport.refetch()}>{t("alerts.retry")}</button>
         </div>}
         {!(mapExpanded || mobile && dockOpen && sheetExpanded) && <MapDock items={dockItems} menu={mapMenu} onMenuChange={setMapMenu} />}
 
