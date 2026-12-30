@@ -248,10 +248,51 @@ it("keeps all airport candidates for a code follow-up without selecting one", as
   const jet = await panel();
   await jet.ask("Doha IATA code");
   await jet.ask("ICAO code");
-  const reply = [...document.querySelectorAll(".jet-answer article p")].at(-1)?.textContent;
-  expect(reply).toContain("OTHH");
-  expect(reply).toContain("OTBD");
-  expect(reply).toContain("Hamad International");
+  expect([...document.querySelectorAll(".jet-options li")].map((item) => item.textContent)).toEqual(["Doha InternationalDIA, Qatar", "Hamad InternationalDOH, Doha, Qatar"]);
+});
+
+const paris = { ...place("LFPG", "CDG", "Charles de Gaulle International Airport"), city: "Paris", airport_type: "large_airport", scheduled_service: true } as Airport;
+const replies = () => [...document.querySelectorAll(".jet-answer article p")].map((p) => p.textContent?.trim());
+
+it.each(["open up chales de gaulles airport", "open up charles de gaulle airport", "aéroport charles de gaulles", "hey jet can you pull up chales de gaulles airpot please", "emmène-moi à l’aéroport chales de gaulle stp"])("finds the airport meant by “%s”", async (question) => {
+  vi.spyOn(api, "searchAirports").mockImplementation(async (q) => /^cha\w+ de gaul\w*$/.test(q) ? [{ ...paris, match: q === "charles de gaulle" ? "name" : "close" } as Airport] : []);
+  const jet = await panel();
+  await jet.ask(question);
+  expect(replies().at(-1)).toContain("CDG / LFPG");
+  // The conversation keeps the question as it was typed.
+  expect(document.querySelector(".jet-answer")?.textContent).toContain(question);
+});
+
+it("asks which airport is meant, and a press on one finishes the question", async () => {
+  const lyon = { ...place("LFLL", "LYS", "Lyon Saint-Exupery"), city: "Lyon" };
+  const search = vi.spyOn(api, "searchAirports").mockImplementation(async (q) => q.toUpperCase() === "LYS" ? [{ ...lyon, match: "code" } as Airport]
+    : q === "lyom" ? [{ ...lyon, match: "similar" }, { ...nice, match: "similar" }] as Airport[] : []);
+  const jet = await panel();
+  await jet.ask("open up lyom airport");
+  expect(replies().at(-1)).toBe("Which airport do you mean?");
+  fireEvent.click(screen.getByRole("button", { name: /Lyon Saint-Exupery/ }));
+  await waitFor(() => expect(replies().at(-1)).toContain("LYS / LFLL"));
+  expect(search).toHaveBeenCalledWith("lys", expect.anything());
+  // Answered: the choices are gone.
+  expect(document.querySelector(".jet-options")).toBeNull();
+});
+
+it("offers a doubtful place in a flight or weather question too", async () => {
+  vi.spyOn(api, "searchAirports").mockImplementation(async (q) => q.includes("lyom") ? [{ ...bordeaux, match: "similar" } as Airport] : []);
+  vi.spyOn(api, "globalSnapshot").mockRejectedValue(Error("offline"));
+  const jet = await panel();
+  for (const question of ["météo à lyom", "trouve un vol vers lyom"]) {
+    await jet.ask(question);
+    expect(replies().at(-1)).toBe("Tu parles de celui-ci ?");
+    expect(screen.getByRole("button", { name: /^Bordeaux/ })).toBeTruthy();
+  }
+});
+
+it("does not take ordinary words for a mistyped airport without asking", async () => {
+  vi.spyOn(api, "searchAirports").mockResolvedValue([{ ...bordeaux, match: "close" } as Airport]);
+  const jet = await panel();
+  await jet.ask("pilote");
+  expect(replies().at(-1)).toBe("Do you mean this one?");
 });
 
 it("reports which route could not be verified and keeps both ends for a reversal", async () => {

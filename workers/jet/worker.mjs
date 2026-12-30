@@ -45,23 +45,36 @@ ACTION {"do":"emergencies"} - aircraft squawking 7500, 7600 or 7700 right now, w
 ACTION {"do":"hazards"} - SIGMET/AIRMET warnings in force; add "volcanoes":true for volcanoes.
 ACTION {"do":"history","query":"CN-ROE"} - the recent flights of one aircraft.
 ACTION {"do":"day","airport":"marrakech","direction":"departure","ago":1} - flights observed at an airport one day; ago is days back, 0 for today.`;
+/** Only a page that draws the choices sends `ask`: an older one would not understand the reply. */
+const CAN_ASK = `Visitors type fast. Read typos, missing accents, words spelled by ear, slang and mixed languages as what they most likely mean, and write names correctly in actions: "chales de gaulles" is Charles de Gaulle, "bordo" is Bordeaux. When one meaning is clearly the likeliest, act on it or answer it at once. Never reply that you did not understand, and never ask in words.
+A city is precise enough to look for flights, weather or a trip there. When no other action fits because two or more meanings are really plausible, when the subject is missing, or when SkyTrace can only do something close to what is asked, offer the choices. Reply with nothing but:
+ACTION {"do":"ask","question":"...","options":["...","..."]}
+2 to 4 options, in the visitor's language, at most 60 characters each. Each option is a complete request that stands on its own and that SkyTrace can carry out: open a named airport, weather at a named place, flights to or from a named place, find an aircraft by type or airline, change the map.
+Q: chui perdu tu proposes quoi A: ACTION {"do":"ask","question":"Par quoi on commence ?","options":["Trouve un A380 en vol","Quel est l'avion le plus rapide ?","Affiche la pluie sur la carte"]}
+Q: open the airport in Washington A: ACTION {"do":"ask","question":"Which Washington airport?","options":["Open Dulles airport","Open Reagan National airport"]}`;
 /** "How do I filter?" asks for an explanation, not for the filter. */
 const EXPLAIN = /^\s*(?:comment|pourquoi|c.est quoi|qu.est|how|why|what is|what's)\b/i;
 /** "C'est quoi le plus gros ?" may still be about the aircraft in view; how and why never are. */
 const HOW_OR_WHY = /^\s*(?:comment|pourquoi|how(?! many)|why)\b/i;
 const WANTS_DETAIL = /d[eé]tail|d[eé]veloppe|en savoir plus|longuement|more about|in depth|explique|explain|d[eé]code|d[eé]crypte|metar|\btaf\b/i;
 const models = [
-  "@cf/mistralai/mistral-small-3.1-24b-instruct",
+  "@cf/google/gemma-4-26b-a4b-it",
+  "@cf/openai/gpt-oss-120b",
   "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-  "@cf/meta/llama-4-scout-17b-16e-instruct",
 ];
+/** Both of the first models can think before they answer: one is told not to, the other needs room for it. */
+const tuned = (model, input) => {
+  if (model.includes("gemma")) return { ...input, chat_template_kwargs: { enable_thinking: false } };
+  if (model.includes("gpt-oss")) return { ...input, max_tokens: input.max_tokens + 500, reasoning_effort: "low" };
+  return input;
+};
 
 // Keep the three attempts within the client's 18 s deadline.
 async function generate(ai, model, input) {
   let timer;
   try {
     const result = await Promise.race([
-      ai.run(model, input),
+      ai.run(model, tuned(model, input)),
       new Promise((_, reject) => {
         timer = setTimeout(() => reject(new Error("Model timeout")), 5000);
       }),
@@ -127,13 +140,18 @@ function groundWeather(report) {
 }
 
 /** The same validation boundary applies to streaming and legacy JSON replies. */
-function validated(answer, { mayAct, maySearch, mayRead, lookup }) {
+function validated(answer, { mayAct, maySearch, mayRead, mayAsk, lookup }) {
   if (!answer?.trim()) return null;
   answer = answer.trim();
   if (!/\bACTION\b\s*\{/.test(answer)) return /^ACTION\b/i.test(answer) ? null : { answer };
   const action = readAction(answer);
   if (action?.do === "lookup")
     return lookup && ["conditions", "departure", "arrival", "board"].includes(action.feed) ? { action } : null;
+  if (action?.do === "ask") {
+    const short = (text, limit) => typeof text === "string" && text.trim() && text.length <= limit && !/[<>{}\n]/.test(text);
+    return mayAsk && short(action.question, 160) && Array.isArray(action.options) && action.options.length > 1 && action.options.length < 5
+      && action.options.every((option) => short(option, 80)) ? { action } : null;
+  }
   if (action?.do === "search") return maySearch ? { action } : null;
   if (["trip", "aircraft", "emergencies"].includes(action?.do)) return mayRead ? { action } : null;
   return action && mayAct ? { action } : null;
@@ -175,9 +193,9 @@ function streamReply(request, env, input, permissions, headers, fallback) {
           if (cancelled || request.signal?.aborted) break;
           let answer = "", sent = 0, finished = false, truncated = false, timer;
           try {
-            // Mistral's production SSE currently drops digit tokens even though
-            // its JSON output preserves them. Accuracy takes precedence over streaming.
-            if (model === models[0]) {
+            // Only the last model streams: the first two answer in a second or two, and their
+            // thinking must never reach the visitor. A whole reply also keeps every digit.
+            if (model !== models.at(-1)) {
               const result = validated(await generate(env.AI, model, input), permissions);
               if (result) { send(result); return; }
               continue;
@@ -320,6 +338,7 @@ export default {
       const mayAct = !comparison && !report && (body.can === "act") && !EXPLAIN.test(body.question);
       const maySearch = !comparison && !report && body.can === "act" && body.search === true && !HOW_OR_WHY.test(body.question);
       const mayRead = !comparison && !report && body.data === true;
+      const mayAsk = !comparison && !report && body.ask === true;
       const weather = body.context?.airport?.weather;
       const supplied = /\btaf\b/i.test(body.question) ? weather?.rawTaf : weather?.rawMetar;
       const lookup = body.lookup === true && !comparison && !(report && supplied);
@@ -331,12 +350,12 @@ export default {
         temperature: 0.2,
         messages: [
           { role: "system", content: [instructions, !mayAct ? CANNOT_ACT : maySearch ? CAN_ACT_AND_SEARCH : CAN_ACT,
-            ...(maySearch ? [CAN_SEARCH] : []), ...(mayRead ? [CAN_READ] : []), ...(lookup ? ['For missing airport data, request one read-only lookup instead of opening the map. Reply only ACTION {"do":"lookup","place":"Bordeaux","feed":"conditions"}. Use only a place from the question or recent context. Omit place for the airport in observations. Choose feed conditions (weather, runways, frequencies), departure, arrival or board (both). Never request a feed already provided.'] : []), ...factsFor(body.question, body.context?.flight?.type)].join("\n") },
+            ...(maySearch ? [CAN_SEARCH] : []), ...(mayRead ? [CAN_READ] : []), ...(mayAsk ? [CAN_ASK] : []), ...(lookup ? ['For missing airport data, request one read-only lookup instead of opening the map. Reply only ACTION {"do":"lookup","place":"Bordeaux","feed":"conditions"}. Use only a place from the question or recent context. Omit place for the airport in observations. Choose feed conditions (weather, runways, frequencies), departure, arrival or board (both). Never request a feed already provided.'] : []), ...factsFor(body.question, body.context?.flight?.type)].join("\n") },
           ...history,
           { role: "user", content: `observations: ${JSON.stringify(observations)}\n\nquestion: ${body.question}` },
         ],
       };
-      const permissions = { mayAct, maySearch, mayRead, lookup };
+      const permissions = { mayAct, maySearch, mayRead, mayAsk, lookup };
       if (body.stream === true) return streamReply(request, env, input, permissions, headers, body.fallback === true);
       let unavailable;
       for (const model of models) {

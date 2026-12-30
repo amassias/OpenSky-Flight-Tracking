@@ -33,7 +33,7 @@ test("uses both backups in order for model errors and empty replies", async () =
   assert.equal((await response.json()).answer, "Hello");
   assert.deepEqual(
     tried.map((m) => m.split("/").pop()),
-    ["mistral-small-3.1-24b-instruct", "llama-3.3-70b-instruct-fp8-fast", "llama-4-scout-17b-16e-instruct"],
+    ["gemma-4-26b-a4b-it", "gpt-oss-120b", "llama-3.3-70b-instruct-fp8-fast"],
   );
 });
 test("never retries shared quota, throttling or content blocks", async () => {
@@ -312,10 +312,33 @@ test("a stream cut by the token limit ends as incomplete", async () => {
       headers: { origin: "http://127.0.0.1:4173", "content-type": "application/json" },
       body: JSON.stringify({ question: "Explain a holding pattern", stream: true }) }),
     { LIMIT: { limit: async () => ({ success: true }) }, AI: { run: async (model) => {
-      if (model.includes("mistral")) throw Error("model unavailable");
+      if (!model.includes("llama")) throw Error("model unavailable");
       return sse([{ response: "A holding pattern is" }, { choices: [{ finish_reason: "length", delta: {} }] }]);
     } } },
   );
   const frames = (await response.text()).trim().split("\n").map((line) => JSON.parse(line));
   assert.deepEqual(frames.at(-1), { reason: "incomplete" });
+});
+
+test("offers choices only to a page that can draw them, and checks their shape", async () => {
+  const ask = { do: "ask", question: "Which Washington airport?", options: ["Open Dulles airport", "Open Reagan National airport"] };
+  const body = async (action, fields) => {
+    const response = await worker.fetch(new Request("https://jet.test/ask", {
+      method: "POST", headers: { Origin: "http://localhost:5173", "Content-Type": "application/json" },
+      body: JSON.stringify({ question: "open the airport in Washington", can: "act", search: true, ...fields }),
+    }), { AI: { run: async () => ({ response: "ACTION " + JSON.stringify(action) }) }, LIMIT: { limit: async () => ({ success: true }) } });
+    return response.json();
+  };
+  assert.deepEqual((await body(ask, { ask: true })).action, ask);
+  assert.equal((await body(ask, {})).action, undefined);
+  for (const wrong of [{ options: ["one"] }, { options: ["a", "<b>"] }, { options: "ab" }, { question: "" }, { options: ["a", "b", "c", "d", "e"] }])
+    assert.equal((await body({ ...ask, ...wrong }, { ask: true })).action, undefined);
+});
+test("keeps the first model from thinking and gives the second room for it", async () => {
+  const seen = [];
+  await call(async (model, input) => { seen.push(input); throw Error("model unavailable"); });
+  assert.deepEqual(seen[0].chat_template_kwargs, { enable_thinking: false });
+  assert.equal(seen[1].reasoning_effort, "low");
+  assert.equal(seen[1].max_tokens, seen[0].max_tokens + 500);
+  assert.equal(seen[2].chat_template_kwargs, undefined);
 });

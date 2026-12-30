@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import type { Airport } from "../../shared/types";
 import type { Criteria } from "./criteria";
+import type { Choice } from "./understand";
 
 /** Both ends of a flight, as an airport board observed them. */
 export interface BoardRoute {
@@ -36,6 +37,8 @@ export interface Turn {
   result?: { icao24: string; callsign: string; label: string; details: string; route?: BoardRoute };
   /** The next best ones, each with its own card. */
   others?: NonNullable<Turn["result"]>[];
+  /** What to answer, when Jet asks. */
+  choices?: Choice[];
   /** Two airports side by side, from their own reports. */
   table?: { columns: string[]; rows: { label: string; values: string[] }[] };
   /** Found in the view: "another one" looks there again rather than across the world. */

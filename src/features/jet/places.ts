@@ -9,9 +9,9 @@ export const normalize = (text: string) =>
     .replace(/[\u0300-\u036f]/g, "")
     .trim();
 
-/** The search ranks its hits. A partial one is a guess, and Jet does not fly the map to a guess. */
+/** The search ranks its hits. A partial or doubtful one is a guess, and Jet does not fly the map to a guess. */
 export function pickAirport(hits: readonly Airport[]): Airport | undefined {
-  return hits.find((airport) => airport.match !== "partial");
+  return hits.find((airport) => airport.match !== "partial" && airport.match !== "similar");
 }
 
 const NOT_PLACES =

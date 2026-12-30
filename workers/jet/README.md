@@ -13,7 +13,7 @@ With `lookup: true`, the Worker may request airport conditions, arrivals, depart
 
 ## Model availability
 
-Jet tries Cloudflare Workers AI first. It can switch between Cloudflare models when a model is unavailable. A known quota, throttle or authentication failure skips the remaining Cloudflare models. If the visitor has allowed other providers and a key is configured, Jet then tries Groq, SambaNova and a self-hosted Ollama server in that order. A safety refusal stops the chain. Jet never combines partial answers from different providers.
+Jet tries Cloudflare Workers AI first. The first model is Gemma 4 26B, then gpt-oss-120b, then Llama 3.3 70B when one is unavailable. A typical question measured 23 neurons with Gemma and 81 with gpt-oss, out of 10,000 free per day. A known quota, throttle or authentication failure skips the remaining Cloudflare models. If the visitor has allowed other providers and a key is configured, Jet then tries Groq, SambaNova and a self-hosted Ollama server in that order. A safety refusal stops the chain. Jet never combines partial answers from different providers.
 
 Each provider has its own limits. No provider guarantees continuous availability. If all attempts fail, the browser keeps its local commands and retries after a pause. An earlier timed-out Cloudflare job may still consume neurons.
 

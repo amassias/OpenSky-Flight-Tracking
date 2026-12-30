@@ -25,7 +25,7 @@ import { askModel, paused, quotaExhausted, resetOnlinePause } from "./askModel";
 import { airportTopic, buildContext, wanted } from "./context";
 import { Conversation } from "./Conversation";
 import { fromProposal, isAgain, opensLast, parse, type Criteria } from "./criteria";
-import { airportIdentity, countryCode, findPlace } from "./airportSearch";
+import { airportIdentity, bare, cityOf, countryCode, findPlace, placeWithin } from "./airportSearch";
 import { boardOf } from "./destinations";
 import { regionOf } from "./regions";
 import { HEAVIEST, toFilters } from "./search";
@@ -43,6 +43,7 @@ import { comparisonPlaces, normalize, pickAirport, placeAsked } from "./places";
 import { routeQuery, withoutBlanks } from "./route";
 import { pickScene, topicScene, type Scene } from "./scene";
 import { useJetText, jetText } from "./text";
+import { airportChoice, fromAsk, lookalikes, plainly, withPlace, type Choice, type Doubt } from "./understand";
 import type { Airport, Flight, TrackPoint } from "../../shared/types";
 import { NO_FILTERS, activeFilterCount, filterAircraft, type MapFilters } from "../map/mapFilters";
 import "./panel.css";
@@ -66,7 +67,7 @@ interface Props {
 }
 
 /** A suggestion: a question to ask, or a change the page makes itself. */
-interface Choice {
+interface Starter {
   icon: LineIconName;
   label: string;
   ask: string;
@@ -103,7 +104,7 @@ export default function JetPanel({
   const [fallback, setFallback] = usePersistentState("skytrace-jet-providers", false);
   const history = useHistory();
   const { turns } = history;
-  const append = (turn: Turn) => history.append({ ...turn, selected: airport?.icao, open: flight?.icao24 });
+  const record = (turn: Turn) => history.append({ ...turn, selected: airport?.icao, open: flight?.icao24 });
   const client = useQueryClient();
   const [browsing, browse] = useState(false);
   const cardRequest = useRef<AbortController | null>(null);
@@ -187,8 +188,8 @@ export default function JetPanel({
   // The card of the last result fetches this route; reading it here costs no extra request.
   const shownRoute = useQuery({ ...routeQuery(last?.result?.callsign), enabled: false }).data;
   const choices = suggestions();
-  function suggestions(): Choice[] {
-    const list: Choice[] = [];
+  function suggestions(): Starter[] {
+    const list: Starter[] = [];
     if (last?.hidden && activeFilterCount(filters)) list.push({ icon: "filter", label: t("clear"), ask: t("clear") });
     if (last?.again) list.push({ icon: "next", label: t("another"), ask: t("another") });
     if (about) list.push({ icon: "place", label: t("open", { code: about.iata || about.icao }), ask: t("open", { code: about.iata || about.icao }) });
@@ -246,7 +247,7 @@ export default function JetPanel({
       ?? (replaying ? undefined : await readAgain({ icao24: target.icao24, callsign: target.callsign, aircraft_type: target.details }, signal));
     if (signal.aborted) return;
     if (match && !replaying) openFlight(match);
-    else append({ question, answer: words(replaying ? "replaying" : available ? "noLonger" : "unavailable"), date: Date.now(), fr: turn.fr, notice: true });
+    else record({ question, answer: words(replaying ? "replaying" : available ? "noLonger" : "unavailable"), date: Date.now(), fr: turn.fr, notice: true });
   }
   /** The flight a question points at without naming it: the open one, else the one Jet just showed. */
   async function pointedAt(question: string, signal: AbortSignal, resolveNamed: boolean): Promise<Flight | null> {
@@ -277,7 +278,7 @@ export default function JetPanel({
   }
 
   /** What the model gets to see: the screen, plus the airport the question is about. */
-  async function gather(question: string, subjectFlight: Flight | null, signal: AbortSignal, lookup?: { feed: string; place?: string }) {
+  async function gather(question: string, subjectFlight: Flight | null, signal: AbortSignal, lookup?: { feed: string; place?: string }, unsure?: Doubt[]) {
     const needs = wanted(question);
     const addresses = comparisonPlaces(question);
     const flightSpecific = !!flightAsked(question) && !/\b(?:metar|taf|meteo|weather|airport|aeroport)\b/.test(normalize(question));
@@ -297,9 +298,14 @@ export default function JetPanel({
       if (places.length) { subject = undefined; setAbout(null); }
       for (const place of places) {
         signal.throwIfAborted();
-        const hit = pickAirport(await api.searchAirports(place, signal).catch(() => []));
-        if (!hit) continue;
+        const hits = await api.searchAirports(place, signal).catch(() => []);
+        const hit = pickAirport(hits);
+        if (!hit) {
+          unsure?.push({ place, airports: lookalikes(hits) });
+          continue;
+        }
         subject = hit;
+        unsure?.splice(0);
         break;
       }
       // "Quel temps à l'arrivée ?" is about where the open flight is going.
@@ -314,7 +320,9 @@ export default function JetPanel({
     if (comparing) setReading(addresses.join(" / "));
     else if (subject && (needs.conditions || needs.board.length)) setReading(subject.iata || subject.icao);
     const comparisonPromise = comparing ? Promise.all(addresses.map(async place => {
-      const match = pickAirport(await api.searchAirports(place, signal).catch(() => []));
+      const hits = await api.searchAirports(place, signal).catch(() => []);
+      const match = pickAirport(hits);
+      if (!match) unsure?.push({ place, airports: lookalikes(hits) });
       if (!match || signal.aborted) return { requested: place, unavailable: true };
       const data = await client.fetchQuery({ ...airportConditionsQuery(match.icao), retry: false }).catch(() => null);
       const airport = buildContext({ question, airport: match, conditions: data, traffic: [], now: Date.now() / 1000 }).airport;
@@ -362,7 +370,9 @@ export default function JetPanel({
   }
 
   async function send(input: string, given?: Criteria) {
-    const question = input.trim();
+    const typed = input.trim();
+    // The rules read the question in their own words; the conversation keeps it as it was typed.
+    const question = plainly(typed);
     if (!question || pending.current || busy || !history.ready) return;
     const fr = isFrench(question, last?.fr ?? uiFrench);
     const t = jetText(fr);
@@ -376,10 +386,11 @@ export default function JetPanel({
     setSettled("rest");
     setIdle(false);
     setUndo(null);
-    setAsked(question);
+    setAsked(typed);
     setDraft("");
     setQuery("");
     const show = (next: Scene) => setActing(next);
+    const append = (turn: Turn) => record({ ...turn, question: typed });
     let answerAirport: Airport | undefined;
     let answerTopic: string | undefined;
     let answerFlight: string | undefined;
@@ -489,6 +500,7 @@ export default function JetPanel({
         const all = await readWorld();
         const board = await boardOf(place, to ? "arrivals" : "departures", signal, all?.flights);
         if (signal.aborted) return;
+        if (!board.known && offerPlaces({ place, airports: (await findPlace(place, signal)).doubtful ?? [] })) return;
         if (!board.aircraft) {
           const title = (name: string) => name.replace(/^[a-z]/, letter => letter.toUpperCase());
           const route = from && to ? title(from) + " → " + title(to)
@@ -504,9 +516,16 @@ export default function JetPanel({
         // Both ends named: keep only the flights seen to join them.
         const other = to ? from : undefined;
         let aircraft = board.aircraft;
+        let origin = other;
         if (other) {
-          const ends = (await findPlace(other, signal)).airports.flatMap((hit) => [hit.icao, hit.iata]);
+          const start = await findPlace(other, signal);
+          if (!start.airports.length) {
+            if (!offerPlaces({ place: other, airports: start.doubtful ?? [] })) answer({ answer: t("noAirport"), notice: true });
+            return;
+          }
+          const ends = start.airports.flatMap((hit) => [hit.icao, hit.iata]);
           aircraft = new Map([...aircraft].filter(([, leg]) => leg && ends.includes(leg.from)));
+          if (start.airports[0].match === "close") origin = start.label;
         }
         const { viewKey } = latest.current;
         if (criteria.duration || region) return timed(board.flights.filter(f => aircraft.has(f.icao24)), "", !all);
@@ -515,7 +534,7 @@ export default function JetPanel({
           const coverage = board.codes.filter((code) => code.length === 4).join(", ");
           found.answer += (fr ? " Aéroports consultés : " : " Airports checked: ") + coverage + ".";
         }
-        if (other) found.answer = other.toUpperCase() + " → " + place.toUpperCase() + ". " + found.answer;
+        if (other) found.answer = origin!.toUpperCase() + " → " + (board.label || place).toUpperCase() + ". " + found.answer;
         if (!found.result && board.next && !other && !criteria.type && !criteria.airline && !criteria.sort && !criteria.military && !criteria.country && !criteria.moving && criteria.minFt == null && criteria.maxFt == null && !/\b(?:en vol|actuellement|maintenant|airborne|right now)\b/.test(normalize(question))) {
           const at = board.next.estimated_out ?? board.next.scheduled_out!;
           const zone = board.next.origin?.timezone || "UTC";
@@ -716,7 +735,12 @@ export default function JetPanel({
       }
       return true;
     };
-    const find = async (place: string) => (await findPlace(place, signal)).airports[0];
+    let doubt: Doubt | undefined;
+    const find = async (place: string) => {
+      const { airports, doubtful = [] } = await findPlace(place, signal);
+      doubt = airports.length ? undefined : { place, airports: doubtful };
+      return airports[0];
+    };
     /** Changes what the map looks like, with an Undo. */
     const adjust = (changes: Changes) => {
       const undo = applySettings(changes, settings ?? {});
@@ -734,6 +758,18 @@ export default function JetPanel({
     };
     /** What to say if the model can do no better with a command that led nowhere. */
     let deadEnd: string | undefined;
+    /** Jet hesitates: the visitor presses the answer instead of typing the question again. */
+    const offer = (answer: string, choices: Choice[], more: Partial<Turn> = {}) =>
+      append({ question, answer, choices, notice: true, date: Date.now(), fr, ...more });
+    const code = (hit: Airport) => hit.iata || hit.icao;
+    /** Airports the visitor may have meant by `place`. False: there are none to propose. */
+    const offerPlaces = ({ place, airports }: Doubt) => {
+      if (!airports.length) return false;
+      offer(t(airports.length > 1 ? "whichAirport" : "didYouMean"), airports.map((hit) => airportChoice(hit, fr, withPlace(typed, bare(place) || place, code(hit)))), { ambiguousPlace: place });
+      return true;
+    };
+    /** A guess on bare words, kept in case the model can do no better. */
+    let hunch: Doubt | undefined;
     /** Carries out a command. False: it was only a guess, so the question goes to the model. */
     async function act(result: Result): Promise<boolean> {
       if (result.menu) {
@@ -797,8 +833,14 @@ export default function JetPanel({
         const own = normalize(`${focus.name} ${focus.city ?? ""}`);
         if (!result.place!.split(" ").some((word) => word.length > 2 && own.includes(word))) focus = undefined;
       }
+      // Bare words that only resemble a place may be about anything else.
+      if (result.soft && focus?.match === "close") {
+        hunch = { place: result.place!, airports: [focus] };
+        focus = undefined;
+      } else if (result.soft && doubt) hunch = doubt;
       if (!unchanged()) return true;
       if (result.place && !focus && !result.soft) {
+        if (doubt && offerPlaces(doubt)) return true;
         deadEnd = t("noAirport");
         return false;
       }
@@ -824,6 +866,7 @@ export default function JetPanel({
             await open(place);
             return true;
           }
+          if (result.query && !result.type && doubt && offerPlaces(doubt)) return true;
           deadEnd = t("none");
           return false;
         }
@@ -900,23 +943,23 @@ export default function JetPanel({
         return;
       }
       const place = !given && (identityFollowUp ?? airportIdentity(question));
+      let identified: { hit: Airport; also?: string } | undefined;
       if (place) {
         const resolved = await findPlace(place, signal, true);
         if (signal.aborted) return;
         const hit = resolved.airports[0];
-        const also = resolved.others?.map((item) => `${item.iata || item.icao} (${item.country})`).join(", ");
+        if (hit) identified = { hit, also: resolved.others?.map((item) => `${item.iata || item.icao} (${item.country})`).join(", ") };
         if (resolved.airports.length > 1) {
-          const options = resolved.airports.slice(0, 5).map((item) =>
-            [item.name, [item.iata, item.icao].filter(Boolean).join(" / "), item.country].filter(Boolean).join(" · ")
-          ).join(" / ");
-          append({ question, fr, date: Date.now(), notice: true, ambiguousPlace: place,
-            answer: (fr ? "Quel aéroport veux-tu ? " : "Which airport do you mean? ") + options });
+          offerPlaces({ place, airports: resolved.airports.slice(0, 5) });
           return;
         }
-        if (!hit) {
-          respond(t("noAirport"), true);
-          return;
-        }
+        if (!hit && offerPlaces({ place, airports: resolved.doubtful ?? [] })) return;
+        // No such name: the model may know what the visitor calls it.
+        if (!hit) deadEnd = t("noAirport");
+      }
+      const unknownPlace = !!deadEnd;
+      if (identified) {
+        const { hit, also } = identified;
         setAbout(hit);
         const country = new Intl.DisplayNames([fr ? "fr" : "en"], { type: "region" });
         const region = /^[A-Z]{2}$/.test(hit.country) ? country.of(hit.country) : hit.country;
@@ -970,11 +1013,11 @@ export default function JetPanel({
         if (search) await run(search);
         return;
       }
-      const lookup = given ? undefined : parseLookup(question);
+      const lookup = given || unknownPlace ? undefined : parseLookup(question);
       // False: the words named nothing the site knows, so the question goes on as usual.
       if (lookup && await consult(lookup)) return;
       const report = namedQuestion || comparisonPlaces(topic).length === 2 || topic !== question || /\b(?:metars?|speci|taf|qnh)\b/i.test(question);
-      const criteria = given ?? (!report && parsed);
+      const criteria = given ?? (!report && !unknownPlace && parsed);
       if (criteria) {
         await run(criteria);
         return;
@@ -985,7 +1028,7 @@ export default function JetPanel({
         respond(shown ? t("noLonger") : t("pickOne"), true);
         return;
       }
-      const result = report ? null : local(question, {
+      const result = report || unknownPlace ? null : local(question, {
         flight: subject,
         fr,
         path: flight?.icao24 === subject?.icao24 ? path : undefined,
@@ -1011,7 +1054,11 @@ export default function JetPanel({
       const nextBoard = feeds.board.length === 1 && /\b(?:prochaine?s?|next)\b/.test(normalize(topic));
       const comparing = comparisonPlaces(topic).length === 2;
       const directReport = feeds.conditions && !/\b(?:why|pourquoi|comment|how does|what is a|explain|explique)\b/.test(q);
-      const context = measurement || nextBoard || directReport || comparing || (online && !paused()) ? await gather(topic, subject, signal) : null;
+      const unsure: Doubt[] = [];
+      const context = measurement || nextBoard || directReport || comparing || (online && !paused()) ? await gather(topic, subject, signal, undefined, unsure) : null;
+      const missing = unsure.find(({ airports }) => airports.length);
+      if (!signal.aborted && missing && offerPlaces(missing)) return;
+      if (unsure.length && !context?.airport) deadEnd ??= t("noAirport");
       answerTopic = topic;
       const rememberAirport = (contextAirport: NonNullable<typeof context>["airport"]) => {
         if (!contextAirport) return;
@@ -1067,7 +1114,27 @@ export default function JetPanel({
       }
       let reply = online && context ? (await askModel(question, context, said, signal, true, update, fallback)) : null;
       if (signal.aborted) return;
+      const asks = reply && "action" in reply ? fromAsk(reply.action) : undefined;
+      if (asks) {
+        offer(asks.question, asks.choices);
+        return;
+      }
       if (reply && "action" in reply && !grounded(reply.action, question, context?.airport?.icao, context?.airport?.code)) {
+        // "The big airport of the city of light": the model has an idea, the visitor confirms it.
+        const { do: kind, place: named, airport: spot, feed } = reply.action as Record<string, unknown>;
+        const idea = named ?? spot;
+        if (typeof idea === "string" && idea.length <= 64 && (kind === "airport" || kind === "lookup")) {
+          const hits = await api.searchAirports(idea, signal).catch(() => []);
+          if (signal.aborted) return;
+          const hit = pickAirport(hits);
+          const ask = (at: string) => kind === "airport" ? (fr ? `Ouvre l’aéroport ${at}` : `Open ${at} airport`)
+            : feed === "arrival" ? (fr ? `Arrivées à ${at}` : `Arrivals at ${at}`)
+            : feed === "departure" ? (fr ? `Départs de ${at}` : `Departures from ${at}`) : (fr ? `Météo à ${at}` : `Weather at ${at}`);
+          if (hit) {
+            offer(t("didYouMean"), [airportChoice(hit, fr, ask(code(hit)))]);
+            return;
+          }
+        }
         respond(fr ? "Je ne peux pas confirmer ces critères. Peux-tu préciser le trajet ou le lieu ?" : "I can’t confirm these criteria. Which route or location do you mean?", true);
         return;
       }
@@ -1121,6 +1188,18 @@ export default function JetPanel({
       }
       if (!reply && result?.text && (await act(result))) return;
       setFailed(!reply && online);
+      if (!reply && hunch && offerPlaces(hunch)) return;
+      if (!reply && !deadEnd) {
+        // Without the model, the place named still says what can be done about it.
+        const hit = await placeWithin(question, signal);
+        if (signal.aborted) return;
+        if (hit) {
+          offer(t("offers", { place: `${cityOf(hit.city) || hit.name} (${code(hit)})` }), (fr
+            ? [`Ouvre l’aéroport ${code(hit)}`, `Météo à ${code(hit)}`, `Trouve un vol vers ${code(hit)}`]
+            : [`Open ${code(hit)} airport`, `Weather at ${code(hit)}`, `Find a flight to ${code(hit)}`]).map((ask) => ({ label: ask, ask })));
+          return;
+        }
+      }
       if (reply && /(?:humidite|humidity)[^.!?\n]{0,20}\d\s*°\s*[cf]\b/i.test(normalize(reply.answer))) {
         respond(fr ? "Je ne peux pas confirmer l’humidité relative avec ces données." : "I can’t verify relative humidity from this report.", true);
         return;
@@ -1208,6 +1287,7 @@ export default function JetPanel({
               traffic={known}
               airports={airports}
               view={view}
+              choose={(ask) => void send(ask)}
               undo={
                 undo
                   ? () => {
@@ -1218,7 +1298,7 @@ export default function JetPanel({
               }
             />
           )}
-          {!asked && (
+          {!asked && !(last?.choices?.length && !empty) && (
             <div className={empty ? "jet-choices jet-starters" : "jet-choices"}>
               {choices.map(({ icon, label, ask, criteria }) => (
                 <button type="button" className="jet-choice" aria-label={ask} title={ask} key={ask} disabled={busy} onClick={() => send(ask, criteria)}>

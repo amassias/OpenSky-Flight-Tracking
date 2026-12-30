@@ -26,7 +26,7 @@ export function flightCard(flight: Flight, airports: ReadonlyMap<string, Airport
     /** Lets the model tell a short hop from a long haul instead of guessing. */
     routeKm: geometry ? Math.round(geometry.flownKm + geometry.remainingKm) : null,
     percent: unconfirmed ? null : (geometry?.percent ?? null),
-    altitudeM: ground ? null : (flight.baro_altitude ?? null),
+    altitudeM: ground || flight.baro_altitude == null ? null : Math.max(0, flight.baro_altitude),
     etaSeconds: published ? landing - nowSeconds : unconfirmed || late || ground ? null : (geometry?.etaSeconds ?? null),
     unconfirmed,
     late,

@@ -7,6 +7,7 @@ import type { AdvisoryResponse, VolcanoResponse } from "../weather/weatherData";
 import { cityOf, findPlace } from "./airportSearch";
 import { normalize } from "./places";
 import { jetText } from "./text";
+import { sameWord } from "./understand";
 import { readAgain } from "./worldSearch";
 
 /*
@@ -331,6 +332,8 @@ export function grounded(action: object, question: string, ...context: (string |
   const tokens = (s:string) => normalize(s).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   const q = tokens(question);
   const mentioned = (s:unknown) => typeof s === "string" && !!tokens(s) && (" "+q+" ").includes(" "+tokens(s)+" ");
+  // The model may spell a place right that the visitor did not.
+  const named = (s:unknown) => mentioned(s) || (typeof s === "string" && !!tokens(s) && tokens(s).split(" ").every(word => word.length < 4 || q.split(" ").some(asked => asked.length > 3 && sameWord(asked, word))));
   if (/^(?:what happens|how do|how can|comment|que se passe|ne .* pas|do not|don t)\b/.test(q) && !["trip","lookup","aircraft","history","day"].includes(String(a.do))) return false;
   if (a.do === "search" || a.do === "filter") {
     if (a.world && /\b(?:ici|here|near me|autour de moi|dans cette vue|in this view)\b/.test(q)) return false;
@@ -350,10 +353,10 @@ export function grounded(action: object, question: string, ...context: (string |
   const explicit = /\b(?:ouvre|ouvrir|open|select|follow|suis|centre|center|zoom|montre|show|affiche)\b/.test(q);
   if ((a.open || a.do === "airport" || a.do === "flight") && !explicit) return false;
   if (a.do === "day" && /\b(?:demain|tomorrow|tonight|ce soir|next)\b/.test(q)) return false;
-  if (a.do === "trip" && (!mentioned(a.from) || !mentioned(a.to))) return false;
+  if (a.do === "trip" && (!named(a.from) || !named(a.to))) return false;
   if (a.do === "aircraft" || a.do === "history") return mentioned(a.query);
   for (const value of [a.place,a.airport]) {
-    if (value == null || mentioned(value)) continue;
+    if (value == null || named(value)) continue;
     if (typeof value !== "string" || !context.some(code=>code && tokens(code)===tokens(value))) return false;
   }
   return true;

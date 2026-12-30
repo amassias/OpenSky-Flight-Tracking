@@ -18,7 +18,7 @@ const show = (turns: Turn[], traffic: Flight[], props = {}) => {
   const view = vi.fn();
   const { container } = render(
     <QueryClientProvider client={new QueryClient()}>
-      <Conversation asked="" draft="" reading={null} busy={false} turns={turns} traffic={traffic} view={view} {...props} />
+      <Conversation asked="" draft="" reading={null} busy={false} turns={turns} traffic={traffic} view={view} choose={vi.fn()} {...props} />
     </QueryClientProvider>,
   );
   return { container, view };

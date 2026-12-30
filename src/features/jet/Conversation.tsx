@@ -24,11 +24,13 @@ interface Props {
   traffic: readonly Flight[];
   airports?: ReadonlyMap<string, Airport>;
   view: (turn: Turn, target?: Turn["result"]) => void;
+  /** Sends the reply the visitor pressed. */
+  choose: (ask: string) => void;
   /** Takes back the last change to the map, as long as it can be. */
   undo?: () => void;
 }
 
-export function Conversation({ turns, asked, draft, reading, busy, traffic, airports, view, undo }: Props) {
+export function Conversation({ turns, asked, draft, reading, busy, traffic, airports, view, choose, undo }: Props) {
   const t = useJetText();
   const log = useRef<HTMLDivElement>(null);
   const following = useRef(true);
@@ -79,6 +81,16 @@ export function Conversation({ turns, asked, draft, reading, busy, traffic, airp
                 </button>
               )}
             </p>
+            {!!turn.choices?.length && i === turns.length - 1 && !asked && (
+              <ul className="jet-options" aria-label={jetText(turn.fr)("choose")}>
+                {turn.choices.map((choice) => (
+                  <li key={choice.ask}><button type="button" disabled={busy} onClick={() => choose(choice.ask)}>
+                    <strong>{choice.label}</strong>
+                    {choice.detail && <span>{choice.detail}</span>}
+                  </button></li>
+                ))}
+              </ul>
+            )}
             {result && (
               <ResultCard
                 turn={turn}

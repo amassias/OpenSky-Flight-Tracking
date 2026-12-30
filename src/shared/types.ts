@@ -79,7 +79,7 @@ export interface Airport {
   latitude: number | null;
   longitude: number | null;
   /** Search results only: how the query matched. */
-  match?: "code" | "name" | "partial";
+  match?: "code" | "name" | "partial" | "close" | "similar";
 }
 
 export interface HealthResponse {

@@ -1,7 +1,8 @@
 import { api } from "../../shared/api";
 import type { Airport } from "../../shared/types";
 import { distanceKm } from "../../shared/utils";
-import { normalize, pickAirport } from "./places";
+import { normalize, pickAirport, placeAsked } from "./places";
+import { lookalikes, sameWord } from "./understand";
 
 /*
  * What a visitor calls a place: a city, an airport, "l'aéroport d'Incheon ICN", a code or a whole country.
@@ -21,6 +22,7 @@ export function airportsOf(place: string, hits: readonly Airport[]): Airport[] {
     (hit) =>
       hit !== first &&
       hit.match !== "partial" &&
+      hit.match !== "similar" &&
       normalize(hit.city ?? "").includes(normalize(place)) &&
       hit.latitude != null &&
       hit.longitude != null &&
@@ -33,7 +35,7 @@ export function airportsOf(place: string, hits: readonly Airport[]): Airport[] {
 export const bare = (place: string) =>
   normalize(place)
     .replace(/'/g, " ")
-    .replace(/^(?:(?:l|la|le|les|the|de|du|des|d|of|aeroports?|airports?|international|intl|ville|city) )+/, "")
+    .replace(/^(?:(?:l|la|le|les|the|de|du|des|d|of|in|at|near|aeroports?|airports?|international|intl|ville|city) )+/, "")
     .replace(/(?: (?:international|intl|airport|aeroport))+$/, "")
     .replace(/ (?:airport|aeroport|international|intl) /g, " ")
     .trim();
@@ -79,6 +81,8 @@ export interface Place {
   country?: boolean;
   /** Smaller airports that answer to the same name, to be named beside the main one. */
   others?: Airport[];
+  /** No airport has that name: these have one that resembles it. */
+  doubtful?: Airport[];
 }
 
 /** Cities served by airports whose own name does not say the city. */
@@ -120,7 +124,7 @@ export async function findPlace(asked: string, signal: AbortSignal, identify = f
   let airports: Airport[];
   if (identify) {
     // "Goa" is a city and also Genoa's code: both are candidates. A code nobody shares stays alone.
-    const named = scoped.filter((hit) => hit.match === "name" && hit !== exact);
+    const named = scoped.filter((hit) => (hit.match === "name" || hit.match === "close") && hit !== exact);
     airports = exact ? [exact, ...named.filter((hit) => normalize(`${hit.name} ${hit.city ?? ""}`).split(/[^a-z]+/).includes(place))] : named;
     const main = airports.filter((hit) => hit.airport_type === "large_airport" && hit.scheduled_service);
     // Doha has two large airports, and one that everybody means.
@@ -130,9 +134,23 @@ export async function findPlace(asked: string, signal: AbortSignal, identify = f
       airports = hubs;
     }
   } else airports = airportsOf(place, scoped);
-  if (!airports.length) return nothing;
+  if (!airports.length) return { ...nothing, doubtful: lookalikes(scoped) };
   const [first] = airports;
+  if (first.match === "close") {
+    // Marseille's airport is in Marignane: say the name that was asked for.
+    const city = cityOf(first.city);
+    const says = (name: string) => normalize(name).split(/[ -]/).some((word) => word.length > 3 && place.split(" ").some((asked) => sameWord(asked, word)));
+    return { label: city && (says(city) || !says(first.name)) ? city : first.name.replace(/ (?:International )?Airport\b.*$/i, ""), airports };
+  }
   return { label: first.match === "code" ? cityOf(first.city) || first.iata || first.icao : titled(place), airports, ...(others ? { others } : {}) };
+}
+
+/** The airport a question Jet could not read still names: "je dois aller chercher ma soeur à Roissy ce soir". */
+export async function placeWithin(question: string, signal: AbortSignal): Promise<Airport | undefined> {
+  for (const place of placeAsked(question)) {
+    const hit = (await api.searchAirports(bare(place), signal).catch(() => [])).find(({ match }) => match === "name" || match === "close");
+    if (hit || signal.aborted) return hit;
+  }
 }
 
 /** Only identity requests belong here. A report, route or timetable has its own resolver. */

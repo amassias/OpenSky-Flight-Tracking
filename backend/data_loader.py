@@ -9,6 +9,7 @@ import os
 import re
 import sys
 import unicodedata
+from functools import lru_cache
 from typing import Dict, List, Optional, Sequence, Tuple
 
 # Cache pour éviter de recharger les fichiers à chaque fois
@@ -170,7 +171,7 @@ CITY_ALIASES = {
     "minorque": "menorca", "grande canarie": "gran canaria",
 }
 # The airport people mean when a city has several large ones and none is in the popular list.
-MAIN_AIRPORTS = ("LIMC", "KORD", "KIAH", "UUEE", "RJBB", "ZSPD", "SBGR", "SAEZ", "VTBS", "CYYZ", "KDFW", "KSFO")
+MAIN_AIRPORTS = ("LIMC", "KORD", "KIAH", "UUEE", "RJBB", "ZSPD", "SBGR", "SAEZ", "VTBS", "CYYZ", "KDFW", "KSFO", "LTFM", "FAOR", "EBBR", "LEBL")
 AIRPORT_SIZES = ("large_airport", "medium_airport", "small_airport")
 _search_index = None
 
@@ -192,8 +193,106 @@ def _airport_search_index():
     return _search_index
 
 
+# Words around a place name: they say nothing about which airport is meant.
+_FILLERS = set("airport airports aeroport aeroports aeroporto flughafen international intl city ville the of to a de du des d la le les l".split())
+
+
+# A typo rarely falls on the first letter, unless it sounds the same.
+_SAME_SOUND = ({"c", "k"}, {"i", "y"}, {"c", "s"}, {"g", "j"}, {"v", "w"}, {"f", "p"})
+
+
+def _typos(asked: str, name: str) -> Optional[int]:
+    """Edits between a mistyped word and a name (swapped letters count once), or None when they are too far apart."""
+    allowed = 0 if len(asked) < 4 else 1 if len(asked) < 9 else 2
+    if asked == name:
+        return 0
+    if not allowed or (asked[0] != name[0] and {asked[0], name[0]} not in _SAME_SOUND) or abs(len(asked) - len(name)) > allowed:
+        return None
+    before, row = [], list(range(len(name) + 1))
+    for i, letter in enumerate(asked, 1):
+        older, before, row = before, row, [i]
+        for j, other in enumerate(name, 1):
+            cost = min(before[j] + 1, row[j - 1] + 1, before[j - 1] + (letter != other))
+            if i > 1 and j > 1 and letter == name[j - 2] and asked[i - 2] == other:
+                cost = min(cost, older[j - 2] + 1)
+            row.append(cost)
+        if min(row) > allowed:
+            return None
+    return row[-1] if row[-1] <= allowed else None
+
+
+@lru_cache(maxsize=None)
+def _sound(word: str) -> str:
+    """How a name is heard, roughly: "bordo" and "bordeaux", "nise" and "nice" are the same."""
+    for pattern, letters in ((r"eaux?|aux?", "o"), (r"ph", "f"), (r"y", "i"), (r"c(?=[eis])", "s"), (r"qu|ck|c", "k"), (r"z", "s"), (r"(?<=.)h", ""), (r"(.)\1+", r"\1"), (r"(?<=...)[xstde]$", "")):
+        word = re.sub(pattern, letters, word)
+    return word
+
+
+def _distance(asked: str, name: str) -> Optional[int]:
+    """0 for the same word, 1 when it only sounds the same, 2 for each typo."""
+    edits = _typos(asked, name)
+    if edits == 0:
+        return 0
+    if len(asked) >= 4 and len(name) >= 4 and _sound(asked) == _sound(name):
+        return 1
+    return None if edits is None else 2 * edits
+
+
+@lru_cache(maxsize=512)
+def _similar_airports(wanted: str, popular: Tuple[str, ...]) -> Tuple[Tuple[str, str], ...]:
+    """Airports with scheduled flights whose name is `wanted` with a few typos: "close" when one stands out, else "similar"."""
+    words = [word for word in wanted.split() if word not in _FILLERS]
+    if not any(len(word) >= 4 for word in words):
+        return ()
+    asked = " ".join(words)
+    # A mistyped French name leads to the English one the catalogue has.
+    aliases = [(edits, alias) for alias in CITY_ALIASES if (edits := _distance(asked, alias)) is not None]
+    if aliases:
+        words = [word for word in CITY_ALIASES[min(aliases)[1]].split() if word not in _FILLERS]
+    joined, preferred, found = "".join(words if aliases else wanted.split()), [*popular, *MAIN_AIRPORTS], []
+    seen: Dict[Tuple[str, str], Optional[int]] = {}
+
+    def typos(word, name):
+        if (word, name) not in seen:
+            seen[word, name] = _distance(word, name)
+        return seen[word, name]
+
+    for icao, _, _, city, name, _, data in _airport_search_index():
+        if not data.get("scheduled_service"):
+            continue
+        names = f"{city} {name}".split()
+        edits = [min((d for other in names if (d := typos(word, other)) is not None), default=None) for word in words]
+        if None in edits:
+            # "charledegaule", "newyork": the words were run together.
+            pairs = [d for i in range(len(names)) for n in (1, 2, 3) if (d := typos(joined, "".join(names[i:i + n]))) is not None] if len(joined) >= 7 else []
+            if not pairs:
+                continue
+            edits = [min(pairs)]
+        # "meteo" is not Detroit Metro: a short word counts when the name starts with it, or for an airport everybody knows.
+        leads = any(typos(words[0], part.split()[0]) is not None for part in (city, name) if part)
+        if len(joined) < 7 and not leads and icao not in preferred:
+            continue
+        size = data.get("airport_type")
+        found.append(((sum(edits), AIRPORT_SIZES.index(size) if size in AIRPORT_SIZES else len(AIRPORT_SIZES)),
+                      preferred.index(icao) if icao in preferred else len(preferred), not leads, icao))
+    if not found:
+        return ()
+    found.sort()
+    best = [row for row in found if row[0] == found[0][0]]
+    # A city's main airport stands for it, as in an exact search; two different cities do not.
+    sure = len(best) == 1 or best[0][1] < best[1][1]
+    # So few letters fit too many names: only an airport everybody knows is certain.
+    if len(joined) < 6 and best[0][1] == len(preferred) and best[0][0][0] > 1:
+        sure = False
+    return tuple((icao, "close" if sure and n == 0 else "similar") for n, (_, _, _, icao) in enumerate(found))
+
+
 def search_airports(query: str, limit: int = 50, popular: Sequence[str] = ()) -> List[Tuple[str, str]]:
-    """(ICAO, "code" | "name" | "partial") of the airports matching a code, name, city, region or country, best first."""
+    """(ICAO, match) of the airports matching a code, name, city, region or country, best first.
+
+    `match` is "code", "name" or "partial"; when nothing has that name, mistyped names follow as "close" or "similar".
+    """
     wanted = _fold(query)
     wanted = CITY_ALIASES.get(wanted, wanted)
     if not wanted:
@@ -226,7 +325,14 @@ def search_airports(query: str, limit: int = 50, popular: Sequence[str] = ()) ->
             (icao, "code" if tier == 0 else "name" if tier <= 2 else "partial"),
         ))
     found.sort()
-    return [row[-1] for row in found[:limit]]
+    hits = [row[-1] for row in found]
+    if not found or found[0][0] > 2:
+        # Letters found inside other words are worth less than the name with a typo.
+        known = _similar_airports(wanted, tuple(popular))
+        rest = [hit for hit in hits if hit[0] not in dict(known)]
+        # While a name is being typed, those that begin with it come before a doubtful correction.
+        hits = [*rest, *known] if rest and found[0][0] == 3 and known[:1] and known[0][1] != "close" else [*known, *rest]
+    return hits[:limit]
 
 
 if __name__ == "__main__":
