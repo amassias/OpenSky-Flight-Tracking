@@ -43,6 +43,7 @@ One test file: `npx vitest run src/shared/api.test.ts` or `python3 -m pytest tes
 - Do not add a dependency without a measured reason in the commit message.
 - Keep labels honest: name the source of data, and never show an old or estimated value as current. Show an age only when the data is late (docs/adr/0011).
 - After a major change (new feature, new data source, changed setup, command, environment variable, default language or deployment), check that `README.md` is still accurate and update it in the same commit. Write it plainly: no bold labels, no filler, no closing slogans (use the humanizer skill).
+- When you change how Jet answers, its models or providers, a data source, a Worker or a published file, update `docs/architecture.drawio` and `ARCHITECTURE.md` in the same commit, without being asked. Render the changed views to check them. `tests/test_docs.py` fails when a model, provider, Worker or published file is missing from the diagram; it cannot see a changed behaviour.
 - When a user-visible change or a batch of fixes ships to `main`, cut a GitHub Release (`gh release create vX.Y.Z --generate-notes`). Bump the version in `package.json` and `package-lock.json` before shipping, then tag the shipped commit on `main` and publish the release with generated notes and a short summary.
 - Record a decision in `docs/adr/` when it is hard to reverse, surprising, or the result of a real trade-off.
 

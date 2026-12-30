@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <mxfile host="app.diagrams.net" type="device" compressed="false">
   <diagram id="context" name="1. Context">
-    <mxGraphModel grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1400" pageHeight="670">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1756" pageHeight="670">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -23,10 +23,10 @@
         <mxCell id="public-traces" value="&lt;b&gt;TheAirTraffic&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;External system&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;Public flight traces&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="394" y="530" width="255" height="96" />
         </mxCell>
-        <mxCell id="flights" value="&lt;b&gt;Flight data and weather&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;External systems&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;ADSBDB, FlightAware, NOAA AWC and GFS, Smithsonian and others&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
+        <mxCell id="flights" value="&lt;b&gt;Flight data and weather&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;External systems&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;ADSBDB, adsb.lol routes, FlightAware, NOAA AWC and GFS, Smithsonian and others&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="750" y="530" width="255" height="96" />
         </mxCell>
-        <mxCell id="map-media" value="&lt;b&gt;Map imagery and photos&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;External systems&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;OpenStreetMap, RainViewer, EUMETSAT, Planespotters and others&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
+        <mxCell id="map-media" value="&lt;b&gt;Map imagery and photos&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;External systems&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;OpenFreeMap, RainViewer, EUMETSAT, Planespotters and others&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="1106" y="530" width="255" height="96" />
         </mxCell>
         <mxCell id="browse" value="Browses over HTTPS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="user" target="sky">
@@ -68,6 +68,17 @@
             <mxPoint as="offset" x="0" y="-10" />
           </mxGeometry>
         </mxCell>
+        <mxCell id="ai" value="&lt;b&gt;AI models&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;External systems&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;Cloudflare Workers AI, and other providers when configured and allowed by the visitor&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#243343;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1462" y="530" width="255" height="96" />
+        </mxCell>
+        <mxCell id="context-4" value="Questions that Jet cannot answer alone" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0.5;entryY=0;" edge="1" parent="1" source="sky" target="ai">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="1589" y="331" />
+            </Array>
+            <mxPoint as="offset" x="0" y="-10" />
+          </mxGeometry>
+        </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
@@ -79,7 +90,7 @@
         <mxCell id="title" value="&lt;b&gt;SkyTrace: containers&lt;/b&gt;" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#263b51;fontSize=25;spacing=3;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="36" y="20" width="1468" height="42" />
         </mxCell>
-        <mxCell id="subtitle" value="The browser, Vercel, GitHub Actions and the Cloudflare relay" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#263b51;fontSize=14;spacing=3;" vertex="1" parent="1">
+        <mxCell id="subtitle" value="The browser, Vercel, GitHub Actions and the two Cloudflare Workers" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#263b51;fontSize=14;spacing=3;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="36" y="68" width="1468" height="30" />
         </mxCell>
         <mxCell id="skytrace" value="&lt;b&gt;SkyTrace software system&lt;/b&gt;" style="rounded=1;arcSize=5;fillColor=#f7faff;strokeColor=#7993af;dashed=1;dashPattern=6 4;align=left;verticalAlign=top;spacing=14;html=1;whiteSpace=wrap;fontColor=#3c5874;fontSize=14;pointerEvents=0;" vertex="1" parent="1">
@@ -88,7 +99,7 @@
         <mxCell id="user" value="&lt;b&gt;Visitor&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;Person&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;Uses the map&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#ffffff;fontSize=15;fillColor=#19477a;strokeColor=#14365c;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="633" y="104" width="220" height="65" />
         </mxCell>
-        <mxCell id="web" value="&lt;b&gt;Web app&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;React, TypeScript, MapLibre GL&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;Map and Jet chat. See view 5 for the AI service.&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#153453;fontSize=15;fillColor=#e3effb;strokeColor=#4778a9;" vertex="1" parent="1">
+        <mxCell id="web" value="&lt;b&gt;Web app&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;React, TypeScript, MapLibre GL&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;Map and Jet. View 5 shows how Jet works.&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#153453;fontSize=15;fillColor=#e3effb;strokeColor=#4778a9;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="573" y="234" width="340" height="108" />
         </mxCell>
         <mxCell id="api" value="&lt;b&gt;API&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;Python, FastAPI, Vercel&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;Traffic, flight details, traces, weather and alerts&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#153453;fontSize=15;fillColor=#e3effb;strokeColor=#4778a9;" vertex="1" parent="1">
@@ -106,10 +117,10 @@
         <mxCell id="publisher" value="&lt;b&gt;Publisher and checks&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;Python, GitHub Actions&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;Refreshes the data and checks that production is fresh&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#153453;fontSize=15;fillColor=#e3effb;strokeColor=#4778a9;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="933" y="870" width="240" height="105" />
         </mxCell>
-        <mxCell id="data" value="&lt;b&gt;Data branch&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;GitHub, data/global-snapshot&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;snapshot.json and 16 history-*.json files&lt;/span&gt;" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;spacingTop=28;spacingBottom=6;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#124039;fontSize=15;fillColor=#ddf0ec;strokeColor=#418879;" vertex="1" parent="1">
+        <mxCell id="data" value="&lt;b&gt;Data branch&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;GitHub, data/global-snapshot&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;snapshot.json, routes.json and 16 history-*.json files&lt;/span&gt;" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;spacingTop=28;spacingBottom=6;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#124039;fontSize=15;fillColor=#ddf0ec;strokeColor=#418879;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="929" y="645" width="244" height="115" />
         </mxCell>
-        <mxCell id="media" value="&lt;b&gt;Map imagery and photos&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;External systems&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;OpenStreetMap, RainViewer, EUMETSAT, Planespotters and others&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
+        <mxCell id="media" value="&lt;b&gt;Map imagery and photos&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;External systems&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;OpenFreeMap, RainViewer, EUMETSAT, Planespotters and others&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="34" y="239" width="222" height="97" />
         </mxCell>
         <mxCell id="adsb" value="&lt;b&gt;ADS-B feeds&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;External systems&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;adsb.fi and adsb.lol&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
@@ -210,6 +221,34 @@
             <mxPoint as="offset" x="-12" y="0" />
           </mxGeometry>
         </mxCell>
+        <mxCell id="jet-worker" value="&lt;b&gt;Jet Worker&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;Cloudflare Worker&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;Calls the AI models for Jet&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#653b15;fillColor=#fff0dd;strokeColor=#b96c20;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="313" y="358" width="225" height="88" />
+        </mxCell>
+        <mxCell id="ai" value="&lt;b&gt;AI models&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;External systems&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;Cloudflare Workers AI and optional providers&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#243343;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="34" y="360" width="222" height="84" />
+        </mxCell>
+        <mxCell id="route-table" value="&lt;b&gt;Usual routes&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;External system&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;adsb.lol, VRS standing data&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#243343;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1283" y="700" width="222" height="94" />
+        </mxCell>
+        <mxCell id="web-jet" value="Asks" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0.1;exitY=1;entryX=1;entryY=0.5;" edge="1" parent="1" source="web" target="jet-worker">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="607" y="402" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="jet-ai" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="jet-worker" target="ai">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="publisher-routes" value="Reads the route table" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0.9;exitY=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="publisher" target="route-table">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="1149" y="820" />
+              <mxPoint x="1240" y="820" />
+              <mxPoint x="1240" y="747" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
@@ -230,10 +269,10 @@
         <mxCell id="opensky" value="&lt;b&gt;OpenSky Network&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;External system&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;World positions&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="567" y="134" width="260" height="100" />
         </mxCell>
-        <mxCell id="data" value="&lt;b&gt;Published data&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;GitHub branch&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;World snapshot and position history&lt;/span&gt;" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;spacingTop=28;spacingBottom=6;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#124039;fontSize=15;fillColor=#ddf0ec;strokeColor=#418879;" vertex="1" parent="1">
+        <mxCell id="data" value="&lt;b&gt;Published data&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;GitHub branch&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;World snapshot, usual routes and position history&lt;/span&gt;" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;spacingTop=28;spacingBottom=6;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#124039;fontSize=15;fillColor=#ddf0ec;strokeColor=#418879;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="76" y="384" width="310" height="105" />
         </mxCell>
-        <mxCell id="api" value="&lt;b&gt;Traffic API&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;FastAPI on Vercel&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;/api/global-snapshot and /api/live-flights&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#153453;fontSize=15;fillColor=#e3effb;strokeColor=#4778a9;" vertex="1" parent="1">
+        <mxCell id="api" value="&lt;b&gt;Traffic API&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;FastAPI on Vercel&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;/api/global-snapshot, /api/global-routes and /api/live-flights. Adds the aircraft types.&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#153453;fontSize=15;fillColor=#e3effb;strokeColor=#4778a9;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="567" y="384" width="260" height="105" />
         </mxCell>
         <mxCell id="adsb" value="&lt;b&gt;Local ADS-B feed&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;External systems&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;adsb.fi, with adsb.lol as fallback&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
@@ -264,8 +303,19 @@
             <mxPoint as="offset" x="97" y="0" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="continuity" value="When zoomed in, the map can keep showing a position it already got from the world snapshot for five minutes after that snapshot was last loaded. The marker keeps its observation time." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#263b51;fontSize=14;spacing=3;" vertex="1" parent="1">
+        <mxCell id="continuity" value="When zoomed in, the map can keep showing a position it already got from the world snapshot for five minutes after that snapshot was last loaded. The marker keeps its observation time. Only Jet asks for the usual routes." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#263b51;fontSize=14;spacing=3;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="54" y="600" width="375" height="138" />
+        </mxCell>
+        <mxCell id="route-table" value="&lt;b&gt;Usual routes&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;External system&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;adsb.lol, VRS standing data. One route per callsign.&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#243343;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1012" y="134" width="260" height="100" />
+        </mxCell>
+        <mxCell id="live-routes" value="Downloads the route table, once an hour at most" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0;entryX=0.5;entryY=0;" edge="1" parent="1" source="publisher" target="route-table">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="231" y="112" />
+              <mxPoint x="1142" y="112" />
+            </Array>
+          </mxGeometry>
         </mxCell>
       </root>
     </mxGraphModel>
@@ -380,38 +430,38 @@
     </mxGraphModel>
   </diagram>
   <diagram id="jet" name="5. Jet assistant">
-    <mxGraphModel grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1400" pageHeight="820">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1400" pageHeight="1000">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="title" value="&lt;b&gt;SkyTrace · Jet assistant&lt;/b&gt;" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#263b51;fontSize=25;spacing=3;" vertex="1" parent="1">
+        <mxCell id="title" value="&lt;b&gt;SkyTrace: Jet assistant&lt;/b&gt;" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#263b51;fontSize=25;spacing=3;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="36" y="20" width="1300" height="42" />
         </mxCell>
-        <mxCell id="subtitle" value="Component view · The browser gathers observations and validates requests. Only the Worker calls the language model." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#263b51;fontSize=14;spacing=3;" vertex="1" parent="1">
+        <mxCell id="subtitle" value="The browser answers what it can with rules and live data. Only the Worker calls a language model." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#263b51;fontSize=14;spacing=3;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="36" y="68" width="1300" height="32" />
         </mxCell>
         <mxCell id="visitor" value="&lt;b&gt;Visitor&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px&quot;&gt;Person&lt;/span&gt;&lt;br&gt;Asks a question or gives a map command." style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#ffffff;fontSize=15;fillColor=#19477a;strokeColor=#14365c;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="40" y="143" width="320" height="120" />
         </mxCell>
-        <mxCell id="panel" value="&lt;b&gt;Jet panel&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px&quot;&gt;React · browser&lt;/span&gt;&lt;br&gt;Combines the question, 4 recent exchanges, flight and airport context. Cancels late replies." style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#153453;fontSize=15;fillColor=#e3effb;strokeColor=#4778a9;" vertex="1" parent="1">
+        <mxCell id="panel" value="&lt;b&gt;Jet panel&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px&quot;&gt;React, browser&lt;/span&gt;&lt;br&gt;Shows the chat, the flight cards and the choices when a question is unclear. Cancels late replies." style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#153453;fontSize=15;fillColor=#e3effb;strokeColor=#4778a9;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="540" y="143" width="320" height="120" />
         </mxCell>
-        <mxCell id="local" value="&lt;b&gt;Map and history&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px&quot;&gt;Browser · IndexedDB&lt;/span&gt;&lt;br&gt;Selected flight, filtered traffic, local commands and remembered airport/topic." style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;spacingTop=28;spacingBottom=6;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#124039;fontSize=15;fillColor=#ddf0ec;strokeColor=#418879;" vertex="1" parent="1">
+        <mxCell id="local" value="&lt;b&gt;Map and history&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px&quot;&gt;Browser, IndexedDB&lt;/span&gt;&lt;br&gt;Selected flight, filtered traffic, local commands and remembered airport/topic." style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;spacingTop=28;spacingBottom=6;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#124039;fontSize=15;fillColor=#ddf0ec;strokeColor=#418879;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="1040" y="143" width="320" height="120" />
         </mxCell>
-        <mxCell id="api" value="&lt;b&gt;SkyTrace API&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px&quot;&gt;Python · Vercel&lt;/span&gt;&lt;br&gt;Airport search, conditions, schedules, live boards and routes." style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#153453;fontSize=15;fillColor=#e3effb;strokeColor=#4778a9;" vertex="1" parent="1">
+        <mxCell id="api" value="&lt;b&gt;SkyTrace API&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px&quot;&gt;Python, Vercel&lt;/span&gt;&lt;br&gt;World snapshot, usual routes, live feed, airports, weather and aircraft history." style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#153453;fontSize=15;fillColor=#e3effb;strokeColor=#4778a9;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="40" y="392" width="320" height="120" />
         </mxCell>
-        <mxCell id="reader" value="&lt;b&gt;Context builder&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px&quot;&gt;TypeScript · browser&lt;/span&gt;&lt;br&gt;Resolves the airport and fetches relevant feeds. Reuses cached conditions." style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#153453;fontSize=15;fillColor=#e3effb;strokeColor=#4778a9;" vertex="1" parent="1">
+        <mxCell id="reader" value="&lt;b&gt;Rules and world search&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px&quot;&gt;TypeScript, browser&lt;/span&gt;&lt;br&gt;Understands routes, places, airports and commands. Joins world traffic with usual routes and answers without AI." style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#153453;fontSize=15;fillColor=#e3effb;strokeColor=#4778a9;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="540" y="392" width="320" height="120" />
         </mxCell>
-        <mxCell id="worker" value="&lt;b&gt;Jet Worker&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px&quot;&gt;Cloudflare Worker · /ask&lt;/span&gt;&lt;br&gt;Checks limits, grounds observations, streams text or returns validated proposals." style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#653b15;fontSize=15;fillColor=#fff0dd;strokeColor=#b96c20;" vertex="1" parent="1">
+        <mxCell id="worker" value="&lt;b&gt;Jet Worker&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px&quot;&gt;Cloudflare Worker, /ask&lt;/span&gt;&lt;br&gt;Checks limits, grounds observations, streams text or returns validated proposals." style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#653b15;fontSize=15;fillColor=#fff0dd;strokeColor=#b96c20;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="1040" y="392" width="320" height="120" />
         </mxCell>
-        <mxCell id="source" value="&lt;b&gt;External feeds&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px&quot;&gt;NOAA AWC · FlightAware · ADS-B&lt;/span&gt;&lt;br&gt;Weather observations, forecasts, timetables and aircraft positions." style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
+        <mxCell id="source" value="&lt;b&gt;External feeds&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px&quot;&gt;ADS-B networks, NOAA AWC, FlightAware&lt;/span&gt;&lt;br&gt;Positions, routes, weather and timetables. A route search never calls FlightAware." style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="40" y="640" width="320" height="120" />
         </mxCell>
-        <mxCell id="model" value="&lt;b&gt;Workers AI&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px&quot;&gt;Cloudflare inference&lt;/span&gt;&lt;br&gt;Mistral Small with Llama fallback. No direct access to the site or browser." style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
+        <mxCell id="model" value="&lt;b&gt;Workers AI&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px&quot;&gt;Cloudflare inference&lt;/span&gt;&lt;br&gt;Gemma 4 26B, then gpt-oss-120b, then Llama 3.3 70B. No direct access to the site." style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontColor=#243343;fontSize=15;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="1040" y="640" width="320" height="120" />
         </mxCell>
         <mxCell id="visitor-panel" value="Asks Jet" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="visitor" target="panel">
@@ -420,7 +470,7 @@
         <mxCell id="panel-local" value="Reads state&lt;br&gt;Applies validated actions" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="panel" target="local">
           <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="panel-reader" value="Selects data for this question" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="panel" target="reader">
+        <mxCell id="panel-reader" value="Question or validated search" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="panel" target="reader">
           <mxGeometry as="geometry" relative="1" />
         </mxCell>
         <mxCell id="api-source" value="Reads feeds over HTTPS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="api" target="source">
@@ -432,11 +482,42 @@
         <mxCell id="api-reader" value="Returns JSON" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="api" target="reader">
           <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="reader-worker" value="HTTPS · online AI only&lt;br&gt;At most one extra lookup" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="reader" target="worker">
+        <mxCell id="builder" value="&lt;b&gt;Context builder&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;TypeScript, browser&lt;/span&gt;&lt;br&gt;Gathers the flight, airport and weather data the question needs, with 4 recent exchanges at most." style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#153453;fillColor=#e3effb;strokeColor=#4778a9;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="540" y="640" width="320" height="120" />
+        </mxCell>
+        <mxCell id="others" value="&lt;b&gt;Other AI providers&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;External systems, optional&lt;/span&gt;&lt;br&gt;Groq, SambaNova or a self-hosted Ollama, when configured and allowed by the visitor." style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#243343;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1040" y="830" width="320" height="110" />
+        </mxCell>
+        <mxCell id="reader-builder" value="Not understood, and online AI is on" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="reader" target="builder">
           <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="note" value="&lt;b&gt;One optional follow-up&lt;/b&gt;&lt;br&gt;The model can ask for more airport data. The browser checks the request, reads the API and sends a second prompt for text only." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#263b51;fontSize=14;spacing=3;" vertex="1" parent="1">
-          <mxGeometry as="geometry" x="510" y="642" width="380" height="112" />
+        <mxCell id="api-builder" value="Airport and weather data" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=1;exitY=0.85;entryX=0;entryY=0.5;" edge="1" parent="1" source="api" target="builder">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="450" y="494" />
+              <mxPoint x="450" y="700" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="builder-worker" value="Question and observations" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="builder" target="worker">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="950" y="700" />
+              <mxPoint x="950" y="452" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="worker-others" value="Fallback" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;dashed=1;dashPattern=6 4;exitX=1;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="worker" target="others">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="1382" y="452" />
+              <mxPoint x="1382" y="885" />
+            </Array>
+            <mxPoint as="offset" x="-22" y="128" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="note" value="&lt;b&gt;What the model may do&lt;/b&gt;&lt;br&gt;It writes a text answer, or names a search, a lookup or a display change. The browser checks that proposal and does the work itself. The model can ask for more airport data once." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#263b51;fontSize=14;spacing=3;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="40" y="830" width="820" height="100" />
         </mxCell>
       </root>
     </mxGraphModel>
