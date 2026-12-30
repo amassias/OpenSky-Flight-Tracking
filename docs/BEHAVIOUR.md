@@ -105,3 +105,38 @@ The live map draws 172 aircraft seen from above, for 823 ICAO type codes and by 
 - Runways come from the bundled [OurAirports](https://ourairports.com/data/) data (public domain, `scripts/build_runways.py`); taxiways and aprons of every airport in view are drawn from OpenStreetMap vector tiles (OpenFreeMap). If the tiles fail to load, the map asks Overpass instead, with no action from the user. The hourly service check (`scripts/check_services.py`) watches all three sources.
 - The density layer colours sectors of the current view by the number of aircraft in flight.
 - `.github/workflows/check-services.yml` asks every outside service for data each hour and opens an issue when one fails twice.
+
+## Jet
+
+Open the little plane in the map toolbar and ask in French or English. Jet searches the aircraft in view by airline, country of the airline, type, altitude, destination or size: “Find a French Airbus”, “Which planes are going to Nice?”, “What is the biggest plane here?”. Then say “another one”, “and the German ones?” or “open this flight”. Questions about routes and places look at the whole world, whatever the map shows: “New York to Paris”, “Lufthansa to America”, “Planes over Japan”, “Which airlines fly to Tokyo?”, “Where is Emirates flying?”, “What is the longest flight in the air?”, “How long from Orly to Marrakech?”, “Where is F-HXSD?” or “Are there any emergencies right now?”. Jet reads the answers from the airport timetables, the live feed and the aircraft registry, and opens the flight when you ask it to. “Surprise me” finds an unusual aircraft in the air, “What’s happening in this sky?” sums up the traffic in view, “What is this plane doing?” tells the flight from its recorded trace, and “What is the closest plane to Tokyo?” reads the live feed there. Several matches are listed, and one click opens any of them. These answers work without online AI. It also carries out commands such as “Show the rain” or “Open flight AF1234”. A filter set by Jet has a name under the search field: one click removes it, and the map does not move.
+
+The country is that of the airline, never the registration or the departure airport. Routes come from an open table of usual routes, joined to every aircraft in the worldwide feed. About one aircraft in five has no known route, and a usual route is not a confirmation: Jet says so. Few receivers cover the oceans, so Jet also names the flights it lost from sight there, with the time and place they were last received. A journey time that no timetable lists is an estimate from the distance. Jet searches the worldwide feed for individual aircraft unless you ask about the current view. That feed can be a few minutes old, so Jet reads each result again live before showing where it is. A type or manufacturer search counts only aircraft whose type is in the database. Searches for military aircraft still cover only the view. Jet also understands airport names, codes and countries (“from South Korea”), changes the display (satellite view, theme, relief, 3D, labels, units, language), and reads SIGMET warnings, volcanoes, an aircraft’s recent flights and the flights observed at an airport on a past day. Worldwide emergencies are the same at every zoom level. The route on a card is the usual one for that flight number unless it says otherwise. Jet tells you when your filters hide a match and when the data is not enough to tell. It stays still if your system asks for reduced motion.
+
+Typing mistakes are fine: “open up chales de gaulles airport” opens Paris Charles de Gaulle. When several airports or meanings fit, Jet asks and shows the answers as buttons.
+
+Use the clock in Jet to reopen or delete a conversation. The plus starts a new one. Chats stay in this browser, including on shared devices. When you reopen a result, Jet checks whether that flight is still visible.
+
+Try “Find a flight lasting more than 7 hours”. Jet checks up to four candidates against FlightAware and stops at the first verified match. It compares scheduled takeoff and landing times. “Airborne for more than 7 hours” uses actual takeoff time. “Less than 2 hours remaining” uses the estimated landing time. Jet needs a recent position to put a match on the map. A search can miss flights when schedules or positions are missing.
+
+Try “Explain the METAR for Bordeaux” or “What does the QNH mean?”. Jet can use the airport’s weather report and retrieve more airport data before answering. Try “Compare Bordeaux and Toulouse” for a table of both reports, or follow a weather answer with “And in Lyon?”. Jet can also look up a named flight for questions about its route. Online replies appear as the model writes them. Use the stop button to cancel an answer. For a named flight, Jet checks the live signal and the same flight-info service as the flight card. If the Aviation Weather Center has no usable station report, SkyTrace checks the NOAA National Weather Service station file for a METAR from the last two hours. The browser handles map commands and can answer some basic questions when online AI is off. For other questions it can send your question, recent messages and what is on screen (the selected flight, visible aircraft and the airport you ask about) to Cloudflare. Jet answers about aviation and SkyTrace. If you allow other AI providers in the history and the Worker has been configured, it can also try Groq, SambaNova or a self-hosted Ollama server when Cloudflare is unavailable. These providers have their own limits. Turn off online AI in the history to keep the conversation local. The [Worker guide](../workers/jet/README.md) explains how to configure the optional providers. Check generated answers against the flight card.
+
+## Satellite imagery and refresh rates
+
+The satellite view uses the [EOxCloudless mosaic](https://cloudless.eox.at/) from 2016–2017. At close zoom, SkyTrace uses IGN aerial photos where available in mainland France and returns to the street map elsewhere. Turn on Clouds separately to see weather imagery.
+
+Worldwide traffic comes from OpenSky through a GitHub Actions publisher that targets a snapshot refresh every two to three minutes (about 15 minutes in anonymous mode). At close zoom the map also reads adsb.fi, with adsb.lol as a fallback, and keeps the newest fix for each aircraft. For current-flight traces on Vercel, the API tries TheAirTraffic first. If configured, the Cloudflare relay retries refusals and non-JSON answers. The API then falls back to OpenSky and the published position history, which keeps 75 minutes of fixes. Local development tries OpenSky first. An hourly check opens a "Service en panne" issue after two failed probes, or after three consecutive runs with an empty squawk feed while the world snapshot shows emergencies. It closes the issue when the check reports recovery.
+
+## Keyboard shortcuts
+
+| Key | Action |
+| --- | --- |
+| `⌘K`, `Ctrl K` or `/` | Focus search |
+| `↑`, `↓`, `Enter` | Navigate and select search or flight results |
+| `F` | Toggle following the selected aircraft |
+| `R` | Frame the selected route when a trace is available |
+| `T` | Switch between the dark and light map |
+| `L` | Show or hide surrounding aircraft labels |
+| `P` | Show or hide aircraft trails |
+| `U` | Switch between aviation and metric units |
+| `?` | Show the keyboard shortcuts |
+| `Esc` | Clear the search text, then close search on a second press. Also dismisses menus, exits the full map or closes flight details |
