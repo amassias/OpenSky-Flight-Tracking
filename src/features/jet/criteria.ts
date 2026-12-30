@@ -2,7 +2,10 @@ import { readDuration, type Duration } from "./duration";
 import type { Flight } from "../../shared/types";
 import { families } from "./actions";
 import operators from "./operators.json";
+import { countryCode } from "./airportSearch";
+import { namesOf } from "./metros";
 import { normalize } from "./places";
+import { sameWord } from "./understand";
 
 /** What to look for among the visible aircraft. Every field narrows the search; docs/adr/0020. */
 export interface Criteria {
@@ -21,6 +24,17 @@ export interface Criteria {
   to?: string;
   from?: string;
   moving?: "climbing" | "descending";
+  /** A country, a continent or a sea the aircraft is above. */
+  over?: string;
+  /** `from` and `to` in either direction. */
+  either?: boolean;
+  /** A ranking of what matches instead of one aircraft. */
+  top?: Top;
+  /** Cargo airlines only. */
+  cargo?: boolean;
+  privateJet?: boolean;
+  /** The next flight was asked for: the timetable has it, this search has those already in the air. */
+  next?: boolean;
   sort?: Sort;
   /** Search every aircraft in the world, not only the view. */
   world?: boolean;
@@ -29,7 +43,8 @@ export interface Criteria {
   /** Show one as a card, or filter the map on all of them. */
   mode: "find" | "filter";
 }
-export type Sort = "largest" | "smallest" | "highest" | "lowest" | "fastest" | "slowest";
+export type Sort = "largest" | "smallest" | "highest" | "lowest" | "fastest" | "slowest" | "longest" | "shortest";
+export type Top = "airlines" | "airports" | "destinations" | "origins";
 type Slots = Omit<Criteria, "mode">;
 
 export const OPERATORS = operators as unknown as Record<string, [country: string, name: string]>;
@@ -82,7 +97,7 @@ export function nationality(word: string) {
 }
 
 /** Words that carry no criterion of their own. Anything else is something this parser did not understand. */
-const KNOWN_WORDS = new Set(
+export const KNOWN_WORDS = new Set(
   `trouve trouver trouves cherche chercher recherche garde garder laisse keep montre montrer montres affiche afficher filtre filtrer donne donner vois voir voudrais veux veut aimerais existe
  moi me nous toi tu te peux pourrais peut je j ai as a t y il elle ils en est ce que qu quoi c qui quel quels quelle quelles lequel laquelle
  un une des du de la le les l d s au aux ou sur dans et avec par pour plus tres pas aussi bien alors seulement uniquement juste tous toutes tout toute
@@ -96,7 +111,12 @@ const KNOWN_WORDS = new Set(
 const FLIGHT_WORDS = ["compagnie", "compagnies", "aerienne", "aeriennes", "avions", "appareil", "aircraft", "airline", "airlines", "carrier", "company", "flights", "planes"];
 const HERE = /\b(?:ici|vue|ecran|carte|zone|coin|visibles?|here|view|map|screen|area)\b/;
 
-const TYPES: [RegExp, string][] = [
+/** ICAO codes for a type as people write it. */
+export const typeCodes = (written: string) => {
+  const name = written.replace(" ", "");
+  return families[name] || families["b" + name] || name.toUpperCase();
+};
+export const TYPES: [RegExp, string][] = [
   [/\b(?:jumbos?(?: jets?)?)\b/, "B74"],
   [/\b(?:airbus )?(a ?(?:220|3[1-8]0|319|321))s?\b/, ""],
   [/\b(?:boeings? )?(?:b ?)?(7[0-8]7)s?\b/, ""],
@@ -105,7 +125,7 @@ const TYPES: [RegExp, string][] = [
   [/\b(a[123]\d[nk]|a35k|b[37][0-9][0-9a-z]|b7[0-9][a-z]|at7\d|crj\w|dh8[a-d]|e75[ls]|c17|c130|a400|gl[5-8]t|glex)\b/, ""],
   [/\b(airbus|boeing|embraer|bombardier|cessna|dassault|gulfstream|pilatus)s?\b/, ""],
 ];
-const SORTS: [RegExp, Sort][] = [
+export const SORTS: [RegExp, Sort][] = [
   [/\b(?:le |la |les |the )?(?:plus (?:gros|grosse|grand|grande)s?|biggest|largest)\b/, "largest"],
   [/\b(?:le |la |les |the )?(?:plus petite?s?|smallest)\b/, "smallest"],
   [/\b(?:le |la |les |the )?(?:plus (?:haute?s?)|highest)\b/, "highest"],
@@ -119,10 +139,10 @@ const END = "(?= (?:ici|la|here|now|soon|bientot|maintenant|actuellement|en ce m
 const toPlace = new RegExp(`\\b(?:${TO}) (.+?)${END}`);
 const fromPlace = new RegExp(`\\b(?:${FROM}) (.+?)${END}`);
 
-const plain = (text: string) => normalize(text).replace(/œ/g, "oe").replace(/[^a-z0-9]+/g, " ").trim();
+export const plain = (text: string) => normalize(text).replace(/œ/g, "oe").replace(/[^a-z0-9]+/g, " ").trim();
 const GENERIC_END = / (?:air lines|airlines?|airways|aviation|international|lines|cargo)$/;
 /** Names too ordinary to stand for an airline on their own. */
-const COMMON = new Set(["hello", "mango", "peach", "viva", "niki", "l", "88", "direct", "national", "regional", "royal", "central", "air", "american", "euroline"]);
+const COMMON = new Set(["hello", "mango", "peach", "viva", "niki", "l", "88", "direct", "national", "regional", "royal", "central", "air", "american", "euroline", "city"]);
 
 const catalogue = new Map(Object.values(OPERATORS).map(([, name]) => [plain(name), name]));
 /** "Qatar" for Qatar Airways, whether or not one of its aircraft is in view. A brand two airlines share names neither. */
@@ -134,7 +154,7 @@ for (const [, name] of Object.values(OPERATORS)) {
 }
 /** "Un vol pour Alaska" and "from Qatar" name places. */
 const PLACE_BEFORE = "(?:to|from|in|at|near|over|for|de|du|vers|pour|a|au|aux|en|depuis|sur|pres de)";
-function airlineIn(q: string, traffic: readonly Flight[]) {
+export function airlineIn(q: string, traffic: readonly Flight[]) {
   const names = new Map(catalogue);
   for (const flight of traffic) {
     const name = flight.airline_name?.trim();
@@ -170,7 +190,7 @@ export function parse(question: string, traffic: readonly Flight[], previous?: C
   q = q.replace(/^(?:pick|find) (?:an aircraft|a flight|a plane) that took off (?:in|from) (.+) and open it$/, "open a flight from $1");
   if (previous && AGAIN.test(q)) return { ...previous, mode: "find" };
   if (previous && /^(?:et maintenant|what about now|and now)$/.test(q)) return previous;
-  if (previous?.from && previous.to && /^(?:et |and )?(?:dans le sens inverse|en sens inverse|the other way|reverse it|vice versa)$/.test(q)) {
+  if (previous?.from && previous.to && /^(?:et |and )?(?:dans (?:le sens inverse|l autre sens)|en sens inverse|the other way(?: a?round)?|(?:the )?(?:reverse|opposite)(?: (?:it|route|direction|way))?|l inverse|(?:et )?le retour|vice versa)$/.test(q)) {
     const next = { ...previous, from: previous.to, to: previous.from };
     delete next.open;
     return next;
@@ -249,8 +269,7 @@ export function parse(question: string, traffic: readonly Flight[], previous?: C
   const types: string[] = [];
   for (const [pattern, codes] of TYPES) {
     for (let match = take(pattern); match; match = take(pattern)) {
-      const name = (match[1] ?? "").replace(" ", "");
-      const type = codes || families[name] || families["b" + name] || name.toUpperCase();
+      const type = codes || typeCodes(match[1] ?? "");
       if (!types.includes(type)) types.push(type);
     }
   }
@@ -300,7 +319,7 @@ export function parse(question: string, traffic: readonly Flight[], previous?: C
 }
 
 /** A route, a ranking or a movement cannot be expressed as a map filter. */
-const filterable = (slots: Slots) => !slots.near && slots.heading == null && !slots.duration && !slots.to && !slots.from && !slots.sort && !slots.moving;
+const filterable = (slots: Slots) => !slots.near && !slots.over && !slots.top && !slots.cargo && !slots.privateJet && slots.heading == null && !slots.duration && !slots.to && !slots.from && !slots.sort && !slots.moving;
 
 function merge(previous: Criteria, slots: Slots): Criteria {
   const next = { ...previous, ...slots };
@@ -312,7 +331,8 @@ function merge(previous: Criteria, slots: Slots): Criteria {
 }
 
 const SORT_NAMES = new Set<unknown>(SORTS.map(([, sort]) => sort));
-const FIELDS = new Set(["do", "mode", "world", "open", "country", "airline", "type", "military", "minFt", "maxFt", "minM", "maxM", "to", "from", "moving", "sort"]);
+const FIELDS = new Set(["do", "mode", "world", "open", "country", "airline", "type", "military", "minFt", "maxFt", "minM", "maxM", "to", "from", "moving", "sort", "over", "either", "cargo", "privateJet", "top"]);
+const TOPS = new Set<unknown>(["airlines", "airports", "destinations", "origins"]);
 /** "10 000 m", but not "10 000 ft": the model tends to copy the number and drop the unit. */
 const inMetres = (question: string, value: number) =>
   [...normalize(question).replace(/(\d)[ \u00a0\u202f.,](?=\d{3}\b)/g, "$1").matchAll(/(\d+) ?m(?:etres?|eters?)?\b/g)].some((match) => +match[1] === value);
@@ -321,6 +341,18 @@ const COUNTRIES = new Set(Object.values(OPERATORS).map(([country]) => country));
 /** The question names a type or a maker. The model likes to add the most common one in view. */
 const NAMES_A_TYPE = /\d{3}|\b(?:airbus|boeings?|embraer|bombardier|cessna|dassault|gulfstream|pilatus|atr|crj|dash|falcon|global|learjet|beech\w*|piper|cirrus|jumbos?|dreamliners?|superjumbos?|concorde|antonov|c ?1[37]0?)\b/;
 
+/** The visitor wrote that place, give or take a typo: the model must not bring its own. */
+export function named(place: string, question: string) {
+  const asked = plain(question).split(" ");
+  // Short words ("new", "de") prove nothing alone, and one mistyped is no reason to refuse the rest.
+  const written = (name: string) => {
+    const words = name.split(" "), long = words.filter((word) => word.length > 3);
+    return (long.length ? long : words).every((word) => asked.some((other) => other === word || (word.length > 3 && other.length > 3 && sameWord(word, other))));
+  };
+  return namesOf(plain(place)).some(written)
+    || (!!countryCode(place) && asked.some((_, i) => [1, 2, 3].some((n) => countryCode(asked.slice(i, i + n).join(" ")) === countryCode(place))));
+}
+
 /** Checks a search proposed by the model. One unexpected field and all of it is refused. */
 export function fromProposal(input: unknown, question: string, previous?: Criteria): Criteria | undefined {
   if (!input || typeof input !== "object") return;
@@ -328,6 +360,7 @@ export function fromProposal(input: unknown, question: string, previous?: Criter
   if (a.do !== "search" || Object.keys(a).some((key) => !FIELDS.has(key))) return;
   const q = normalize(question);
   if (readDuration(plain(question))) return;
+  if (/\b(?:rain\w*|snow\w*|weather|forecast|wind|pleu\w*|pluie|neige\w*|meteo|vent|metar|taf|qnh)\b/.test(plain(question))) return;
   const geography = /\b(?:au-dessus de|au dessus de|survole\w*|over|above) [\p{L}]/u;
   if ((a.to || a.from) && geography.test(q) && !toPlace.test(q) && !fromPlace.test(q)) return;
   const slots: Slots = {};
@@ -339,11 +372,13 @@ export function fromProposal(input: unknown, question: string, previous?: Criter
     if (!list.length || list.length > 4 || list.some((country) => !COUNTRIES.has(country))) return;
     slots.country = /\bscandinav/.test(q) && list.every(code => ["NO","SE","DK"].includes(code)) ? "NO,SE,DK" : list.join(",");
   }
-  for (const key of ["airline", "to", "from"] as const) {
+  for (const key of ["airline", "to", "from", "over"] as const) {
     if (!given(a[key])) continue;
     const value = words(a[key]);
     if (!value) return;
-    if (key !== "airline" && !(" " + plain(question) + " ").includes(" " + plain(value) + " ")) return;
+    if (key !== "airline" && !named(value, question)) return;
+    // "York" out of "New York".
+    if (key !== "airline" && new RegExp(`\\bnew ${plain(value)}\\b`).test(plain(question))) return;
     slots[key] = key === "airline" ? value : normalize(value);
   }
   if (given(a.type) && (previous?.type || NAMES_A_TYPE.test(normalize(question)))) {
@@ -351,7 +386,11 @@ export function fromProposal(input: unknown, question: string, previous?: Criter
     if (!name || !/^[a-z0-9, -]{2,24}$/.test(name)) return;
     slots.type = families[name] ?? families["b" + name] ?? name.toUpperCase();
   }
-  for (const key of ["world", "open"] as const) {
+  if (given(a.top)) {
+    if (!TOPS.has(a.top)) return;
+    slots.top = a.top as Top;
+  }
+  for (const key of ["world", "open", "either", "cargo", "privateJet"] as const) {
     if (!given(a[key])) continue;
     if (a[key] !== true) return;
     slots[key] = true;
@@ -380,15 +419,22 @@ export function fromProposal(input: unknown, question: string, previous?: Criter
     slots[field] = value;
   }
   if (given(a.moving)) {
-    if (a.moving !== "climbing" && a.moving !== "descending") return;
-    slots.moving = a.moving;
+    // "Still flying" is not "climbing": only the visitor's own word counts.
+    if (/\b(?:climb\w*|descend\w*|en montee|mont(?:e|ent|ant)|en descente|taking off|decoll\w*|landing|atterri\w*)\b/.test(q)) {
+      if (a.moving !== "climbing" && a.moving !== "descending") return;
+      slots.moving = a.moving;
+    }
   }
   if (given(a.sort)) {
-    if (!SORT_NAMES.has(a.sort) || (previous?.sort !== a.sort && !SORTS.some(([pattern, sort]) => sort === a.sort && pattern.test(q)))) return;
+    const byRoute = a.sort === "longest" || a.sort === "shortest";
+    if (!byRoute && (!SORT_NAMES.has(a.sort) || (previous?.sort !== a.sort && !SORTS.some(([pattern, sort]) => sort === a.sort && pattern.test(q))))) return;
     slots.sort = a.sort as Sort;
   }
   if (!Object.keys(slots).length) return;
   // The map only changes when the visitor asked to see it change.
   const shows = /\b(?:filtr\w*|filter|affich\w*|montr\w*|voir|gard\w*|laiss\w*|only|show|display|see|keep)\b/i.test(normalize(question));
-  return { ...slots, mode: a.mode === "filter" && shows && filterable(slots) ? "filter" : "find" };
+  const mode = a.mode === "filter" && shows && filterable(slots) ? "filter" : "find";
+  // The whole sky, unless the visitor speaks of what is on the screen.
+  if (mode === "find" && (slots.airline || slots.type || slots.sort) && !HERE.test(q)) slots.world = true;
+  return { ...slots, mode };
 }

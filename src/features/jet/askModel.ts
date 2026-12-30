@@ -45,14 +45,14 @@ export async function askModel(question: string, context: object, history: strin
 }
 
 /**
- * `can` and `search` tell the Worker what this page knows how to carry out; an older Worker ignores `search`.
+ * `can`, `search`, `ask` and `world` tell the Worker what this page knows how to carry out; an older Worker ignores `search`.
  * Keep full message pairs. The server checks both bytes and serialized characters.
  */
 export function encodeRequest(question: string, observations: object, history: string[], lookup = true, stream = false, fallback = false) {
   const recent = history.slice(-8).map((s) => s.slice(0, 320));
   if (recent.length % 2) recent.shift();
   const context = { ...observations } as Record<string, unknown>;
-  const encode = () => JSON.stringify({ question, context, history: recent, can: lookup ? "act" : undefined, search: lookup, data: lookup, ask: lookup, lookup, stream: stream || undefined, fallback: fallback || undefined });
+  const encode = () => JSON.stringify({ question, context, history: recent, can: lookup ? "act" : undefined, search: lookup, data: lookup, ask: lookup, world: lookup, lookup, stream: stream || undefined, fallback: fallback || undefined });
   const encoder = new TextEncoder();
   const fits = () => encode().length <= 6000 && encoder.encode(encode()).length <= 8192;
   while (recent.length && !fits()) recent.splice(0, 2);

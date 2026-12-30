@@ -16,6 +16,7 @@ import type {
   FlightMode,
   FlightInfoResponse,
   FlightsResponse,
+  GlobalRoutesResponse,
   HealthResponse,
   LiveFlightsResponse,
   TrackResponse,
@@ -169,6 +170,8 @@ export const api = {
     if (!snapshot) throw new ApiError("Global snapshot unavailable", 503);
     return { ...snapshot, states: cleanStates(snapshot.states) };
   },
+  /** Usual route of each airborne callsign of the Global snapshot (ADR 0025). */
+  globalRoutes: (signal?: AbortSignal) => request<GlobalRoutesResponse>("/api/global-routes", undefined, signal),
   /** One of the weather endpoints; the weather feature owns the shapes and passes them in. */
   weather: <T,>(kind: "advisories" | "volcanoes" | "stations" | "grid", params?: Record<string, string>, signal?: AbortSignal) => request<T>(`/api/weather-${kind}`, params, signal),
   callsignLookup: (callsign: string, signal?: AbortSignal) => request<CallsignLookupResponse>("/api/callsign-lookup", { callsign }, signal),

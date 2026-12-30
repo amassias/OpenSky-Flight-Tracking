@@ -67,23 +67,29 @@ describe("asking the panel", () => {
     fireEvent.submit(box.closest("form")!);
   }
 
-  it("opens a flight from a city, wherever it is in the world", async () => {
-    vi.spyOn(api, "airportSchedule").mockImplementation(async (_icao, mode) =>
-      schedule(mode === "departed" ? [{ ...row, actual_off: "2026-01-01T10:00:00Z" }] : []));
-    vi.spyOn(api, "globalSnapshot").mockResolvedValue({
-      states: [{ icao24: "39abcd", callsign: "TVF31AB", time_position: Date.now() / 1000, latitude: 40, longitude: -3, on_ground: false }],
-    } as never);
+  const now = () => Date.now() / 1000;
+  const flying = { icao24: "39abcd", callsign: "TVF31AB", latitude: 40, longitude: -3, on_ground: false, baro_altitude: 11000, true_track: 30 };
+  const world = (states: object[], routes: Record<string, string> = {}, lost: unknown[] = []) => {
+    vi.spyOn(api, "globalSnapshot").mockResolvedValue({ states: states.map((state) => ({ ...state, time_position: now() })) } as never);
+    vi.spyOn(api, "globalRoutes").mockResolvedValue({ time: now(), airborne: 9, routes, lost } as never);
+    vi.spyOn(api, "mapAirports").mockResolvedValue([orly, marrakech].map((item) => ({ ...item, airport_type: "large_airport" })));
+    return vi.spyOn(api, "airportSchedule");
+  };
+
+  it("opens a flight from a city, wherever it is in the world, without a paid page", async () => {
+    const paid = world([flying, { ...flying, icao24: "39abce", callsign: "TVF99ZZ" }], { TVF31AB: "GMMX-LFPO", TVF99ZZ: "LFPO-GMMX" });
+    vi.mocked(api.callsignLookup).mockImplementation(async (callsign) => ({ success: true, found: true, aircraft: { ...flying, callsign, time_position: now() } }) as never);
     await ask("tu peux m'ouvrir un vol en provenance de marrakech");
     await waitFor(() => expect(openFlight).toHaveBeenCalledWith(expect.objectContaining({ icao24: "39abcd" })));
-    expect(screen.getByText(/en provenance de Marrakech|venant de Marrakech|coming from Marrakech|de Marrakech/)).toBeTruthy();
+    expect(screen.getByText(/Au départ de Marrakech : J’en trouve un en vol/)).toBeTruthy();
+    expect(paid).not.toHaveBeenCalled();
   });
 
-  it("names the next departure when nothing is in the air", async () => {
-    vi.spyOn(api, "airportSchedule").mockImplementation(async (_icao, mode) => schedule(mode === "departure" ? [row] : []));
-    vi.spyOn(api, "globalSnapshot").mockResolvedValue({ states: [] } as never);
-    await ask("tu peux m'ouvrir un vol en provenance de marrakech");
-    expect(await screen.findByText(/Prochain : TO3017/)).toBeTruthy();
-    expect(openFlight).not.toHaveBeenCalled();
+  it("tells a flight lost from sight apart from no flight, and offers what to ask next", async () => {
+    world([flying], { TVF99ZZ: "LFPO-GMMX" }, [["39abcd", "TVF31AB", "GMMX-LFPO", now() - 600, 36, -6]]);
+    await ask("trouve un vol marrakech orly");
+    expect(await screen.findByText(/TVF31AB \(RAK → ORY\), reçu pour la dernière fois/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Orly → Marrakech/ })).toBeTruthy();
   });
 
   it("times a journey from the timetables, not from the model", async () => {

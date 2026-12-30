@@ -28,6 +28,7 @@ export function ResultCard({ turn, live, airports, full, disabled, open }: Props
   const route = useQuery({ ...routeQuery(item.callsign), enabled: detailed && !item.route && routeQuery(item.callsign).enabled });
   const flight = live && route.data ? { ...route.data, ...withoutBlanks(live), success: undefined } : live;
   const card = detailed ? flightCard(flight!, airports, Date.now() / 1000) : null;
+  const heardAgo = live?.time_position ? Math.floor((Date.now() / 1000 - live.time_position) / 60) : 0;
   const logo = live && airlineLogo(live);
   const known = route.data;
   const board = detailed ? item.route : undefined;
@@ -61,8 +62,9 @@ export function ResultCard({ turn, live, airports, full, disabled, open }: Props
           {card.altitudeM != null && <span>{altitudeText(card.altitudeM, units)}</span>}
           {live!.velocity != null && card.phase !== "ground" && <span>{speedText(live!.velocity, units)}</span>}
           {left && <span>{t("left", { time: left })}</span>}
-          {card.late && <span>{t("late")}</span>}
-          {board ? <span>{board.source ? t("timetable") : t("board", { code: board.board })}</span> : card.unconfirmed && from && to && <span>{t("usual")}</span>}
+          {heardAgo >= 2 && <span>{t("positionAge", { n: heardAgo })}</span>}
+          {card.late && heardAgo < 2 && <span>{t("late")}</span>}
+          {board ? <span>{board.source === "schedule" ? t("timetable") : board.source ? t(board.source === "usual" ? "usual" : "usualUnsure") : t("board", { code: board.board })}</span> : card.unconfirmed && from && to && <span>{t("usual")}</span>}
         </span>
       )}
       {full && !live && <small>{t("noLonger")}</small>}

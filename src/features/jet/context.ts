@@ -33,7 +33,8 @@ export function wanted(question: string) {
       late || /\b(?:observation|thunderstorms?|metars?|speci|taf|forecast|previsions?|qnh|pression|pressure|dewpoint|rosee|plafond|ceiling|clouds?|nuages?|rafales?|gusts?|frequences?|frequenc(?:y|ies)|atis|elevation|cavok)\b/.test(q) ||
       /\bmeteo\b|\btemps\b|\btemperature|\bvent|\bpistes?\b|\bpluie|\bpleut\b|\bbrouillard|\bneige|\borage|\bil fait\b|\bweather\b|\bwind|\brunways?\b|\brain|\bfog|\bsnow|\bstorm|\bvisibilit/.test(q),
     /** The directions of the board the question is about. */
-    board: ([
+    // Planes in the air are searched in the world's traffic: a timetable would cost a paid page for nothing.
+    board: (/\b(?:avions?|avons|appareils?|planes?|aircraft|airplanes?)\b/.test(q) && !late && !/\b(?:prochaine?s?|next|soon|bientot|when|quand|tomorrow|demain|tonight|ce soir|horaires?|schedules?|timetable|board|tableau|departs|departures|arrivees|arrivals)\b/.test(q) ? [] : [
       ["departure", /\bdeparts?\b|\bpart(?:ent)?\b|\bdecoll|\bdepart(?:ure|ing)|\btaking off\b/],
       ["arrival", /\barriv|\batterri|\blanding\b/],
     ] as [FlightMode, RegExp][]).filter(([, words], _, all) =>

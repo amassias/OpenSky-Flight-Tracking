@@ -22,7 +22,7 @@ app = FastAPI(
 
 
 class SnapshotGzip:
-    """Compress the Global snapshot (about 1 MB of JSON) and nothing else.
+    """Compress the Global snapshot (about 1 MB of JSON) and its routes, and nothing else.
 
     Other answers are small, or the platform compresses them already.
     """
@@ -32,7 +32,7 @@ class SnapshotGzip:
         self.compressed = GZipMiddleware(inner, minimum_size=1024)
 
     async def __call__(self, scope, receive, send):
-        route = self.compressed if scope["type"] == "http" and scope["path"].endswith("/global-snapshot") else self.inner
+        route = self.compressed if scope["type"] == "http" and scope["path"].endswith(("/global-snapshot", "/global-routes")) else self.inner
         await route(scope, receive, send)
 
 
@@ -245,6 +245,14 @@ def global_snapshot_route():
     # only briefly so recovery is noticed quickly.
     cache = "public, max-age=10, s-maxage=10" if result.get("degraded") else "public, max-age=15, s-maxage=60, stale-while-revalidate=120"
     return JSONResponse(content=result, headers={"Cache-Control": cache})
+
+
+@app.get("/api/global-routes")
+def global_routes_route():
+    result = execute(lambda: server.api_client.get_global_routes())
+    if isinstance(result, JSONResponse):
+        return result
+    return JSONResponse(content=result, headers={"Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=120"})
 
 
 @app.get("/flight-route")

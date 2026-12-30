@@ -28,3 +28,19 @@ Without `--base` the runner starts Vite on 127.0.0.1:5187, with live data read f
 Running the same command again resumes the journal: passed, failed and unscored messages are kept, blocked ones are tried again. After a quota refusal the runner stops calling the model.
 
 `pass` and `fail` come from the written criteria. `unscored` means there is nothing to check automatically, so read the answer. `blocked` means a quota or the network stopped the message. Some cases depend on the traffic at the time of the run.
+
+## Questions about the whole world
+
+`world/` measures the answers about routes, areas and rankings ([ADR 0025](../../docs/adr/0025-jet-world-routes.md)). `oracle.py` draws random questions and works out the right answers without Jet's code. `bench.tsx` types them into the real panel twice, with Paris then Sydney on the screen. Both answers must be the same.
+
+It needs a frozen directory with `snapshot.json`, `routes.json`, `airports.json` and `types.json` (the replies of `/api/global-snapshot`, `/api/global-routes`, `/api/map-airports` and the `aircraft` of `/api/aircraft-by-type`), Natural Earth's 1:50m countries, and a local backend for the airport search.
+
+```bash
+python3 scripts/jet-campaign/world/oracle.py FROZEN BORDERS.geojson cases.jsonl --seed 30
+JET_WORLD=FROZEN JET_CASES=cases.jsonl JET_OUT=out.jsonl JET_CATALOGUE=http://127.0.0.1:8000 npx vitest run --config scripts/jet-campaign/world/vitest.config.ts
+python3 scripts/jet-campaign/world/report.py out.jsonl
+```
+
+`JET_SHARD=1/4` runs a quarter of the cases, `JET_RUN=cities` checks that every busy airport is found under its city. `model` in the report means the rules did not understand the question and the online AI would be asked. `--extra` adds questions written by someone who has not seen the rules, with their intent as JSON. `JET_MODEL` asks a real Worker, once per question and up to `JET_MODEL_CAP` times.
+
+A count is right within two aircraft or 5 %. Seas are drawn differently on both sides, so their counts can fall outside that.

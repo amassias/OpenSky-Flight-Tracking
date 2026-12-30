@@ -43,12 +43,6 @@ export function explanation(question: string, fr: boolean) {
   }
   const term = definition(q,fr) ?? altimetry(q,fr);
   if (term) return term;
-  if (/\b(?:vols?|avions?|appareils?|flights?|planes?|aircraft|freighters?)\b/.test(q)
-      && /\bcrossing (?:the )?(?:atlantic|pacific)\b|\b(?:survol\w*|au[- ]dessus (?:de |du |des |d')|(?:crossing|over|above) )(?!(?:fl|niveau|flight level|niveau de vol) ?\d|(?:me|moi|my|ma|the|un|une|an?)\b)[a-z]/.test(q)
-      && !/\b(?:pourquoi|why|how|explain|comment|winds?|meteo|weather)\b/.test(q)) {
-    return {answer:fr ? "Je ne peux pas confirmer un survol de cette zone avec les positions disponibles. Je peux rechercher un départ ou une arrivée si tu précises un aéroport."
-      : "I can’t verify an overflight of that area from the available positions. I can check departures or arrivals for a specific airport."};
-  }
   if (/^(?:is every (?:airplane|plane|aircraft) worldwide on this map|est-ce que tous les avions du monde sont sur (?:cette|la) carte|combien d'avions exactement sur terre)\b/.test(q)) {
     return { answer: fr ? "SkyTrace affiche des observations issues des flux de suivi disponibles. La couverture varie selon le lieu et l’heure. Ces données ne permettent pas de compter tous les avions dans le monde."
       : "SkyTrace displays observations from the available tracking feeds. Coverage varies with location and time, so those feeds cannot count every aircraft worldwide." };

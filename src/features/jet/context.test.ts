@@ -126,6 +126,9 @@ it("fetches airport data only when the question is about it", () => {
   expect(wanted("Is it windy?").conditions).toBe(true);
   expect(wanted("Qui atterrit ensuite ?").board).toEqual(["arrival"]);
   expect(wanted("Which planes are landing soon?").board).toEqual(["arrival"]);
+  expect(wanted("When are planes landing at Heathrow tomorrow?").board).toEqual(["arrival"]);
+  // The world's traffic answers this one: no paid timetable.
+  expect(wanted("avions qui partent de Beyrouth").board).toEqual([]);
   expect(wanted("Combien de temps dure un Paris New York ?")).toEqual({ conditions: false, board: [] });
   expect(wanted("Pourquoi les avions laissent des traînées ?")).toEqual({ conditions: false, board: [] });
 });

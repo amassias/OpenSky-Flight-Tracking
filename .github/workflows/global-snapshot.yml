@@ -21,7 +21,7 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 7
     outputs:
       auth: ${{ steps.fetch.outputs.auth }}
     env:
@@ -59,6 +59,20 @@ jobs:
           if [ -f "$RUNNER_TEMP/snapshot.json" ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
+      - name: Name the hour, for the route file
+        id: hour
+        if: steps.fetch.outputs.ready == 'true'
+        run: echo "key=$(date -u +%Y%m%d%H)" >> "$GITHUB_OUTPUT"
+      - name: Reuse the route file downloaded in the last hour
+        if: steps.fetch.outputs.ready == 'true'
+        continue-on-error: true
+        # The snapshot must not wait for an extra.
+        timeout-minutes: 1
+        uses: actions/cache@v4
+        with:
+          path: vrs-routes.csv
+          key: vrs-routes-${{ steps.hour.outputs.key }}
+          restore-keys: vrs-routes-
       - name: Publish on the data branch (a single commit, rewritten each time)
         if: steps.fetch.outputs.ready == 'true'
         run: |
@@ -70,6 +84,8 @@ jobs:
           publish=$(mktemp -d "$RUNNER_TEMP/publish.XXXXXX")
           git archive "$previous_commit" | tar -x -C "$previous"
           python -m backend.position_history "$RUNNER_TEMP/snapshot.json" "$previous" "$publish"
+          # The routes are an extra: without them the snapshot is still published.
+          timeout 60 python -m backend.world_routes "$RUNNER_TEMP/snapshot.json" "$previous" "$publish" vrs-routes.csv || echo "::warning::World routes not published"
           mv "$RUNNER_TEMP/snapshot.json" "$publish/"
           cd "$publish"
           # The data branch has nothing to deploy.

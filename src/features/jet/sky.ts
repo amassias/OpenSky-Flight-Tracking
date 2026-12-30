@@ -18,7 +18,7 @@ import { NO_FILTERS } from "../map/mapFilters";
  */
 export type SkyAsk =
   | { kind: "summary"; world: boolean }
-  | { kind: "airlines" }
+  | { kind: "airlines"; world?: boolean }
   | { kind: "surprise" }
   /** No place: around the visitor. */
   | { kind: "nearest"; place?: string }
@@ -64,7 +64,7 @@ export function readSky(question: string, code?: string): SkyAsk | undefined {
   if (/^(?:surprends[- ]moi|surprise me|surprise|etonne[- ]moi|show me something (?:cool|interesting|fun)|montre[- ]moi (?:quelque chose|un truc) (?:d'interessant|de cool|de fou|interessant|cool)|(?:quoi|qu'est[- ]ce qu'il y a) (?:d'interessant|de beau|de special)(?: (?:dans le ciel|en vol))?(?: (?:en ce moment|maintenant|aujourd'hui))?|(?:what's|what is|anything|is there anything) (?:interesting|cool|special|unusual)(?: (?:in the sky|flying|up there|in the air))?(?: (?:right now|now|today))?|(?:un )?(?:avion|vol) (?:rare|insolite|interessant)|a rare (?:plane|aircraft))$/.test(q))
     return { kind: "surprise" };
   if (/^(?:(?:quelles|which|what)(?: sont)? (?:les )?(?:compagnies(?: aeriennes)?|airlines)(?: (?:volent|passent|sont|are|fly|flying|there))*|liste (?:les |des )?compagnies)(?: (?:ici|here|la|en vue|in view|dans (?:cette|la) (?:vue|zone)|sur la carte|on the map|around here|over here|en ce moment|right now|now))*$/.test(q))
-    return { kind: "airlines" };
+    return { kind: "airlines", ...(HERE.test(q) || / (?:la|passent|there)\b/.test(q) ? {} : { world: true }) };
   if (/^(?:(?:resume|resumer|decris|fais (?:moi )?(?:un |le )?(?:resume|point)|donne(?:[- ]moi)? (?:un |le )?resume)(?: (?:moi|du|de|le|la|sur|ce|qui|se|passe|trafic|ciel|carte|vue|aerien|ici))*|(?:que se passe[- ]t[- ]il|qu'est[- ]ce qui se passe|quoi de neuf) (?:ici|dans (?:le|ce) ciel|sur la carte|en ce moment)|(?:summari[sz]e|describe|sum up)(?: (?:the|this|traffic|sky|map|view|air|here|what's|happening|going|on))*|(?:give me )?(?:a )?(?:traffic|sky) (?:summary|overview)|what's (?:happening|going on|up)(?: (?:here|in (?:the|this) sky|up there|on the map|right now))?)$/.test(q))
     return { kind: "summary", world: false };
   if (/^(?:il y a |y a[- ]t[- ]il )?(?:combien d'(?:avions|appareils)|how many (?:planes|aircraft|airplanes|flights))\b/.test(q) && !HERE.test(q)

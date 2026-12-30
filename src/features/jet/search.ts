@@ -24,7 +24,10 @@ SF34 13 DH8A 16 DH8C 20 F2TH 19 C68A 14 CL35 18 E55P 8 C56X 9 BE20 6 B350 7 PC24
 /** The heaviest types: enough to find the biggest aircraft in the air anywhere. */
 export const HEAVIEST = [...WEIGHTS].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([type]) => type).join(",");
 
-const measures: Record<Sort, [(flight: Flight) => number | null | undefined, 1 | -1]> = {
+/** The lightest types, for the smallest aircraft in the air anywhere. */
+export const LIGHTEST = [...WEIGHTS].sort((a, b) => a[1] - b[1]).slice(0, 12).map(([type]) => type).join(",");
+
+const measures: Partial<Record<Sort, [(flight: Flight) => number | null | undefined, 1 | -1]>> = {
   largest: [(f) => WEIGHTS.get(f.aircraft_type?.toUpperCase() ?? ""), -1],
   smallest: [(f) => WEIGHTS.get(f.aircraft_type?.toUpperCase() ?? ""), 1],
   highest: [(f) => f.baro_altitude, -1],

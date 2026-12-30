@@ -123,7 +123,7 @@ test.each(["ILS","VOR","DME","GPS","TCAS","ACARS","RNAV","ADS-B"])("defines %s w
 });
 test("keeps live and geographic requests out of a dictionary and off the map",()=>{
   expect(explanation("What is the ILS frequency at CDG?",false)).toBeUndefined();
-  expect(explanation("Montre un avion en descente au-dessus de Bretagne",true)?.answer).toMatch(/survol/);
+  expect(explanation("Montre un avion en descente au-dessus de Bretagne",true)).toBeUndefined();
   expect(explanation("Un avion au-dessus de 30000 pieds",true)).toBeUndefined();
 });
 

@@ -236,12 +236,17 @@ export async function emergencies(fr: boolean, signal: AbortSignal, code?: strin
   const all = await api.emergencies(signal);
   const feed = code ? { ...all, states: all.states.filter((state) => state.squawk === code) } : all;
   const heard = feed.states.map(liveAircraftToFlight);
-  let flights = heard.filter((flight) => recentPosition(flight));
-  // The feed can be a few minutes old: read its aircraft again, live, before giving up on placing them.
-  if (!flights.length) flights = (await Promise.all(heard.slice(0, 4).map((flight) => readAgain(flight, signal)))).filter((flight): flight is Flight => !!flight && (!code || flight.squawk === code) && !!emergencyInfo(flight));
+  const fresh = heard.filter((flight) => recentPosition(flight));
+  // The feed can be a few minutes old: read its other aircraft again, live, before giving up on placing them.
+  const again = await Promise.all(heard.filter((flight) => !fresh.includes(flight)).slice(0, 4).map((flight) => readAgain(flight, signal)));
+  const flights = [...fresh, ...again.filter((flight): flight is Flight => !!flight && (!code || flight.squawk === code) && !!emergencyInfo(flight))];
+  // One that stopped squawking has been read again; one that was not heard keeps the code it had.
+  const settled = new Set([...flights, ...again.filter((flight) => !!flight)].map((flight) => flight!.icao24));
+  const unplaced = heard.filter((flight) => !settled.has(flight.icao24));
   // An old position does not erase the code: name the aircraft and say how old the data is.
-  if (feed.states.length && !flights.length) {
-    const names = feed.states.slice(0, 5).map((state) => `${state.callsign?.trim() || state.icao24.toUpperCase()} (${state.squawk ?? "?"})`).join(", ");
+  const old = unplaced.slice(0, 5).map((flight) => `${flight.callsign?.trim() || flight.icao24.toUpperCase()} (${flight.squawk ?? "?"})`).join(", ");
+  if (unplaced.length && !flights.length) {
+    const names = old;
     return { answer: fr ? `Codes d’urgence relevés, mais avec des positions trop anciennes pour situer les avions : ${names}.` : `Emergency codes were received, but the positions are too old to place the aircraft: ${names}.` };
   }
   const late = feed.status === "delayed" ? " " + t("feedLate") : "";
@@ -253,7 +258,8 @@ export async function emergencies(fr: boolean, signal: AbortSignal, code?: strin
   const names = flights.slice(0, 5)
     .map((flight) => `${flight.callsign || flight.registration || flight.icao24.toUpperCase()} (${flight.squawk ?? emergencyInfo(flight)?.code ?? "?"}${flight.airline_name ? `, ${flight.airline_name}` : ""})`)
     .join(", ");
-  return { answer: t(flights.length === 1 ? "oneEmergency" : "someEmergencies", { n: flights.length, names }) + late, flight: flights[0], flights };
+  const also = !unplaced.length ? "" : fr ? ` Aussi reçu${unplaced.length > 1 ? "s" : ""}, avec une position trop ancienne : ${old}.` : ` Also received, with a position too old to place: ${old}.`;
+  return { answer: t(flights.length === 1 ? "oneEmergency" : "someEmergencies", { n: flights.length, names }) + also + late, flight: flights[0], flights };
 }
 
 const some = (items: readonly (string | null | undefined)[], max: number) => [...new Set(items.filter(Boolean) as string[])].slice(0, max).join(", ");

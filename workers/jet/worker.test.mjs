@@ -342,3 +342,16 @@ test("keeps the first model from thinking and gives the second room for it", asy
   assert.equal(seen[1].max_tokens, seen[0].max_tokens + 500);
   assert.equal(seen[2].chat_template_kwargs, undefined);
 });
+
+test("describes the worldwide search only to a page that can run it", async () => {
+  const prompt = async (fields) => {
+    let seen = "";
+    await worker.fetch(new Request("https://jet.test/ask", {
+      method: "POST", headers: { Origin: "http://localhost:5173", "Content-Type": "application/json" },
+      body: JSON.stringify({ question: "planes above japan", can: "act", search: true, ...fields }),
+    }), { AI: { run: async (_model, input) => { seen ||= input.messages[0].content; return { response: "ok" }; } }, LIMIT: { limit: async () => ({ success: true }) } });
+    return seen;
+  };
+  assert.match(await prompt({ world: true }), /"over":"Spain"/);
+  assert.doesNotMatch(await prompt({}), /"over":"Spain"/);
+});

@@ -38,7 +38,8 @@ export async function searchArea(
   signal.throwIfAborted();
   // The world reading is minutes old: around a place, the live feed says who is there now.
   const live = point ? await around([point.latitude!, point.longitude!], signal) : null;
-  const pool = mergePositions(mergePositions(global ?? [], live ?? []), local);
+  // The screen only stands in for a feed that failed: the answer must not depend on it.
+  const pool = mergePositions(mergePositions(global ?? [], live ?? []), global || live ? [] : local);
   /** The world could not be read: only the aircraft around the view were searched. */
   const down = !global && !live;
   if (!point) return { flights: pool, down };

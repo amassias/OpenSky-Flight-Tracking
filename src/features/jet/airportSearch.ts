@@ -52,8 +52,8 @@ const HUBS: Record<string, string> = {
   TH: "VTBS VTSP", TN: "DTTA DTTJ", TR: "LTFM LTAI LTFJ", TW: "RCTP", UA: "UKBB", US: "KATL KJFK KLAX", VN: "VVTS VVNB", ZA: "FAOR FACT",
 };
 const ALIASES: Record<string, string> = {
-  angleterre: "GB", england: "GB", "grande bretagne": "GB", uk: "GB", usa: "US", etats: "US", "etats unis": "US", amerique: "US",
-  "coree": "KR", korea: "KR", hollande: "NL", emirats: "AE", russie: "RU", "turquie": "TR",
+  angleterre: "GB", england: "GB", "grande bretagne": "GB", uk: "GB", usa: "US", etats: "US", "etats unis": "US", amerique: "US", america: "US", "the states": "US", "united states of america": "US", "etats unis d amerique": "US",
+  "coree": "KR", korea: "KR", hollande: "NL", emirats: "AE", russie: "RU", turkey: "TR", "ivory coast": "CI", "czech republic": "CZ", birmanie: "MM", burma: "MM", "turquie": "TR",
 };
 let names: Map<string, string> | undefined;
 /** The ISO code of a country named in French or English. */
@@ -111,13 +111,15 @@ export async function findPlace(asked: string, signal: AbortSignal, identify = f
       .filter((hit): hit is Airport => !!hit);
     if (airports.length) return { label: titled(place), airports };
   }
-  // A code written after the name settles it: "Incheon ICN".
+  /** The city itself before those it is part of: "Porto" is not Porto Seguro. */
+  const itself = (hit: Airport) => hit.match !== "code" && normalize(cityOf(hit.city) ?? "") === place && hit.airport_type !== "heliport";
+  const hits = [...await api.searchAirports(place, signal)].sort((a, b) => Number(itself(b)) - Number(itself(a)));
+  // A code written after the name settles it: "Incheon ICN". In "Chiang Mai", MAI is only the name.
   const code = place.match(/^.+ \(?([a-z]{3,4})\)?$/)?.[1];
-  if (code) {
+  if (code && !hits.some(itself)) {
     const hit = (await api.searchAirports(code, signal)).find((item) => item.match === "code");
     if (hit && (!region || hit.country === region)) return { label: cityOf(hit.city) || hit.iata || hit.icao, airports: [hit] };
   }
-  const hits = await api.searchAirports(place, signal);
   const scoped = region ? hits.filter((hit) => hit.country === region) : hits;
   const exact = scoped.find((hit) => hit.match === "code");
   let others: Airport[] | undefined;

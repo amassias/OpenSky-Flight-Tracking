@@ -157,3 +157,18 @@ def test_current_trace_preview_reads_only_published_history(monkeypatch):
     assert upstream.session.get.call_args.args[0].endswith("/history-3.json")
     upstream._get_public_track.assert_not_called()
     upstream._make_request.assert_not_called()
+
+
+def test_world_routes_are_served_and_refused_when_old():
+    client = server.api_client
+    answer = Mock(json=Mock(return_value={"time": time.time(), "airborne": 9, "routes": {"AFR22": "LFPG-KJFK"}, "lost": []}))
+    with patch.dict("os.environ", {"SKYTRACE_GLOBAL_ROUTES_URL": "https://routes.test/routes.json"}), patch.object(client.session, "get", return_value=answer):
+        response = TestClient(app).get("/api/global-routes")
+        assert response.status_code == 200 and response.json()["routes"] == {"AFR22": "LFPG-KJFK"}
+        # Half a document would crash the page that reads it, and be cached for everybody.
+        lost = answer.json.return_value.pop("lost")
+        assert TestClient(app).get("/api/global-routes").status_code == 502
+        answer.json.return_value["lost"] = lost
+        answer.json.return_value["time"] -= 7200
+        assert TestClient(app).get("/api/global-routes").status_code == 503
+    assert TestClient(app).get("/api/global-routes").status_code == 503

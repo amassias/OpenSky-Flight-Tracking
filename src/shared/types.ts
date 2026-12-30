@@ -502,3 +502,13 @@ export type FlightRouteResponse = Partial<Flight> & {
   arrival_airport_iata?: string | null;
   arrival_airport_city?: string | null;
 };
+
+/** Usual routes beside the Global snapshot; see backend/world_routes.py. */
+export interface GlobalRoutesResponse {
+  time: number;
+  airborne: number;
+  /** Callsign to ICAO airports in order: "LFPG-KJFK". */
+  routes: Record<string, string>;
+  /** Out of receiver range and not due yet: icao24, callsign, route, last heard, latitude, longitude. */
+  lost: [string, string, string, number, number, number][];
+}

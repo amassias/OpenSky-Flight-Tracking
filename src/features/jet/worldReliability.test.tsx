@@ -114,6 +114,30 @@ describe("a world that could not be read", () => {
     expect(screen.getByText(said)).toBeTruthy();
   });
 
+  it.each(["flights from Europe to Asia", "flights to Tokyo over Japan", "cargo flights to Paris"])("costs no paid page for a route: %s", async (question) => {
+    const paid = [vi.spyOn(api, "flightInfo"), vi.spyOn(api, "airportSchedule")];
+    const jet = await panel();
+    await jet.ask(question);
+    expect(screen.getByText(/worldwide search did not complete/)).toBeTruthy();
+    for (const page of paid) expect(page).not.toHaveBeenCalled();
+  });
+
+  it("takes an empty route table for a failure", async () => {
+    vi.mocked(api.globalSnapshot).mockResolvedValue({ states: [heard("896180", "UAE73")] } as never);
+    vi.spyOn(api, "globalRoutes").mockResolvedValue({ time: Date.now() / 1000, airborne: 1, routes: {}, lost_fields: [], lost: [] } as never);
+    const jet = await panel();
+    await jet.ask("cargo flights from Paris to New York");
+    expect(screen.getByText(/worldwide search did not complete/)).toBeTruthy();
+  });
+
+  it("still says where aircraft are when only the routes are missing", async () => {
+    vi.mocked(api.globalSnapshot).mockResolvedValue({ states: [{ ...heard("896180", "UAE73"), latitude: 40.4, longitude: -3.7, on_ground: false }] } as never);
+    vi.spyOn(api, "globalRoutes").mockRejectedValue(new Error("503"));
+    const jet = await panel();
+    await jet.ask("planes over Spain");
+    expect(screen.getByText(/Spain: I found one in the air/)).toBeTruthy();
+  });
+
   it("covers a failure of the type list", async () => {
     vi.mocked(api.globalSnapshot).mockResolvedValue({ states: [heard("896180", "UAE73")] } as never);
     vi.mocked(api.aircraftByType).mockRejectedValue(new Error("503"));

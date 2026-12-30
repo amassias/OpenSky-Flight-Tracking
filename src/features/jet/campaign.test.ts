@@ -1,4 +1,5 @@
 // Regressions found by the 900-message campaign (scripts/jet-campaign).
+import { readWorldAsk } from "./worldAsk";
 import { afterEach, expect, test, vi } from "vitest";
 import { api } from "../../shared/api";
 import type { Airport } from "../../shared/types";
@@ -109,8 +110,9 @@ test.each([
 test.each(["Qui est le pilote de ce vol ?", "What is the captain's name?"])("%s: crew names are not available", (question) => {
   expect(explanation(question, /Qui/.test(question))?.answer).toMatch(/pas accès|don’t have/);
 });
-test("an ocean is an overflight too", () => {
-  expect(explanation("which flights are crossing the Atlantic?", false)?.answer).toMatch(/can’t verify/);
+test("an ocean is an area to search, no longer a refusal", () => {
+  expect(explanation("which flights are crossing the Atlantic?", false)).toBeUndefined();
+  expect(readWorldAsk("which flights are crossing the Atlantic?", [])?.criteria).toEqual({ over: "atlantic", mode: "find" });
 });
 
 test.each([

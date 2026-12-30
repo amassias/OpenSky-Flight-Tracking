@@ -322,6 +322,7 @@ API_ROUTES = {
     "/api/airport-schedule": lambda h, q: h.handle_airport_schedule(q.get("airport"), q.get("direction", "departure")),
     "/api/airport-board": lambda h, q: h.handle_airport_board(q.get("airport")),
     "/api/global-snapshot": lambda h, q: shared_global_snapshot().get(),
+    "/api/global-routes": lambda h, q: api_client.get_global_routes(),
     "/api/live-flights": _route_live_flights,
     "/api/flight-route": lambda h, q: h.handle_flight_route(q.get("callsign")),
     "/api/flight-info": lambda h, q: h.handle_flight_info(q.get("icao24"), q.get("callsign")),

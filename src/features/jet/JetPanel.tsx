@@ -1,5 +1,7 @@
 import { comparisonTable } from "./comparison";
 import { aboutFlight, cardOf, readSky, REMARKABLE_TYPES, skyAirlines, skyNearest, skySummary, skySurprise, worldCount, type SkyAnswer, type SkyAsk } from "./sky";
+import { readWorldAsk, settle } from "./worldAsk";
+import { askWorld, isWorldwide, needsRoutes, matching, PRIVATE_JETS, sayLost } from "./worldRoutes";
 import { around, confirmFound, newest, readAgain, SNAPSHOT_LIMIT } from "./worldSearch";
 import { stationAnswer } from "./stationAnswer";
 import { searchArea } from "./positionSearch";
@@ -24,12 +26,12 @@ import { filterMap, findOne } from "./answer";
 import { askModel, paused, quotaExhausted, resetOnlinePause } from "./askModel";
 import { airportTopic, buildContext, wanted } from "./context";
 import { Conversation } from "./Conversation";
-import { fromProposal, isAgain, opensLast, parse, type Criteria } from "./criteria";
+import { fromProposal, isAgain, opensLast, parse, type Criteria, typeCodes } from "./criteria";
 import { airportIdentity, bare, cityOf, countryCode, findPlace, placeWithin } from "./airportSearch";
 import { boardOf } from "./destinations";
 import { regionOf } from "./regions";
-import { HEAVIEST, toFilters } from "./search";
-import { flightAsked, namedFlight } from "./flightLookup";
+import { HEAVIEST, LIGHTEST, toFilters } from "./search";
+import { callsignsOf, flightAsked, namedFlight } from "./flightLookup";
 import { flightCard } from "./flightCard";
 import { lastWith, recall, useHistory, type Turn } from "./history";
 import { HistoryView } from "./HistoryView";
@@ -74,6 +76,8 @@ interface Starter {
   /** Skips reading the question: the suggestion already knows what it wants. */
   criteria?: Criteria;
 }
+/** A position of the world reading: old for a map, good enough to show where a flight over an ocean is. */
+const heardLately = (flight: Flight) => recentPosition(flight, flight.time_position ?? 0) && Date.now() / 1000 - flight.time_position! < SNAPSHOT_LIMIT / 2;
 /** "This flight", "its speed": the question is about one aircraft. */
 const ONE_AIRCRAFT = /\b(?:ce vol|cet avion|celui[ -]ci|this (?:flight|plane|aircraft))\b/;
 const POINTS_BACK = /\b(?:sa|son|il (?:va|vient|arrive|atterrit|est|vole)|vient[- ]il|va[- ]t[- ]il|its?)\b/;
@@ -128,7 +132,7 @@ export default function JetPanel({
     initialData: away, initialDataUpdatedAt: (away?.time_position ?? 0) * 1000, staleTime: 25_000, refetchInterval: 30_000, retry: false,
   });
   const known = useMemo(() => {
-    const found = new Map(elsewhere.map((item) => newest(item, awayNow?.icao24 === item.icao24 ? awayNow : undefined)).filter((item) => recentPosition(item)).map((item) => [item.icao24, item]));
+    const found = new Map(elsewhere.map((item) => newest(item, awayNow?.icao24 === item.icao24 ? awayNow : undefined)).filter((item) => heardLately(item)).map((item) => [item.icao24, item]));
     // The map can hold an older position of an aircraft Jet has just read again.
     const here = traffic.map((item) => {
       const newer = found.get(item.icao24);
@@ -244,7 +248,9 @@ export default function JetPanel({
     const words = jetText(turn.fr);
     const match = known.find((item) => item.icao24 === target.icao24 &&
       (item.callsign || item.registration || item.icao24.toUpperCase()) === target.callsign && recentPosition(item))
-      ?? (replaying ? undefined : await readAgain({ icao24: target.icao24, callsign: target.callsign, aircraft_type: target.details }, signal));
+      ?? (replaying ? undefined : await readAgain({ icao24: target.icao24, callsign: target.callsign, aircraft_type: target.details }, signal))
+      // Over an ocean the live feed hears nobody: open it where the world reading saw it.
+      ?? known.find((item) => item.icao24 === target.icao24 && item.callsign === target.callsign && item.on_ground === false);
     if (signal.aborted) return;
     if (match && !replaying) openFlight(match);
     else record({ question, answer: words(replaying ? "replaying" : available ? "noLonger" : "unavailable"), date: Date.now(), fr: turn.fr, notice: true });
@@ -430,8 +436,30 @@ export default function JetPanel({
         asOf: age > 30 ? snapshot.time! : undefined,
       };
     };
+    /** Every airport, by ICAO code: what a route is made of. */
+    const catalogue = async () => {
+      const list = await client.fetchQuery({ queryKey: ["map-airports"], queryFn: ({ signal: fetchSignal }) => api.mapAirports(fetchSignal), staleTime: Infinity, retry: false }).catch(() => []);
+      signal.throwIfAborted();
+      return new Map(list.map((item) => [item.icao, item]));
+    };
+    /** The world with the usual route of its aircraft. Null: one of its parts could not be read. */
+    const readRoutes = async (types?: string, needed = true) => {
+      const [world, routes, places] = await Promise.all([
+        readWorld(types),
+        client.fetchQuery({ queryKey: ["jet-routes"], queryFn: ({ signal: fetchSignal }) => api.globalRoutes(AbortSignal.any([fetchSignal, AbortSignal.timeout(6000)])), staleTime: 60_000, retry: false }).catch(() => null),
+        catalogue(),
+      ]);
+      signal.throwIfAborted();
+      if (!world?.flights.length) return null;
+      const usable = routes && Object.keys(routes.routes ?? {}).length && places.size && Date.now() / 1000 - routes.time <= SNAPSHOT_LIMIT ? routes : null;
+      if (!usable && needed) return null;
+      // Where aircraft are is known without where they are going.
+      return { flights: world.flights, partial: world.partial, catalogue: places,
+        routes: usable ?? { time: world.asOf ?? Date.now() / 1000, airborne: world.flights.length, routes: {}, lost_fields: [], lost: [] } };
+    };
     const everywhere = async (types?: string) => (await readWorld(types))?.flights ?? null;
-    const run = async (criteria: Criteria) => {
+    /** `unsure`: with a place nobody knows, says false and leaves the question to the next rule. */
+    const run = async (criteria: Criteria, unsure = false): Promise<void | false> => {
       // The world is read from the API: it needs no local feed, only that no replay is on screen.
       if (replaying) {
         respond(t("replaying"), true);
@@ -479,10 +507,41 @@ export default function JetPanel({
         result.found.answer = scope + result.found.answer + (down && !result.found.result ? " " + t("worldDown") : "");
         if (!signal.aborted) finish(result.found, result.flights);
       };
+      const worldwide = isWorldwide(criteria) && !criteria.near;
+      if (worldwide && criteria.military) return respond(t("militaryWorld"), true);
+      if (worldwide && criteria.privateJet && (criteria.to || criteria.from)) return respond(t("privateRoute"), true);
+      const sized = criteria.sort === "largest" ? HEAVIEST : criteria.sort === "smallest" ? LIGHTEST : undefined;
+      if (worldwide) {
+        setActing("search");
+        setReading([from, to, criteria.over].filter(Boolean).map((name) => name!.replace(/^[a-z]/, (letter) => letter.toUpperCase())).join(" → ") || null);
+        const read = await readRoutes(criteria.privateJet ? PRIVATE_JETS : criteria.type?.replace(/ /g, "") ?? sized, needsRoutes(criteria));
+        if (read && !criteria.duration) {
+          const shown = seen && new Set(seen.map((turn) => turn.result?.icao24 ?? ""));
+          const result = await askWorld(criteria, { ...read, seen: shown }, fr, signal);
+          if (signal.aborted) return;
+          if ("doubt" in result) {
+            // Over a town: what the live feeds hear around it.
+            if (criteria.over === result.doubt.place) return run({ ...criteria, over: undefined, near: criteria.over }, unsure);
+            if (unsure && !result.doubt.airports.length) return false;
+            if (!offerPlaces(result.doubt)) answer({ answer: t("noAirport"), notice: true });
+            return;
+          }
+          finish(result.found, result.flights);
+          return;
+        }
+        if (read) {
+          const result = await matching({ ...criteria, over: undefined }, read, signal);
+          if (result.matches?.length) return timed(result.matches.map(({ flight }) => flight));
+        }
+        // Without the routes, only a town can still be answered, from the traffic heard around its airports.
+        const beyondABoard = region || criteria.over || criteria.cargo || criteria.privateJet || criteria.either || criteria.top || criteria.sort;
+        if (!criteria.duration && (beyondABoard || (!place && !criteria.world))) return respond(t("worldDown"), true);
+      }
       if (criteria.near) {
         setActing("search");
         const area = await searchArea(criteria, latest.current.traffic, everywhere, signal);
         if (!area?.centre) {
+          if (unsure) return false;
           answer({notice:true,answer:fr ? "Précise un aéroport pour délimiter la zone de recherche." : "Please name an airport to centre the search area."});
           return;
         }
@@ -535,16 +594,8 @@ export default function JetPanel({
           found.answer += (fr ? " Aéroports consultés : " : " Airports checked: ") + coverage + ".";
         }
         if (other) found.answer = origin!.toUpperCase() + " → " + (board.label || place).toUpperCase() + ". " + found.answer;
-        if (!found.result && board.next && !other && !criteria.type && !criteria.airline && !criteria.sort && !criteria.military && !criteria.country && !criteria.moving && criteria.minFt == null && criteria.maxFt == null && !/\b(?:en vol|actuellement|maintenant|airborne|right now)\b/.test(normalize(question))) {
-          const at = board.next.estimated_out ?? board.next.scheduled_out!;
-          const zone = board.next.origin?.timezone || "UTC";
-          found.answer += " " + t("nextFlight", {
-            flight: board.next.ident_iata || board.next.ident || "",
-            from: board.next.origin?.city || board.next.origin?.code_iata || "",
-            to: board.next.destination?.city || board.next.destination?.code_iata || "",
-            time: new Date(at).toLocaleTimeString(fr ? "fr-FR" : "en-GB", { hour: "2-digit", minute: "2-digit", timeZone: zone }),
-          });
-        }
+        // Part of the traffic was read: not finding one there proves nothing.
+        if (!found.result && !seen) Object.assign(found, { answer: t("worldDown"), notice: true });
         const confirmed = await confirmFound(found, board.flights, all?.asOf, fr, signal, (flights) => search(criteria, flights, NO_FILTERS, centre(viewKey), aircraft).visible, latest.current.traffic);
         finish(confirmed.found, confirmed.flights);
         return;
@@ -565,8 +616,8 @@ export default function JetPanel({
         return;
       }
       // The world feed carries no military flag, and sizes need the types.
-      const size = criteria.sort === "largest" ? HEAVIEST : undefined;
-      const worldwide = !criteria.military && criteria.sort !== "smallest";
+      const size = sized;
+      const reachable = !criteria.military;
       /** The same search over every aircraft in the air. Null: the world could not be read. */
       const beyond = async () => {
         setActing("search");
@@ -581,7 +632,7 @@ export default function JetPanel({
       };
       if (criteria.mode === "find") {
         const here = criteria.world || !available ? null : findOne(criteria, world);
-        const beyondView = worldwide && !localOnly;
+        const beyondView = reachable && !localOnly;
         const further = beyondView ? await beyond() : null;
         if (signal.aborted) return;
         if (!further && !here) respond(t(beyondView ? "worldDown" : "unavailable"), true);
@@ -595,7 +646,7 @@ export default function JetPanel({
       }
       let missed = false;
       // "Montre les A380" with none in view: show one from elsewhere and leave the map as it is.
-      if (criteria.type && worldwide && !localOnly && !filterAircraft(traffic, { ...NO_FILTERS, ...toFilters(criteria) }).length) {
+      if (criteria.type && reachable && !localOnly && !filterAircraft(traffic, { ...NO_FILTERS, ...toFilters(criteria) }).length) {
         const further = await beyond();
         if (signal.aborted) return;
         if (further?.found.result) {
@@ -664,7 +715,17 @@ export default function JetPanel({
         if (signal.aborted) return true;
         answerFlight = subject?.callsign ?? named;
         if (!subject) {
-          if (named) respond(t("noFlight", { code: named }), true);
+          // Not heard live: the world reading may have it, or remember where it was lost.
+          const read = named && !replaying ? await readRoutes() : null;
+          const names = named ? callsignsOf(named) : [];
+          const seenAt = read?.flights.find((item) => item.on_ground === false && names.includes(item.callsign.trim().toUpperCase()));
+          const lost = read?.routes.lost.find(([, callsign]) => names.includes(callsign));
+          if (seenAt) {
+            const at = Math.floor((Date.now() / 1000 - read!.routes.time) / 60);
+            const where = aboutFlight({ kind: "fact", fact: "position" }, { flight: { ...seenAt, time_position: Date.now() / 1000 }, fr, traffic: inView, airports: airports ?? read!.catalogue });
+            tell({ answer: `${where} ${t("readingAge", { n: at })}`, flights: [seenAt] }, { flightCallsign: answerFlight });
+          } else if (lost) respond(`${sayLost([lost], read!.catalogue, fr)}. ${t("lostAlone")}`);
+          else if (named) respond(t("noFlight", { code: named }), true);
           else respond(t("pickOne"), true);
           return true;
         }
@@ -683,6 +744,10 @@ export default function JetPanel({
         return true;
       }
       setActing("search");
+      if (ask.kind === "airlines" && ask.world) {
+        await run({ top: "airlines", mode: "find" });
+        return true;
+      }
       if (ask.kind === "airlines" || (ask.kind === "summary" && !ask.world)) {
         if (!live()) return true;
         tell(ask.kind === "airlines" ? skyAirlines(inView, fr) : skySummary(inView, fr));
@@ -711,6 +776,7 @@ export default function JetPanel({
           if (signal.aborted) return true;
           found = live.filter((item) => !!item).map((item) => skySurprise([item], new Set(), fr)).find((item) => item.flights) ?? { answer: t("noneConfirmed"), notice: true };
         }
+        if (!world && found.flights) found = { ...found, answer: `${found.answer} ${t("fromMap")}` };
         tell(found, { again: "surprise" });
         return true;
       }
@@ -729,8 +795,12 @@ export default function JetPanel({
       if (!position) respond(t("noPosition"), true);
       else {
         // Without the feeds, the map helps only if it shows the same place.
-        const near = (await around(position, signal)) ?? traffic.filter((item) => item.latitude != null && item.longitude != null && distanceKm(position, [item.latitude, item.longitude]) < 150);
-        if (near.length) present(skyNearest(near, position, undefined, fr));
+        const live = await around(position, signal);
+        const near = live ?? traffic.filter((item) => item.latitude != null && item.longitude != null && distanceKm(position, [item.latitude, item.longitude]) < 150);
+        if (near.length) {
+          const found = skyNearest(near, position, undefined, fr);
+          present(live ? found : { ...found, answer: `${found.answer} ${t("fromMap")}` });
+        }
         else respond(t("noPositions"), true);
       }
       return true;
@@ -888,6 +958,15 @@ export default function JetPanel({
         respond(arrival);
         return;
       }
+      // Who is where in the world, read word for word: no other rule should answer it from the screen.
+      const read = given ? undefined : readWorldAsk(question, traffic);
+      // "Et en Espagne ?" after the weather goes on about the weather.
+      const goesOn = /^(?:et|and|what about|how about)\b/.test(normalize(question)) && !/\b(?:vols?|avions?|flights?|planes?|aircraft)\b/.test(normalize(question)) && !!last && !last.criteria;
+      const world = goesOn ? undefined : read;
+      if (world && !world.guess) {
+        if (await run(world.criteria, online) !== false) return;
+        deadEnd = t("noAirport");
+      }
       const fact = explanation(question, fr);
       if (fact) {
         append({ ...fact, question, date: Date.now(), fr });
@@ -908,10 +987,15 @@ export default function JetPanel({
       // "Another one" goes back to the last search, past the questions asked about its result.
       const earlier = isAgain(question) ? lastWith(turns, "criteria") : last;
       const prior = earlier && Date.now() - earlier.date < 30 * 60_000 ? earlier.criteria : undefined;
+      const everyone = world?.guess ? await settle(world, await catalogue(), signal) : undefined;
+      if (everyone) {
+        if (await run(everyone, online) !== false) return;
+        deadEnd = t("noAirport");
+      }
       const parsed = given ?? parse(question, traffic, prior);
       if (parsed?.near || parsed?.duration || (parsed?.from && parsed.to)) {
-        await run(parsed);
-        return;
+        if (await run(parsed, online) !== false) return;
+        deadEnd = t("noAirport");
       }
       if (readDuration(q) && /\b(?:vols?|avion|flight|plane|aircraft|aloft|courrier)\b/.test(q)) {
         respond(fr ? "Je ne peux pas vérifier tous ces critères de durée. Peux-tu préciser la durée totale, écoulée ou restante ?" : "I cannot verify all those time constraints. Do you mean total, elapsed or remaining time?", true);
@@ -1019,8 +1103,8 @@ export default function JetPanel({
       const report = namedQuestion || comparisonPlaces(topic).length === 2 || topic !== question || /\b(?:metars?|speci|taf|qnh)\b/i.test(question);
       const criteria = given ?? (!report && !unknownPlace && parsed);
       if (criteria) {
-        await run(criteria);
-        return;
+        if (await run(criteria, online && !given) !== false) return;
+        deadEnd = t("noAirport");
       }
       const subject = await pointedAt(recentFlight && !flightAsked(question) ? "flight " + recentFlight : question, signal, namedQuestion);
       answerFlight = subject?.callsign;
@@ -1135,6 +1219,14 @@ export default function JetPanel({
             return;
           }
         }
+        // "La grosse pomme": same thing for a route.
+        const { from, to } = reply.action as Record<string, unknown>;
+        const places = [from, to].filter((name): name is string => typeof name === "string" && /^[\p{L}][\p{L}' .-]{1,39}$/u.test(name));
+        if (kind === "search" && places.length) {
+          const route = from && to ? places.join(" → ") : t(to ? "goingTo" : "leaving", { place: places[0] });
+          offer(t("didYouMean"), [{ label: route, ask: from && to ? (fr ? `vols de ${places[0]} à ${places[1]}` : `flights from ${places[0]} to ${places[1]}`) : to ? (fr ? `vols vers ${places[0]}` : `flights to ${places[0]}`) : fr ? `vols au départ de ${places[0]}` : `flights from ${places[0]}` }]);
+          return;
+        }
         respond(fr ? "Je ne peux pas confirmer ces critères. Peux-tu préciser le trajet ou le lieu ?" : "I can’t confirm these criteria. Which route or location do you mean?", true);
         return;
       }
@@ -1169,6 +1261,15 @@ export default function JetPanel({
         if (search) {
           await run(search);
           return;
+        }
+        // "Put the A350s on the map" with none in view: say where they are.
+        const { do: command, type } = reply.action as Record<string, unknown>;
+        if (command === "filter" && typeof type === "string" && !inView.some((item) => item.aircraft_type?.startsWith(typeCodes(normalize(type)).slice(0, 3)))) {
+          const elsewhere = fromProposal({ do: "search", mode: "find", type }, question.replace(/\b(?:map|carte)\b/gi, ""), undefined);
+          if (elsewhere) {
+            await run({ ...elsewhere, world: true });
+            return;
+          }
         }
         const proposed = fromModel(reply.action, filterAircraft(latest.current.traffic, filters));
         if (!proposed || !(await act(proposed))) respond(deadEnd ?? t("cannot"), true);

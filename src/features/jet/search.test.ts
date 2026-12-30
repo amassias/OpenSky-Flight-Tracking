@@ -123,7 +123,7 @@ it("tells the model about a search without a figure to copy", () => {
 describe("a search proposed by the model", () => {
   it("accepts known fields only", () => {
     expect(fromProposal({ do: "search", country: "no", mode: "find" }, "Y a-t-il un vol norvégien ?")).toEqual(find({ country: "NO" }));
-    expect(fromProposal({ do: "search", airline: "Delta", type: "a350", sort: "largest", mode: "find" }, "the biggest Delta A350")).toEqual(find({ airline: "Delta", type: "A35", sort: "largest" }));
+    expect(fromProposal({ do: "search", airline: "Delta", type: "a350", sort: "largest", mode: "find" }, "the biggest Delta A350")).toEqual(find({ airline: "Delta", type: "A35", sort: "largest", world: true }));
     for (const bad of [
       { do: "search", mode: "find" },
       { do: "search", country: "ZZ", mode: "find" },

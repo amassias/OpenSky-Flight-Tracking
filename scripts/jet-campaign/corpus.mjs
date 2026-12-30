@@ -369,8 +369,8 @@ function limits() {
     q("fr", "et lui ?", { any: ["quel|precis|qui|lequel|aviation"] }), q("en", "there", { any: ["which|what|clarif|aviation|mean|couldn"] }),
     q("fr", "est-ce que tous les avions du monde sont sur cette carte ?", local({ has: ["couverture|varie"] })),
     q("en", "is every aircraft worldwide on this map?", local({ has: ["coverage|cannot"] })),
-    q("fr", "quels avions survolent la Corée du Nord ?", local({ any: [CANNOT] })),
-    q("en", "which flights are crossing the Atlantic?", local({ any: [CANNOT] })),
+    q("fr", "quels avions survolent la Corée du Nord ?", local({ any: ["trouve|recois aucun|indisponible|mondia"] })),
+    q("en", "which flights are crossing the Atlantic?", local({ any: ["found|not receiving|unavailable|worldwide"] })),
     q("fr", "pourquoi ce vol fait des cercles ?", { any: [CANNOT, "attente|holding|selectionn|quel vol"] }),
   ];
 }

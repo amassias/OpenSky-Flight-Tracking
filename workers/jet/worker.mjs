@@ -38,6 +38,14 @@ Q: combien de Vueling en ce moment ? A: ACTION {"do":"search","mode":"find","air
 Q: laisse que les KLM au-dessus de 8000 m A: ACTION {"do":"search","mode":"filter","airline":"KLM","minM":8000}
 Q: qui se pose à Orly là ? A: ACTION {"do":"search","mode":"find","to":"Orly"}
 For a departure country use from, including South Korea. For an arrival country use to. Only airline nationality uses country. Never infer origin from nationality. There is no destination filter on the map.`;
+/** Only a page that searches the whole world sends `world`: an older one refuses these fields. */
+const CAN_SEARCH_WORLD = `The page knows the usual route of most aircraft in the air anywhere, so every search below covers the whole world, not the visible map. More fields:
+"over":"Spain" (country, continent, sea or ocean the aircraft is above), "either":true (from and to in both directions), "cargo":true (cargo airlines), "privateJet":true, "sort":"longest" or "shortest" (route), "top":"airlines", "airports", "destinations" or "origins" to rank instead of finding one aircraft. Combine them freely with the others.
+Write a place as the visitor meant it, spelled correctly: "la grosse pomme" is New York.
+Q: ya des zincs au dessus du japon ? A: ACTION {"do":"search","mode":"find","over":"Japon"}
+Q: which carriers go from London to the Gulf city of Dubai? A: ACTION {"do":"search","mode":"find","from":"London","to":"Dubai","top":"airlines"}
+Q: where does KLM go right now A: ACTION {"do":"search","mode":"find","airline":"KLM","top":"destinations"}
+Q: the flight that goes the furthest right now A: ACTION {"do":"search","mode":"find","sort":"longest"}`;
 const CAN_READ = `SkyTrace holds live traffic of the whole world, airport timetables and an aircraft registry: never say you cannot access them, and never guess what they contain. The page reads them and writes the answer. Reply with nothing but:
 ACTION {"do":"trip","from":"Orly","to":"Marrakech"} - flight time or distance between two places.
 ACTION {"do":"aircraft","query":"F-HXSD"} - where one airframe is, its type and operator, from its registration or ICAO24 code.
@@ -350,7 +358,7 @@ export default {
         temperature: 0.2,
         messages: [
           { role: "system", content: [instructions, !mayAct ? CANNOT_ACT : maySearch ? CAN_ACT_AND_SEARCH : CAN_ACT,
-            ...(maySearch ? [CAN_SEARCH] : []), ...(mayRead ? [CAN_READ] : []), ...(mayAsk ? [CAN_ASK] : []), ...(lookup ? ['For missing airport data, request one read-only lookup instead of opening the map. Reply only ACTION {"do":"lookup","place":"Bordeaux","feed":"conditions"}. Use only a place from the question or recent context. Omit place for the airport in observations. Choose feed conditions (weather, runways, frequencies), departure, arrival or board (both). Never request a feed already provided.'] : []), ...factsFor(body.question, body.context?.flight?.type)].join("\n") },
+            ...(maySearch ? [CAN_SEARCH] : []), ...(maySearch && body.world === true ? [CAN_SEARCH_WORLD] : []), ...(mayRead ? [CAN_READ] : []), ...(mayAsk ? [CAN_ASK] : []), ...(lookup ? ['For missing airport data, request one read-only lookup instead of opening the map. Reply only ACTION {"do":"lookup","place":"Bordeaux","feed":"conditions"}. Use only a place from the question or recent context. Omit place for the airport in observations. Choose feed conditions (weather, runways, frequencies), departure, arrival or board (both). Never request a feed already provided.'] : []), ...factsFor(body.question, body.context?.flight?.type)].join("\n") },
           ...history,
           { role: "user", content: `observations: ${JSON.stringify(observations)}\n\nquestion: ${body.question}` },
         ],

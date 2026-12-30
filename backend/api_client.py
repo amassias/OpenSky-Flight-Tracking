@@ -30,6 +30,7 @@ load_local_env()
 PUBLISHED_SNAPSHOT_URL = (
     "https://raw.githubusercontent.com/amassias/OpenSky-Flight-Tracking/refs/heads/data/global-snapshot/snapshot.json"
 )
+PUBLISHED_ROUTES_URL = PUBLISHED_SNAPSHOT_URL.replace("snapshot.json", "routes.json")
 # A published snapshot older than this is refused rather than shown as current.
 PUBLISHED_SNAPSHOT_MAX_AGE_SECONDS = 45 * 60
 GLOBAL_SNAPSHOT_DELAY_SECONDS = 180
@@ -723,6 +724,23 @@ class OpenSkyClient(PublicAdsbMixin, EmergencyFeedMixin, FlightAwareMixin, Track
         if age(result) > PUBLISHED_SNAPSHOT_MAX_AGE_SECONDS:
             raise OpenSkyAPIError("The published global snapshot is too old to show as current.", status_code=503)
         return {**result, "provider": "opensky-published", "credit_cost": 0}
+
+    def get_global_routes(self) -> Dict[str, Any]:
+        """Usual routes of the aircraft in the published snapshot; see backend/world_routes.py."""
+        url = os.getenv("SKYTRACE_GLOBAL_ROUTES_URL") or (PUBLISHED_ROUTES_URL if os.getenv("VERCEL") else "")
+        if not url or url == "off":
+            raise OpenSkyAPIError("The world routes are not configured here.", status_code=503)
+        try:
+            response = self.session.get(url, params={"refresh": int(time.time()) // 60}, timeout=10)
+            response.raise_for_status()
+            result = response.json()
+        except (requests.RequestException, ValueError) as exc:
+            raise OpenSkyAPIError(f"World routes unavailable: {exc}", status_code=502) from exc
+        if not isinstance(result, dict) or not isinstance(result.get("routes"), dict) or not all(isinstance(route, str) for route in result["routes"].values()) or not isinstance(result.get("lost"), list) or not isinstance(result.get("airborne"), int) or not isinstance(result.get("time"), (int, float)):
+            raise OpenSkyAPIError("The world routes have an unexpected shape.", status_code=502)
+        if time.time() - result["time"] > PUBLISHED_SNAPSHOT_MAX_AGE_SECONDS:
+            raise OpenSkyAPIError("The published world routes are too old.", status_code=503)
+        return {"success": True, **result}
 
     def get_global_states(self) -> Dict[str, Any]:
         """Fetch every aircraft in the world with one unbounded OpenSky call.

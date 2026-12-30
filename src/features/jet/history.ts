@@ -11,8 +11,8 @@ export interface BoardRoute {
   toCity: string;
   /** The place whose board says so. */
   board: string;
-  /** From the FlightAware timetable rather than from the traffic heard around the airport. */
-  source?: "schedule";
+  /** From the FlightAware timetable, or only the usual route of the callsign, rather than from the traffic heard around the airport. */
+  source?: "schedule" | "usual" | "unsure";
 }
 
 export interface Turn {
