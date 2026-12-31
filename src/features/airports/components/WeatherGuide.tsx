@@ -32,9 +32,6 @@ export function WeatherGuide({raw}: {raw?: string | null}) {
           <dt><code>TEMPO</code></dt><dd>{t("weatherGuide.tempo")}</dd>
           <dt><code>PROB30 / PROB40</code></dt><dd>{t("weatherGuide.prob")}</dd>
         </dl>
-        <h3>{t("weatherGuide.badges")}</h3>
-        <p>{t("weatherGuide.rules")}</p>
-        <p>{t("weatherGuide.runway")}</p>
         <a href="https://aviationweather.gov/help/data/" target="_blank" rel="noreferrer">{t("weatherGuide.reference")}</a>
       </div>
     </details>

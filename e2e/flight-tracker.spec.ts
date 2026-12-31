@@ -465,6 +465,7 @@ test('keeps the weather guide separate from actual reports and readable on mobil
   await expect(guide.getByRole('heading', { name: 'Read a METAR' })).toBeVisible();
   await expect(guide.locator('dt').getByText('25006KT')).toBeVisible();
   await expect(guide).not.toContainText('24012G22KT');
+  await expect(guide).not.toContainText("Weather badges and runway hints");
   await expect(guide.getByRole('heading', { name: 'Read a TAF' })).toBeVisible();
   await expect.poll(() => guide.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
   await guide.locator('summary').click();
