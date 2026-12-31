@@ -64,10 +64,27 @@ npm run dev                 # in another
 
 Before you send a change, run `npm run verify`.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    Browser["SkyTrace web app"] --> API["FastAPI on Vercel"]
+    Browser --> Jet["Jet on Cloudflare Workers"]
+    API --> FlightData["Flight and weather providers"]
+    API --> SkyLink["SkyLink approach chart index"]
+    API --> Published["Published snapshots and flight history"]
+    Publisher["GitHub Actions publisher"] --> Published
+```
+
+[Open the interactive C4 diagram in draw.io][architecture-viewer] to zoom, pan and switch between Context, Containers, Live traffic, Flight trace and Jet assistant.
+
+[Read the architecture notes](ARCHITECTURE.md) or [download the editable diagram](docs/architecture.drawio).
+
+[architecture-viewer]: https://viewer.diagrams.net/?nav=1&layers=1#Uhttps%3A%2F%2Fraw.githubusercontent.com%2Famassias%2FOpenSky-Flight-Tracking%2Fmain%2Fdocs%2Farchitecture.drawio
+
 ## Documentation
 
 - [How each feature works, and its limits](docs/BEHAVIOUR.md)
-- [Architecture](ARCHITECTURE.md)
 - [Public API](docs/API.md)
 - [Issues](https://github.com/amassias/OpenSky-Flight-Tracking/issues)
 
