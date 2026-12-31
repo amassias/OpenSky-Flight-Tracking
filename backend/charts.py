@@ -34,8 +34,15 @@ def _fetch(airport, hour):
     response = requests.get(f"https://data.skylinkapi.com/v3/charts/{airport}",
                             headers={"x-api-key": os.environ["SKYLINK_API_KEY"]},
                             timeout=(2, 6), allow_redirects=False)
+    if response.status_code == 404:
+        return []
     response.raise_for_status()
-    return approaches(response.json(), airport)
+    data = response.json()
+    if (not isinstance(data, dict) or data.get("icao_code") != airport
+            or not isinstance(data.get("charts"), dict)
+            or not isinstance(data["charts"].get("APP", []), list)):
+        raise ValueError("Invalid SkyLink chart response")
+    return approaches(data, airport)
 
 
 def airport_charts(airport):

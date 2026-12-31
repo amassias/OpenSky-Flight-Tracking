@@ -438,6 +438,18 @@ test("a registration typed in the search opens that airframe's history", async (
   await expect(page).toHaveURL(/icao24=39abcd/);
 });
 
+test('recovers approach charts after a transient outage without leaving airport Info', async ({ page }) => {
+  let calls = 0;
+  await page.route('**/api/airport-charts**', route => ++calls === 1
+    ? route.fulfill({ status: 503, json: { error: 'temporarily unavailable' } })
+    : route.fulfill({ json: [{ name: 'RNP 08L', url: 'https://example.org/RNP.pdf' }] }));
+  await page.getByRole('combobox', { name: 'Search flights and airports' }).fill('Paris');
+  await page.getByRole('option', { name: /Paris Charles de Gaulle/ }).click();
+  await page.getByRole('complementary', { name: 'Traffic' }).getByRole('button', { name: 'Info', exact: true }).click();
+  await expect(page.getByText('Approach charts · 1')).toBeVisible({ timeout: 10000 });
+  expect(calls).toBe(2);
+});
+
 test('keeps the weather guide separate from actual reports and readable on mobile', async ({ page }) => {
   await page.route('**/api/airport-charts**', route => route.fulfill({ json: [
     { name: 'ILS 08L', url: 'https://example.org/08L.pdf' },

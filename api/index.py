@@ -1,6 +1,7 @@
 """Vercel ASGI entry point for the existing OpenSky service layer."""
 
 import logging
+from time import time
 from typing import Callable, TypeVar
 
 from fastapi import FastAPI, Query
@@ -104,8 +105,8 @@ def airport_charts(airport: str = ""):
     result = execute(lambda: service.handle_airport_charts(airport))
     if isinstance(result, JSONResponse):
         return result
-    ttl = 3600 if result is not None else 10
-    return JSONResponse(content=result or [], headers={"Cache-Control": f"public, max-age=10, s-maxage={ttl}"})
+    ttl = 3600 - int(time()) % 3600
+    return JSONResponse(content=result, headers={"Cache-Control": f"public, max-age=0, s-maxage={ttl}"})
 
 
 @app.get("/api/airport-conditions")

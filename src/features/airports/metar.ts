@@ -1,4 +1,6 @@
 const terms: Record<string, [string, string]> = {
+  BCFG: ["Patches of fog", "Bancs de brouillard"],
+  NCD: ["No cloud detected", "Aucun nuage détecté"],
   FEW: ["Few clouds", "Quelques nuages"],
   SCT: ["Scattered clouds", "Nuages épars"],
   BKN: ["Broken clouds", "Nuages fragmentés"],
@@ -41,7 +43,8 @@ export function decode(raw: string, fr: boolean): [string, string][] {
     }
     if (/^\d+$/.test(s) && /^\d+\/\d+SM$/.test(words[i + 1])) s += " " + words[++i];
     const wind = s.match(/^(VRB|\d{3})(\d{2,3})(?:G(\d{2,3}))?(KT|MPS)$/);
-    const cloud = s.match(/^(FEW|SCT|BKN|OVC|VV)(\d{3})(CB|TCU)?$/);
+    const cloud = s.match(/^(FEW|SCT|BKN|OVC|VV)(\d{3}|[/]{3})(CB|TCU)?$/);
+    const runway = s.match(/^R(\d{2}[LCR]?)\/([MP]?)(\d{4})(FT)?([UDN])?$/);
     const pair = s.match(/^(M?\d\d)\/(M?\d\d)$/);
     const codes = s.replace(/^[-+]/, "").match(/../g) ?? [];
     let value = term(s);
@@ -55,8 +58,22 @@ export function decode(raw: string, fr: boolean): [string, string][] {
           Number(wind[2]) +
           unit +
           (wind[3] ? label(", gusts ", ", rafales ") + wind[3] + unit : "");
-    } else if (cloud) value = term(cloud[1]) + " · " + Number(cloud[2]) * 100 + " ft " + (cloud[3] ?? "");
-    else if (pair)
+    } else if (cloud) {
+      const height =
+        cloud[2] === "///" ? label("height unknown", "hauteur inconnue") : Number(cloud[2]) * 100 + " ft";
+      value = term(cloud[1]) + " · " + height + (cloud[3] ? " " + cloud[3] : "");
+    } else if (runway) {
+      const limit = runway[2] === "M" ? "< " : runway[2] === "P" ? "> " : "";
+      const trend = runway[5] === "U" ? " ↑" : runway[5] === "D" ? " ↓" : runway[5] === "N" ? " →" : "";
+      value =
+        label("Runway visual range ", "Portée visuelle de piste ") +
+        runway[1] +
+        " · " +
+        limit +
+        Number(runway[3]) +
+        (runway[4] ? " ft" : " m") +
+        trend;
+    } else if (pair)
       value =
         label("Temperature ", "Température ") +
         temp(pair[1]) +
@@ -68,7 +85,7 @@ export function decode(raw: string, fr: boolean): [string, string][] {
       value =
         label("Visibility ", "Visibilité ") +
         (s === "9999" ? "≥ 10 km" : s === "0000" ? "< 50 m" : Number(s) + " m");
-    else if (s.endsWith("SM"))
+    else if (/^[MP]?(?:\d+|(?:\d+ )?\d+\/\d+)SM$/.test(s))
       value =
         label("Visibility ", "Visibilité ") + s.slice(0, -2).replace("M", "< ").replace("P", "> ") + " mi";
     else if (/^Q\d{4}$/.test(s)) value = "QNH " + Number(s.slice(1)) + " hPa";

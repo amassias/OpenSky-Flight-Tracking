@@ -449,12 +449,14 @@ function Approaches({ icao }: { icao: string }) {
     queryKey: ["airport-charts", icao],
     queryFn: async ({ signal }) => {
       const response = await fetch("/api/airport-charts?airport=" + encodeURIComponent(icao), { signal });
-      if (!response.ok) return [];
+      if (!response.ok) throw new Error("Charts unavailable");
       const links: { name: string; url: string }[] = await response.json();
       return Array.isArray(links) ? links : [];
     },
-    staleTime: 30 * 60_000,
-    retry: false,
+    staleTime: 60_000,
+    refetchInterval: 60 * 60_000,
+    retry: 1,
+    retryDelay: 1500,
   });
   if (!data?.length) return null;
   return <Section title={t("charts.title") + " · " + data.length}>

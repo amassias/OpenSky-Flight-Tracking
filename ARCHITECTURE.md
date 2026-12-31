@@ -2,7 +2,7 @@
 
 The editable [C4 diagram](docs/architecture.drawio) shows the system context, containers, live traffic, flight traces and Jet in five views. [CONTEXT.md](CONTEXT.md) defines the terms used here. [docs/REPOSITORY.md](docs/REPOSITORY.md) maps them to the code.
 
-Airport Info requests /api/airport-charts independently of the weather. The Python service checks the airport against the catalogue and uses SKYLINK_API_KEY to query SkyLink. It caches the approach list for the current UTC hour. The CDN caches successful lists for one hour. The browser opens PDFs at the publisher. Missing data and upstream failures hide the section.
+Airport Info requests /api/airport-charts independently of the weather. The Python service checks the airport against the catalogue and uses SKYLINK_API_KEY to query SkyLink. It caches the approach list for the current UTC hour. The CDN caches successful lists until the next UTC hour. The browser opens PDFs at the publisher. Missing data and upstream failures hide the section.
 
 ## Where it runs
 

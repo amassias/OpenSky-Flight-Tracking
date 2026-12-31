@@ -520,7 +520,10 @@ class ApiHandlersMixin:
 
     def handle_airport_charts(self, airport_icao):
         from backend.charts import airport_charts
-        return airport_charts(_validate_airport_icao(airport_icao))
+        result = airport_charts(_validate_airport_icao(airport_icao))
+        if result is None:
+            raise OpenSkyAPIError("Charts temporarily unavailable.", status_code=503)
+        return result
 
     def handle_airport_conditions(self, airport_icao):
         """Weather, wind-favoured runways, delays and reference data for one airport.
