@@ -60,3 +60,11 @@ it("shows a streaming draft without treating it as a completed conversation", ()
   expect(container.querySelector(".jet-stream")?.textContent).toBe("A weather report");
   expect(container.querySelector(".jet-thinking")).toBeNull();
 });
+
+it("removes separator dots from incoming and saved Jet answers", () => {
+  const { container } = show([{ ...turn("AFR123"), answer: "Paris · France" }], [], {
+    asked: "Weather?", draft: "Wind • 12 kt",
+  });
+  expect(container.textContent).toContain("Paris, France");
+  expect(container.textContent).toContain("Wind, 12 kt");
+});

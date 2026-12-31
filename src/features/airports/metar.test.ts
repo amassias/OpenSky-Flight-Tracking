@@ -20,5 +20,5 @@ test("explains patches of fog, unavailable height and runway visual range", () =
   expect(values[0]).toContain("brouillard");
   expect(values[1]).toContain("Aucun nuage");
   expect(values[2]).toContain("inconnue");
-  expect(values[3]).toContain("27L · 600 m");
+  expect(values[3]).toContain("27L, 600 m");
 });

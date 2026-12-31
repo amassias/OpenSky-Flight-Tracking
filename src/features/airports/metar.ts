@@ -61,14 +61,14 @@ export function decode(raw: string, fr: boolean): [string, string][] {
     } else if (cloud) {
       const height =
         cloud[2] === "///" ? label("height unknown", "hauteur inconnue") : Number(cloud[2]) * 100 + " ft";
-      value = term(cloud[1]) + " · " + height + (cloud[3] ? " " + cloud[3] : "");
+      value = term(cloud[1]) + ", " + height + (cloud[3] ? " " + cloud[3] : "");
     } else if (runway) {
       const limit = runway[2] === "M" ? "< " : runway[2] === "P" ? "> " : "";
       const trend = runway[5] === "U" ? " ↑" : runway[5] === "D" ? " ↓" : runway[5] === "N" ? " →" : "";
       value =
         label("Runway visual range ", "Portée visuelle de piste ") +
         runway[1] +
-        " · " +
+        ", " +
         limit +
         Number(runway[3]) +
         (runway[4] ? " ft" : " m") +
@@ -80,7 +80,7 @@ export function decode(raw: string, fr: boolean): [string, string][] {
         label(", dew point ", ", point de rosée ") +
         temp(pair[2]);
     else if (/^\d{6}Z$/.test(s))
-      value = label("Day ", "Jour ") + s.slice(0, 2) + " · " + s.slice(2, 4) + ":" + s.slice(4, 6) + " UTC";
+      value = label("Day ", "Jour ") + s.slice(0, 2) + ", " + s.slice(2, 4) + ":" + s.slice(4, 6) + " UTC";
     else if (/^\d{4}$/.test(s))
       value =
         label("Visibility ", "Visibilité ") +
@@ -95,8 +95,8 @@ export function decode(raw: string, fr: boolean): [string, string][] {
     else if (i <= 2 && /^[A-Z][A-Z0-9]{3}$/.test(s) && /^\d{6}Z$/.test(words[i + 1])) value = "Station " + s;
     else if (/^[-+]?(?:[A-Z]{2})+$/.test(s) && codes.length && codes.every(term))
       value =
-        (s[0] === "-" ? label("Light · ", "Faible · ") : s[0] === "+" ? label("Heavy · ", "Fort · ") : "") +
-        codes.map(term).join(" · ");
+        (s[0] === "-" ? label("Light ", "Faible ") : s[0] === "+" ? label("Heavy ", "Fort ") : "") +
+        codes.map(term).join(", ");
     rows.push([s, value ?? label("Undecoded group", "Groupe non décodé")]);
   }
   return rows;

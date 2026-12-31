@@ -5,7 +5,7 @@ import type { RasterSourceSpecification } from "maplibre-gl";
 export const SATELLITE_SOURCE = {
   type: "raster", tileSize: 256, maxzoom: 14,
   tiles: ["https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg"],
-  attribution: '<a href="https://cloudless.eox.at/">Sentinel-2 cloudless © EOX</a> (modified Copernicus data 2016–17) · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>',
+  attribution: '<a href="https://cloudless.eox.at/">Sentinel-2 cloudless © EOX</a> (modified Copernicus data 2016–17) <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>',
 } satisfies RasterSourceSpecification;
 
 // Outside the orthophoto footprint, reveal the street map before the mosaic becomes pixelated.

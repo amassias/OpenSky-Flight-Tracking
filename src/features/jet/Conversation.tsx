@@ -30,6 +30,10 @@ interface Props {
   undo?: () => void;
 }
 
+function displayAnswer(text: string) {
+  return text.replace(/^[ \t]*[·•⋅∙]+[ \t]*/gm, "").replace(/[ \t]*[·•⋅∙]+[ \t]*/g, ", ");
+}
+
 export function Conversation({ turns, asked, draft, reading, busy, traffic, airports, view, choose, undo }: Props) {
   const t = useJetText();
   const log = useRef<HTMLDivElement>(null);
@@ -71,7 +75,7 @@ export function Conversation({ turns, asked, draft, reading, busy, traffic, airp
           <article key={i}>
             <span className="jet-asked">{turn.question}</span>
             <p>
-              {turn.answer}{" "}
+              {displayAnswer(turn.answer)}{" "}
               {turn.source && references[turn.source] && (
                 <a href={references[turn.source][1]} target="_blank" rel="noopener noreferrer">{references[turn.source][0]}</a>
               )}
@@ -124,7 +128,7 @@ export function Conversation({ turns, asked, draft, reading, busy, traffic, airp
       {asked && (
         <article>
           <span className="jet-asked">{asked}</span>
-          {draft ? <p aria-live="off" className="jet-stream">{draft}</p> : <JetThinking label={reading ? t("reading", { place: reading }) : t("wait")} />}
+          {draft ? <p aria-live="off" className="jet-stream">{displayAnswer(draft)}</p> : <JetThinking label={reading ? t("reading", { place: reading }) : t("wait")} />}
         </article>
       )}
     </div>

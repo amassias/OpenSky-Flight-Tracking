@@ -35,7 +35,6 @@ export function WeatherGuide({raw}: {raw?: string | null}) {
         <h3>{t("weatherGuide.badges")}</h3>
         <p>{t("weatherGuide.rules")}</p>
         <p>{t("weatherGuide.runway")}</p>
-        <p className="conditions-note">{t("weatherGuide.nearby")}</p>
         <a href="https://aviationweather.gov/help/data/" target="_blank" rel="noreferrer">{t("weatherGuide.reference")}</a>
       </div>
     </details>

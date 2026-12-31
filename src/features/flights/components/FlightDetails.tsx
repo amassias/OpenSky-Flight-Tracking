@@ -425,7 +425,7 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
         <div className="route-hero-ends">
           <RouteEndpoint
             role={t("panel.origin")}
-            icao={routeLoading && !flight.departure_airport ? "···" : flight.departure_airport}
+            icao={routeLoading && !flight.departure_airport ? "—" : flight.departure_airport}
             iata={origin?.iata || operations?.origin?.code_iata}
             name={routeLoading && !flight.departure_airport ? t("panel.resolvingOrigin") : flight.departure_airport_name || (hasRoute ? t("panel.unknownOrigin") : t("status.unknown"))}
             time={times ? gateTime(times.actual_out, times.estimated_out, times.scheduled_out) : undefined}
@@ -433,7 +433,7 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
           />
           <RouteEndpoint
             role={t("panel.destination")}
-            icao={routeLoading && !flight.arrival_airport ? "···" : flight.arrival_airport}
+            icao={routeLoading && !flight.arrival_airport ? "—" : flight.arrival_airport}
             iata={destination?.iata || operations?.destination?.code_iata}
             name={routeLoading && !flight.arrival_airport ? t("panel.resolvingDestination") : flight.arrival_airport_name || (hasRoute ? t("panel.unknownDestination") : t("status.unknown"))}
             time={times ? gateTime(times.actual_in, times.estimated_in, times.scheduled_in) : undefined}

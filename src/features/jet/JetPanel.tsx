@@ -1054,7 +1054,7 @@ export default function JetPanel({
         const zone = /\b(?:time ?zone|fuseau horaire)\b/.test(q) ? hit.timezone || (fr ? "Fuseau horaire indisponible" : "Time zone unavailable") : "";
         const name = fr && hit.icao === "VDTI" ? "Aéroport international Techo" : hit.name;
         append({ question, fr, date: Date.now(), airport: hit, topic: hit.icao,
-          answer: [name, codes, location, zone, also && `${fr ? "Autres" : "Others"} : ${also}`].filter(Boolean).join(" · "),
+          answer: [name, codes, location, zone, also && `${fr ? "Autres" : "Others"} : ${also}`].filter(Boolean).join(", "),
           source: hit.icao === "VDTI" ? "techo" : undefined });
         if (/^(ouvre|open) /.test(q)) await open(hit);
         return;
@@ -1158,7 +1158,7 @@ export default function JetPanel({
         const airportData = context.airport;
         const rows = airportData[field];
         if (rows?.length && airportData.boardNote) {
-          respond(airportData.code + " · " + airportData.boardNote + "\n" + rows.join("\n"));
+          respond(airportData.code + ": " + airportData.boardNote + "\n" + rows.join("\n"));
           return;
         }
         if (!online || paused()) {
@@ -1176,7 +1176,7 @@ export default function JetPanel({
         const label = measurement === "dewpointC" ? (fr ? "Point de rosée" : "Dew point") : "QNH";
         const unit = measurement === "dewpointC" ? "°C" : "hPa";
         const time = observation.observedUnix ? new Date(observation.observedUnix * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC" : null;
-        respond([label + " · " + value + " " + unit, observation.station || context?.airport?.icao, time, observation.source].filter(Boolean).join(" · "));
+        respond([label + ": " + value + " " + unit, observation.station || context?.airport?.icao, time, observation.source].filter(Boolean).join(", "));
         return;
       }
       if (directReport && context?.airport && (!online || paused() || /\b(?:runway length|longueur des pistes|gusts?|rafales?|visibility|visibilite)\b/.test(q))) {

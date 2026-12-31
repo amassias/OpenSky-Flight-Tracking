@@ -446,7 +446,7 @@ test('recovers approach charts after a transient outage without leaving airport 
   await page.getByRole('combobox', { name: 'Search flights and airports' }).fill('Paris');
   await page.getByRole('option', { name: /Paris Charles de Gaulle/ }).click();
   await page.getByRole('complementary', { name: 'Traffic' }).getByRole('button', { name: 'Info', exact: true }).click();
-  await expect(page.getByText('Approach charts · 1')).toBeVisible({ timeout: 10000 });
+  await expect(page.getByText('Approach charts (1)')).toBeVisible({ timeout: 10000 });
   expect(calls).toBe(2);
 });
 
@@ -457,7 +457,7 @@ test('keeps the weather guide separate from actual reports and readable on mobil
   await page.getByRole('combobox', { name: 'Search flights and airports' }).fill('Paris');
   await page.getByRole('option', { name: /Paris Charles de Gaulle/ }).click();
   await page.getByRole('complementary', { name: 'Traffic' }).getByRole('button', { name: 'Info', exact: true }).click();
-  await page.getByText('Approach charts · 1').click();
+  await page.getByText('Approach charts (1)').click();
   await expect(page.getByRole('link', { name: /ILS 08L/ })).toHaveAttribute('href', 'https://example.org/08L.pdf');
   const guide = page.locator('.weather-guide');
   await expect(guide).not.toHaveAttribute('open', '');

@@ -459,8 +459,7 @@ function Approaches({ icao }: { icao: string }) {
     retryDelay: 1500,
   });
   if (!data?.length) return null;
-  return <Section title={t("charts.title") + " · " + data.length}>
-    <p className="conditions-note">{t("charts.note")}</p>
+  return <Section title={t("charts.title") + " (" + data.length + ")"}>
     <div className="approach-links">{data.map(({name,url}) =>
       <a key={url} href={url} target="_blank" rel="noreferrer">
         {name.replace(/^Instrument Approach Chart — /i, "")} <small>PDF ↗</small>
