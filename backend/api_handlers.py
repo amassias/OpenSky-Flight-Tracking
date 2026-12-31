@@ -518,6 +518,10 @@ class ApiHandlersMixin:
             _remember_history(cache_key, now + 300, response)
         return response
 
+    def handle_airport_charts(self, airport_icao):
+        from backend.charts import airport_charts
+        return airport_charts(_validate_airport_icao(airport_icao))
+
     def handle_airport_conditions(self, airport_icao):
         """Weather, wind-favoured runways, delays and reference data for one airport.
 

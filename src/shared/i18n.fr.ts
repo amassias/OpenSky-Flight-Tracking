@@ -415,6 +415,8 @@ export const fr: Record<TranslationKey, string> = {
   "weatherGuide.readMetar": "Lire un METAR",
   "weatherGuide.intro": "Le METAR décrit les conditions observées à une station. Le TAF prévoit les conditions à l’aéroport sur une période donnée. Les heures des bulletins sont en UTC, marquées Z. L’horloge de l’aéroport affiche l’heure locale.",
   "weatherGuide.observation": "Observation ou prévision ?",
+  "charts.title": "Cartes d’approche",
+  "charts.note": "SkyLink · Pour information uniquement. Vérifiez la date de validité auprès de l’éditeur.",
   "weatherGuide.title": "Lire un METAR ou un TAF",
   "airportCompare.title": "Comparer les aéroports favoris",
   "airportCompare.first": "Premier aéroport",

@@ -120,6 +120,7 @@ export function AirportDetails({ airport, liveAircraft = NO_AIRCRAFT }: { airpor
         {weather?.raw && <p className="raw-report"><span>METAR</span><code>{weather.raw}</code></p>}
         {weather?.taf && <p className="raw-report"><span>TAF</span><code>{weather.taf}</code></p>}
       </Section>
+      <Approaches icao={airport.icao} />
       <Section title={t("airportBoard.runways")}>
         {data?.runways.length ? (
           <table className="runway-table">
@@ -157,7 +158,7 @@ export function AirportDetails({ airport, liveAircraft = NO_AIRCRAFT }: { airpor
           </ul>
         </Section>
       ) : null}
-      <WeatherGuide />
+      <WeatherGuide raw={weather?.raw} />
       {(data?.airport.wikipedia || airport.website) && <p className="airport-links">
         {airport.website && <a href={airport.website} target="_blank" rel="noreferrer">{t("airportBoard.site")}</a>}
         {data?.airport.wikipedia && <a href={data.airport.wikipedia} target="_blank" rel="noreferrer">Wikipedia</a>}
@@ -440,4 +441,27 @@ export function LiveBoard({ airport, mode, selectedIcao24, liveAircraft = NO_AIR
 
     </section>
   );
+}
+
+function Approaches({ icao }: { icao: string }) {
+  const t = useT();
+  const { data } = useQuery({
+    queryKey: ["airport-charts", icao],
+    queryFn: async ({ signal }) => {
+      const response = await fetch("/api/airport-charts?airport=" + encodeURIComponent(icao), { signal });
+      if (!response.ok) return [];
+      const links: { name: string; url: string }[] = await response.json();
+      return Array.isArray(links) ? links : [];
+    },
+    staleTime: 30 * 60_000,
+    retry: false,
+  });
+  if (!data?.length) return null;
+  return <Section title={t("charts.title") + " · " + data.length}>
+    <p className="conditions-note">{t("charts.note")}</p>
+    <div className="approach-links">{data.map(({name,url}) =>
+      <a key={url} href={url} target="_blank" rel="noreferrer">
+        {name.replace(/^Instrument Approach Chart — /i, "")} <small>PDF ↗</small>
+      </a>)}</div>
+  </Section>;
 }

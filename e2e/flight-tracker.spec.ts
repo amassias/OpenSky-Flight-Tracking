@@ -439,13 +439,20 @@ test("a registration typed in the search opens that airframe's history", async (
 });
 
 test('keeps the weather guide separate from actual reports and readable on mobile', async ({ page }) => {
+  await page.route('**/api/airport-charts**', route => route.fulfill({ json: [
+    { name: 'ILS 08L', url: 'https://example.org/08L.pdf' },
+  ] }));
   await page.getByRole('combobox', { name: 'Search flights and airports' }).fill('Paris');
   await page.getByRole('option', { name: /Paris Charles de Gaulle/ }).click();
   await page.getByRole('complementary', { name: 'Traffic' }).getByRole('button', { name: 'Info', exact: true }).click();
+  await page.getByText('Approach charts · 1').click();
+  await expect(page.getByRole('link', { name: /ILS 08L/ })).toHaveAttribute('href', 'https://example.org/08L.pdf');
   const guide = page.locator('.weather-guide');
   await expect(guide).not.toHaveAttribute('open', '');
   await guide.locator('summary').click();
   await expect(guide.getByRole('heading', { name: 'Read a METAR' })).toBeVisible();
+  await expect(guide.locator('dt').getByText('25006KT')).toBeVisible();
+  await expect(guide).not.toContainText('24012G22KT');
   await expect(guide.getByRole('heading', { name: 'Read a TAF' })).toBeVisible();
   await expect.poll(() => guide.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
   await guide.locator('summary').click();

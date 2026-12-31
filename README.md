@@ -35,6 +35,8 @@ It works on phones, in English and French.
   </tr>
 </table>
 
+Airport Info explains the current METAR group by group. Set SKYLINK_API_KEY on the server to show direct links to approach charts where SkyLink lists individual PDFs. Coverage varies. Check the original publication and effective date. SkyTrace is for reference only.
+
 ## Limits and privacy
 
 Positions come from volunteers' receivers, through [OpenSky](https://opensky-network.org/), [adsb.fi](https://adsb.fi/) and [adsb.lol](https://adsb.lol/). Few receivers cover the oceans, so aircraft disappear there. The route shown is usually the one its callsign normally flies, and it can be wrong on a given day. Do not use SkyTrace for navigation.

@@ -420,6 +420,8 @@ export const en = {
   "weatherGuide.readMetar": "Read a METAR",
   "weatherGuide.intro": "METAR reports the weather observed at a station. TAF forecasts conditions at an airport over a stated period. All report times use UTC, marked Z; the airport clock above uses local time.",
   "weatherGuide.observation": "Observation or forecast?",
+  "charts.title": "Approach charts",
+  "charts.note": "SkyLink · For information only. Check the effective date with the publisher before use.",
   "weatherGuide.title": "How to read METAR and TAF",
   "airportCompare.title": "Compare favourite airports",
   "airportCompare.first": "First airport",

@@ -99,6 +99,15 @@ def map_airports():
 
 
 
+@app.get("/api/airport-charts")
+def airport_charts(airport: str = ""):
+    result = execute(lambda: service.handle_airport_charts(airport))
+    if isinstance(result, JSONResponse):
+        return result
+    ttl = 3600 if result is not None else 10
+    return JSONResponse(content=result or [], headers={"Cache-Control": f"public, max-age=10, s-maxage={ttl}"})
+
+
 @app.get("/api/airport-conditions")
 def airport_conditions(airport: str = ""):
     result = execute(lambda: service.handle_airport_conditions(airport))

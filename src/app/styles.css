@@ -1367,3 +1367,7 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
   .details-title h2 { flex: none; }
   .details-flight-number { white-space: nowrap; }
 }
+
+.weather-code-list dt, .approach-links { overflow-wrap: anywhere; }
+.approach-links a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 6px 0; color: var(--text); border-bottom: 1px solid currentColor; }
+.approach-links small { white-space: nowrap; opacity: .8; }
