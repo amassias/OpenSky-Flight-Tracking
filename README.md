@@ -66,17 +66,9 @@ Before you send a change, run `npm run verify`.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    Browser["SkyTrace web app"] --> API["FastAPI on Vercel"]
-    Browser --> Jet["Jet on Cloudflare Workers"]
-    API --> FlightData["Flight and weather providers"]
-    API --> SkyLink["SkyLink approach chart index"]
-    API --> Published["Published snapshots and flight history"]
-    Publisher["GitHub Actions publisher"] --> Published
-```
+[![SkyTrace C4 system context](docs/architecture-context.png)][architecture-viewer]
 
-[Open the interactive C4 diagram in draw.io][architecture-viewer] to zoom, pan and switch between Context, Containers, Live traffic, Flight trace and Jet assistant.
+[Explore all five views in draw.io][architecture-viewer]
 
 [Read the architecture notes](ARCHITECTURE.md) or [download the editable diagram](docs/architecture.drawio).
 
