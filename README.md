@@ -41,7 +41,7 @@ Airport Info explains the current METAR group by group. Set SKYLINK_API_KEY on t
 
 Positions come from volunteers' receivers, through [OpenSky](https://opensky-network.org/), [adsb.fi](https://adsb.fi/) and [adsb.lol](https://adsb.lol/). Few receivers cover the oceans, so aircraft disappear there. The route shown is usually the one its callsign normally flies, and it can be wrong on a given day. Do not use SkyTrace for navigation.
 
-Jet answers many questions without AI. It sends the others to a model hosted by Cloudflare, along with what is on your screen. You can turn that off in Jet's history.
+Jet handles map commands locally. For online answers, it sends your question, up to four recent exchanges and relevant flight, traffic and airport data to Cloudflare. If Cloudflare is unavailable, Groq, SambaNova or the configured Ollama server may receive the same data. Online AI and backup providers are on by default. Jet respects earlier choices saved in this browser.
 
 ## Run it locally
 

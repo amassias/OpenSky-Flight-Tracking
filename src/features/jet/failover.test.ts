@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { askModel, encodeRequest, resetOnlinePause } from "./askModel";
 
-it("only allows secondary providers when the visitor enables them", () => {
+it("only requests secondary providers when the panel passes the flag", () => {
   expect(JSON.parse(encodeRequest("Q", {}, []))).not.toHaveProperty("fallback");
   expect(JSON.parse(encodeRequest("Q", {}, [], true, false, true)).fallback).toBe(true);
 });

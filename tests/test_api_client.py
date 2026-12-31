@@ -316,6 +316,8 @@ def test_current_trace_tries_recent_when_full_file_is_stale(monkeypatch):
 def test_stale_full_trace_cannot_hide_recent_provider_outage(monkeypatch):
     monkeypatch.setenv("VERCEL", "1")
     client = OpenSkyClient()
+    # OpenSky uses session.request directly, independently of the public trace files.
+    client.session.request = Mock(side_effect=requests.Timeout("OpenSky unavailable"))
     client.session.get = Mock(side_effect=[
         _json_response({"timestamp": time.time() - 3600, "trace": [[0, 48, 2, 10000, 200, 90]]}),
         requests.Timeout("unavailable"), requests.Timeout("unavailable"), requests.Timeout("unavailable"),

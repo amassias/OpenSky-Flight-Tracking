@@ -68,7 +68,7 @@
             <mxPoint as="offset" x="0" y="-10" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="ai" value="&lt;b&gt;AI models&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;External systems&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;Cloudflare Workers AI, and other providers when configured and allowed by the visitor&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#243343;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
+        <mxCell id="ai" value="&lt;b&gt;AI models&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;External systems&lt;/span&gt;&lt;br&gt;&lt;span style=&#x27;font-size:12px&#x27;&gt;Cloudflare Workers AI, and other providers if configured (on by default)&lt;/span&gt;" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#243343;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="1462" y="530" width="255" height="96" />
         </mxCell>
         <mxCell id="context-4" value="Questions that Jet cannot answer alone" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0.5;entryY=0;" edge="1" parent="1" source="sky" target="ai">
@@ -485,7 +485,7 @@
         <mxCell id="builder" value="&lt;b&gt;Context builder&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;TypeScript, browser&lt;/span&gt;&lt;br&gt;Gathers the flight, airport and weather data the question needs, with 4 recent exchanges at most." style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#153453;fillColor=#e3effb;strokeColor=#4778a9;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="540" y="640" width="320" height="120" />
         </mxCell>
-        <mxCell id="others" value="&lt;b&gt;Other AI providers&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;External systems, optional&lt;/span&gt;&lt;br&gt;Groq, SambaNova or a self-hosted Ollama, when configured and allowed by the visitor." style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#243343;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
+        <mxCell id="others" value="&lt;b&gt;Other AI providers&lt;/b&gt;&lt;br&gt;&lt;span style=&#x27;font-size:11px&#x27;&gt;External systems, optional&lt;/span&gt;&lt;br&gt;Groq, SambaNova or a self-hosted Ollama, if configured (on by default)." style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#243343;fillColor=#eef1f5;strokeColor=#758497;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="1040" y="830" width="320" height="110" />
         </mxCell>
         <mxCell id="reader-builder" value="Not understood, and online AI is on" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;html=1;strokeWidth=1.5;strokeColor=#556d86;fontColor=#263b51;fontSize=12;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="reader" target="builder">

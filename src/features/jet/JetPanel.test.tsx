@@ -7,11 +7,13 @@ import { NO_FILTERS } from "../map/mapFilters";
 import JetPanel from "./JetPanel";
 
 afterEach(() => {
+  localStorage.removeItem("skytrace-jet-providers");
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
-it("sends the named METAR to the LLM and supports a read-only follow-up", async () => {
+it.each([true, false])("sends the named METAR and follows up with secondary providers enabled=%s", async (enabled) => {
+  if (!enabled) localStorage.setItem("skytrace-jet-providers", "false");
   const bordeaux = { icao: "LFBD", iata: "BOD", name: "Bordeaux", match: "name" } as Airport;
   const raw = "LFBD 261200Z 24008KT 9999 BKN020 12/08 Q1014";
   vi.spyOn(api, "searchAirports").mockImplementation(async q => q === "bordeaux" ? [bordeaux] : []);
@@ -37,6 +39,7 @@ it("sends the named METAR to the LLM and supports a read-only follow-up", async 
     await screen.findByText("Réponse du modèle " + (i * 2 + 1));
     expect(bodies.at(-1)).toMatchObject({ question, context: { airport: { icao: "LFBD", weather: { rawMetar: raw, qnhHpa: 1014 } } } });
   }
+  expect(bodies.map(body => body.fallback)).toEqual(Array(3).fill(enabled ? true : undefined));
   expect(bodies.at(-1)?.lookup).toBe(false);
   expect(api.airportConditions).toHaveBeenCalledTimes(1);
   const full = "Lyon-Saint-Exupéry, LFLL, 14:30 UTC. Vent de 150° à 4 nœuds. Visibilité supérieure à 10 km. Pression 1032 hPa.";

@@ -24,7 +24,7 @@ import { useNow } from "../../shared/hooks/useNow";
 import { callsignsForFlightNumber, formatDuration, liveAircraftToFlight, parseMapView } from "../../shared/utils";
 import { fromModel, weatherCommand } from "./actions";
 import { filterMap, findOne } from "./answer";
-import { askModel, paused, quotaExhausted, resetOnlinePause } from "./askModel";
+import { askModel, paused, quotaExhausted } from "./askModel";
 import { airportTopic, buildContext, wanted } from "./context";
 import { Conversation } from "./Conversation";
 import { fromProposal, isAgain, opensLast, parse, type Criteria, typeCodes } from "./criteria";
@@ -105,8 +105,8 @@ export default function JetPanel({
   const uiFrench = useLanguage() === "fr";
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
-  const [online, setOnline] = usePersistentState("skytrace-jet-cloud", true);
-  const [fallback, setFallback] = usePersistentState("skytrace-jet-providers", false);
+  const [online] = usePersistentState("skytrace-jet-cloud", true);
+  const [fallback] = usePersistentState("skytrace-jet-providers", true);
   const history = useHistory();
   const { turns } = history;
   const record = (turn: Turn) => history.append({ ...turn, selected: airport?.icao, open: flight?.icao24 });
@@ -1359,18 +1359,6 @@ export default function JetPanel({
       {browsing ? (
         <HistoryView
           threads={history.threads}
-          online={online}
-          fallback={fallback}
-          setFallback={(on) => {
-            setFallback(on);
-            resetOnlinePause();
-            setFailed(false);
-          }}
-          setOnline={(on) => {
-            setOnline(on);
-            resetOnlinePause();
-            setFailed(false);
-          }}
           resume={switchChat}
           remove={(id) => {
             history.remove(id);

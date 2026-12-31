@@ -64,7 +64,7 @@ test("Jet filters traffic, explains a flight and falls back without repeated req
   await expect(panel.locator(".jet-answer p").last()).toContainText("720");
 });
 
-test("Jet opens compactly, reacts to typing and exposes cloud settings on demand", async ({ page }) => {
+test("Jet opens compactly, reacts to typing and keeps AI controls out of history", async ({ page }) => {
   await stubBasemap(page);
   const time = Math.floor(Date.now() / 1000);
   const plane = { icao24: "abc123", callsign: "AFR123", latitude: 48.5, longitude: 2.2, time_position: time };
@@ -77,11 +77,9 @@ test("Jet opens compactly, reacts to typing and exposes cloud settings on demand
   await panel.getByRole("textbox").fill("Why");
   await expect(panel).toHaveAttribute("data-scene", "listen");
   await panel.getByRole("button", { name: "History", exact: true }).click();
-  const online = panel.getByRole("switch", { name: "Use online AI" });
-  await expect(online).toBeChecked();
-  await online.focus();
-  await online.press("Space");
-  await expect(online).not.toBeChecked();
+  await expect(panel.locator(".jet-history")).toBeVisible();
+  await expect(panel.getByRole("switch")).toHaveCount(0);
+  await expect(panel).not.toContainText("Cloudflare");
 });
 
 test("Jet keeps the question in sight, shows that it is thinking and reads the airport it names", async ({ page }) => {
@@ -115,6 +113,7 @@ test("Jet keeps the question in sight, shows that it is thinking and reads the a
   release();
   await expect(panel.locator(".jet-answer p").last()).toHaveText("14 degrees in Nice.");
   await expect(panel.locator(".jet-thinking")).toHaveCount(0);
+  expect(sent).toHaveProperty("fallback", true);
   expect(sent?.context.airport).toMatchObject({ code: "NCE", weather: { temperatureC: 14 } });
   await expect(panel.getByRole("button", { name: "Open NCE" })).toBeVisible();
   await expect(panel.locator(".jet-title small")).toHaveText("0 aircraft in view");

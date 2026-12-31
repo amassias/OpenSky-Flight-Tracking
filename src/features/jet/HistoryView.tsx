@@ -1,4 +1,3 @@
-import { Switch } from "../../shared/components/Switch";
 import { useLanguage } from "../../shared/i18n";
 import type { Thread } from "./history";
 import { LineIcon } from "./lineIcons";
@@ -6,15 +5,11 @@ import { useJetText } from "./text";
 
 interface Props {
   threads: readonly Thread[];
-  online: boolean;
-  setOnline: (on: boolean) => void;
-  fallback: boolean;
-  setFallback: (on: boolean) => void;
   resume: (id: string) => void;
   remove: (id: string) => void;
 }
 
-export function HistoryView({ threads, online, setOnline, fallback, setFallback, resume, remove }: Props) {
+export function HistoryView({ threads, resume, remove }: Props) {
   const t = useJetText();
   const language = useLanguage();
   return (
@@ -33,8 +28,6 @@ export function HistoryView({ threads, online, setOnline, fallback, setFallback,
           </li>
         ))}
       </ul>
-      <Switch label={t("ai")} hint={t("privacy")} checked={online} onChange={setOnline} />
-      <Switch label={t("fallbackAI")} hint={t("fallbackPrivacy")} checked={fallback} onChange={setFallback} />
       <small>{t("stored")}</small>
     </div>
   );

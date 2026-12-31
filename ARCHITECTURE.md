@@ -25,7 +25,7 @@ The Worker can request one additional airport lookup for conditions, arrivals, d
 
 Rules in the browser read the question first. Routes, places, airlines and rankings are answered from the Global snapshot joined with `routes.json`, the usual route of each callsign (`worldRoutes.ts`). Jet counts positions up to 15 minutes old at the time of the snapshot and reports the age of that snapshot. It checks up to four flights live and shows cards only for positions received in the last minute. A route search never calls FlightAware; its timetables serve journey times, departures and arrivals. Journey times, airframes and worldwide emergency squawks are read from the API by `lookups.ts`, and the page writes those answers itself. The model may only name what to search or look up. [ADR 0021](docs/adr/0021-jet-reads-the-site-data.md) · [ADR 0025](docs/adr/0025-jet-world-routes.md)
 
-The Worker tries Gemma 4 26B, then gpt-oss-120b, then Llama 3.3 70B on Workers AI. Groq, SambaNova and a self-hosted Ollama server come after them, only when configured and allowed by the visitor.
+The Worker tries Gemma 4 26B, then gpt-oss-120b, then Llama 3.3 70B on Workers AI. Groq, SambaNova and a self-hosted Ollama server come after them, when configured. The panel enables online AI and secondary providers by default unless the browser has a saved opt-out.
 
 ## Live traffic
 
