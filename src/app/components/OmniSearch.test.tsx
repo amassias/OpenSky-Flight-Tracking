@@ -201,3 +201,18 @@ describe("OmniSearch source failures", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });
+
+it("keeps suggestions out of the tab order and dismisses on keyboard exit", async () => {
+  const { input } = renderSearch();
+  await userEvent.click(input);
+  expect(screen.getByRole("option")).toHaveAttribute("tabindex", "-1");
+  await userEvent.tab();
+  expect(input).toHaveAttribute("aria-expanded", "false");
+});
+
+it("does not commit a choice during IME composition", async () => {
+  const { input, onSelectAirport } = renderSearch();
+  await userEvent.click(input);
+  act(() => { input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", isComposing: true, bubbles: true })); });
+  expect(onSelectAirport).not.toHaveBeenCalled();
+});

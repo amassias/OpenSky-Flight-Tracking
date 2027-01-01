@@ -242,7 +242,7 @@ export const en = {
   "omni.searching": "Searching…",
   "omni.worldwideDown": "Worldwide search unavailable. Aircraft on the map still work.",
   "omni.registryDown": "Aircraft registry is unavailable right now.",
-  "omni.noMatch": "No live aircraft or airport matches “{query}”.",
+  "omni.noMatch": "No live aircraft or airport matches “{query}”. Try a flight number or airport code.",
   "omni.airportsDown": "Airport search is unavailable right now.",
   "status.airborne": "Airborne",
   "status.onGround": "On ground",

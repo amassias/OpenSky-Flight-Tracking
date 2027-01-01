@@ -237,7 +237,7 @@ export const fr: Record<TranslationKey, string> = {
   "omni.searching": "Recherche…",
   "omni.worldwideDown": "Recherche mondiale indisponible. Les avions de la carte restent trouvables.",
   "omni.registryDown": "Le registre des avions est indisponible pour le moment.",
-  "omni.noMatch": "Aucun avion en direct ni aéroport ne correspond à « {query} ».",
+  "omni.noMatch": "Aucun avion en direct ni aéroport ne correspond à « {query} ». Essayez un numéro de vol ou un code aéroport.",
   "omni.airportsDown": "La recherche d’aéroports est indisponible pour le moment.",
   "status.airborne": "En vol",
   "status.onGround": "Au sol",

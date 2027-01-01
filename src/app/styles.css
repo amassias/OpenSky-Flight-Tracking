@@ -318,12 +318,12 @@ input { caret-color: var(--accent); }
 .omni-input input { flex: 1; min-width: 0; height: 100%; color: var(--text); border: 0; outline: 0; background: transparent; font-size: .875rem; }
 .omni-input input::placeholder { color: var(--quiet); }
 .omni-shortcut { padding: 1px 6px; color: var(--quiet); border: 1px solid var(--line-strong); border-radius: var(--r-sm); font-size: .8125rem; line-height: 1.5; }
-.omni-clear { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; color: var(--quiet); border: 0; border-radius: 50%; background: var(--fill-strong); cursor: pointer; }
+.omni-clear { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; color: var(--quiet); border: 0; border-radius: 50%; background: var(--fill-strong); cursor: pointer; }
 .omni-clear:hover { color: var(--text); }
-.omni-results { position: absolute; top: calc(100% + 6px); left: 0; right: 0; max-height: min(460px, 70vh); padding: 6px; overflow: auto; border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--panel-solid); box-shadow: var(--shadow-float); animation: pop-in .14s var(--ease-out); }
+.omni-results { position: absolute; top: calc(100% + 6px); left: 0; right: 0; max-height: min(460px, 70dvh); overscroll-behavior: contain; padding: 6px; overflow: auto; border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--panel-solid); box-shadow: var(--shadow-float); animation: pop-in .14s var(--ease-out); }
 .omni-group { padding: 8px 8px 4px; color: var(--quiet); font-size: .8125rem; font-weight: 500; }
 .omni-option { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; padding: 6px 8px; text-align: left; color: var(--text); border: 0; border-radius: var(--r-md); background: transparent; cursor: pointer; }
-.omni-option.active { background: var(--fill-strong); }
+.omni-option.active { background: var(--fill-strong); box-shadow: inset 3px 0 var(--accent); }
 .omni-icon { display: grid; place-items: center; height: 28px; color: var(--muted); border-radius: var(--r-sm); background: var(--fill); }
 .omni-code { font-size: .8125rem; font-weight: 600; color: var(--text); }
 .omni-copy { display: grid; min-width: 0; gap: 1px; }
@@ -331,7 +331,8 @@ input { caret-color: var(--accent); }
 .omni-copy small { display: flex; align-items: center; gap: 3px; overflow: hidden; color: var(--quiet); font-size: .8125rem; text-overflow: ellipsis; white-space: nowrap; }
 .omni-tag { color: var(--quiet); font-size: .8125rem; opacity: 0; transition: opacity .12s; }
 .omni-option.active .omni-tag { opacity: 1; }
-.omni-empty { margin: 0; padding: 14px 10px; color: var(--muted); font-size: .875rem; text-align: center; }
+.omni-option.active :is(.omni-tag, small) { color: var(--muted); }
+.omni-empty { overflow-wrap: anywhere; margin: 0; padding: 14px 10px; color: var(--muted); font-size: .875rem; text-align: center; }
 
 /* Map layout ------------------------------------------------------------ */
 .workspace {
@@ -960,6 +961,12 @@ input { caret-color: var(--accent); }
   .topbar .brand, .topbar-actions { height: 40px; }
   .topbar-search, .omni-input { min-width: 0; }
   .omni-input { height: 40px; }
+  .omni-input input { font-size: 1rem; }
+  .omni-results { position: fixed; inset: 52px 8px auto; max-height: min(460px, 100dvh - 116px); }
+  .omni-copy strong { white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
+  .omni-option { min-height: 48px; }
+  .omni-copy small { display: block; }
+  .omni-copy small svg { vertical-align: middle; }
   .traffic-header > .tabs { display: grid; flex: 1; min-width: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .tabs button { min-width: 0; justify-content: center; gap: 4px; padding: 0 4px; white-space: nowrap; }
   .tabs small { display: none; }

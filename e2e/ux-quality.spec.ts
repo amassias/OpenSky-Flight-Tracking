@@ -58,3 +58,25 @@ test('reduced motion preserves keyboard feedback without spatial tab travel', as
   await expect(page.getByRole('heading',{name:'Worldwide emergency signals'})).toBeVisible();
   await expect.poll(()=>page.locator('.tab-thumb').evaluate(element=>getComputedStyle(element).transform)).toBe('none');
 });
+
+test('narrow search keeps long airport names and keyboard selection visible', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  const airports = Array.from({ length: 6 }, (_, index) => ({
+    ...airport, icao: 'LFP' + index, name: 'Paris Charles de Gaulle International ' + index,
+  }));
+  await page.route('**/api/search-airports**', route => route.fulfill({ json: airports }));
+  await page.goto('/');
+  const input = page.locator('#omni-search');
+  await input.fill('paris');
+  const results = page.locator('.omni-option');
+  await expect(results).toHaveCount(6);
+  const title = results.first().locator('strong');
+  expect(await title.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  for (let i = 0; i < 5; i++) await input.press('ArrowDown');
+  await expect(results.last()).toHaveAttribute('aria-selected', 'true');
+  await expect(results.last()).toBeInViewport({ ratio: 0.99 });
+  await expect(input).toBeFocused();
+  await input.press('Tab');
+  await page.keyboard.press('Tab');
+  await expect(input).toHaveAttribute('aria-expanded', 'false');
+});

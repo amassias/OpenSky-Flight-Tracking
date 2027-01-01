@@ -123,7 +123,7 @@ export function OmniSearch({ filterCount, filterLabel, clearFilters, aircraft, r
       ...airports.map((airport) => ({ kind: "airport" as const, id: `p-${airport.icao}`, airport })),
     ];
   }, [aircraftMatches, globalAircraft.data, airframe.data, airframeQuery, airportData, debounced, popular, recent, trimmed]);
-  const searching = trimmed.length >= 2 && (trimmed !== debounced || airportSearch.isFetching || globalAircraft.isFetching);
+  const searching = trimmed.length >= 2 && (trimmed !== debounced || airportSearch.isFetching || globalAircraft.isFetching || (airframeQuery && airframe.isFetching));
 
   // The first result is implicit until the user moves the highlight. If that
   // explicitly highlighted option disappears, Enter must wait for a new choice.
@@ -138,7 +138,14 @@ export function OmniSearch({ filterCount, filterLabel, clearFilters, aircraft, r
     return () => document.removeEventListener("pointerdown", dismiss);
   }, []);
 
+  const keyboardSelection = useRef(false);
+  useEffect(() => {
+    if (!open || !keyboardSelection.current || !activeOptionId) return;
+    document.getElementById(listboxId + "-" + activeOptionId)?.scrollIntoView?.({ block: "nearest" });
+  }, [open, activeOptionId, activeIndex, listboxId]);
+
   function changeQuery(value: string) {
+    keyboardSelection.current = false;
     setQuery(value);
     setActiveOptionId(null);
   }
@@ -153,11 +160,13 @@ export function OmniSearch({ filterCount, filterLabel, clearFilters, aircraft, r
   }
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (event.nativeEvent.isComposing) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       if (!open) { setOpen(true); return; }
       const direction = event.key === "ArrowDown" ? 1 : -1;
       const next = options[Math.max(0, Math.min(options.length - 1, activeIndex + direction))];
+      keyboardSelection.current = true;
       if (next) setActiveOptionId(next.id);
     } else if (event.key === "Enter" && open && activeOption) {
       event.preventDefault();
@@ -177,10 +186,13 @@ export function OmniSearch({ filterCount, filterLabel, clearFilters, aircraft, r
   const registryDown = airframeQuery && airframe.isError && !(airframe.error instanceof ApiError && (airframe.error.status === 400 || airframe.error.status === 404));
   const airportsDown = trimmed.length >= 2 && airportSearch.isError && !searching;
   // "No matches" is only true once every source that could answer has answered.
-  const empty = trimmed.length >= 2 && !searching && !(airframeQuery && airframe.isFetching) && !globalAircraft.isError && !registryDown && !airportsDown && options.length === 0;
+  const empty = trimmed.length >= 2 && !searching && !globalAircraft.isError && !registryDown && !airportsDown && options.length === 0;
 
   return (
-    <div className="omni-search" role="search" ref={container}>
+    <div className="omni-search" role="search" ref={container}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}>
       <div className="omni-input">
         <Search size={15} aria-hidden="true" />
         <input
@@ -199,11 +211,12 @@ export function OmniSearch({ filterCount, filterLabel, clearFilters, aircraft, r
           spellCheck={false}
           value={query}
           onFocus={() => setOpen(true)}
+          onClick={() => setOpen(true)}
           onChange={(event) => { changeQuery(event.target.value); setOpen(true); }}
           onKeyDown={handleKeyDown}
         />
         {query
-          ? <button type="button" className="omni-clear" aria-label={t("omni.clear")} onClick={() => { changeQuery(""); input.current?.focus(); }}><X size={13} /></button>
+          ? <button type="button" className="omni-clear" onMouseDown={(event) => event.preventDefault()} aria-label={t("omni.clear")} onClick={() => { changeQuery(""); input.current?.focus(); }}><X size={13} /></button>
           : <kbd className="omni-shortcut mono" aria-hidden="true">{shortcut}</kbd>}
       </div>
 
@@ -215,7 +228,7 @@ export function OmniSearch({ filterCount, filterLabel, clearFilters, aircraft, r
       {open && (
         // Keep input focus during pointer selection: Safari otherwise blurs it
         // with no relatedTarget and closes the list before click fires.
-        <div className="omni-results" id={listboxId} role="listbox" onMouseDown={(event) => event.preventDefault()}>
+        <div className="omni-results" id={listboxId} role="listbox" tabIndex={-1} aria-label={t("omni.label")} onMouseDown={(event) => event.preventDefault()}>
           {showAircraftGroup && <div className="omni-group">{globalAircraft.data ? t("omni.liveAircraft") : t("omni.mapAircraft")}</div>}
           {options.map((option, index) => {
             const age = option.kind === "aircraft" ? positionAge(option.flight, now) : null;
@@ -229,9 +242,10 @@ export function OmniSearch({ filterCount, filterLabel, clearFilters, aircraft, r
                 type="button"
                 id={`${listboxId}-${option.id}`}
                 role="option"
+                tabIndex={-1}
                 aria-selected={activeIndex === index}
                 className={`omni-option ${activeIndex === index ? "active" : ""}`}
-                onMouseEnter={() => setActiveOptionId(option.id)}
+                onMouseMove={() => { keyboardSelection.current = false; setActiveOptionId(option.id); }}
                 onClick={() => choose(option)}
               >
                 {option.kind === "aircraft" ? (
@@ -266,9 +280,9 @@ export function OmniSearch({ filterCount, filterLabel, clearFilters, aircraft, r
             </div>
             );
           })}
-          {searching && options.length === 0 && <p className="omni-empty">{t("omni.searching")}</p>}
-          {empty && <p className="omni-empty">{t("omni.noMatch", { query: trimmed })}</p>}
-          {globalAircraft.isError && <p className="omni-empty" role="alert">{t("omni.worldwideDown")}</p>}
+          {searching && options.length === 0 && <p className="omni-empty" role="status">{t("omni.searching")}</p>}
+          {empty && <p className="omni-empty" role="status">{t("omni.noMatch", { query: trimmed })}</p>}
+          {trimmed === debounced && globalAircraft.isError && <p className="omni-empty" role="alert">{t("omni.worldwideDown")}</p>}
           {registryDown && <p className="omni-empty" role="alert">{t("omni.registryDown")}</p>}
           {airportsDown && <p className="omni-empty" role="alert">{t("omni.airportsDown")}</p>}
         </div>
