@@ -1,0 +1,24 @@
+name: Compare panel opening
+on: { push: { branches: [perf/compare-panel] } }
+permissions: { contents: read }
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy: { fail-fast: false, matrix: { runner: [1, 2, 3] } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - shell: bash
+        run: |
+          for v in 0601715 f15bf12 d594ea2; do git worktree add --detach ../$v $v; ln -s "$PWD/node_modules" ../$v/node_modules; done
+          for round in 1 2 3; do for v in 0601715 f15bf12 d594ea2; do
+            cd ../$v
+            out=$(npx playwright test e2e/aircraft-detail.spec.ts -g 'opens immediately' --project=webkit-mobile --retries=0 --max-failures=0 --repeat-each=7 2>&1 || true)
+            echo "RESULT $v $(echo "$out" | grep -oE 'DOM: [0-9.]+' | grep -oE '[0-9.]+' | tr '\n' ' ')"
+            cd - >/dev/null
+          done; done
