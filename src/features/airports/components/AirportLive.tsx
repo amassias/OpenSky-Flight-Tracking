@@ -443,9 +443,9 @@ export function LiveBoard({ airport, mode, selectedIcao24, liveAircraft = NO_AIR
   );
 }
 
-function Approaches({ icao }: { icao: string }) {
+export function Approaches({ icao }: { icao: string }) {
   const t = useT();
-  const { data } = useQuery({
+  const { data, isError } = useQuery({
     queryKey: ["airport-charts", icao],
     queryFn: async ({ signal }) => {
       const response = await fetch("/api/airport-charts?airport=" + encodeURIComponent(icao), { signal });
@@ -458,8 +458,9 @@ function Approaches({ icao }: { icao: string }) {
     retry: 1,
     retryDelay: 1500,
   });
-  if (!data?.length) return null;
+  if (isError || !data?.length) return null;
   return <Section title={t("charts.title") + " (" + data.length + ")"}>
+    <p className="conditions-note">{t("charts.source")}</p>
     <div className="approach-links">{data.map(({name,url}) =>
       <a key={url} href={url} target="_blank" rel="noreferrer">
         {name.replace(/^Instrument Approach Chart — /i, "")} <small>PDF ↗</small>

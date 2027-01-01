@@ -18,7 +18,7 @@ export function WeatherGuide({raw}: {raw?: string | null}) {
           <h3>{t("weatherGuide.readMetar")}</h3>
           <dl className="weather-code-list">
             {rows.map(([code, meaning], index) => <Fragment key={index}>
-              <dt><code>{code}</code></dt><dd>{code === "CAVOK" ? t("weatherGuide.cavok") : meaning}</dd>
+              <dt><code>{code}</code></dt><dd>{meaning}</dd>
             </Fragment>)}
           </dl>
         </>}

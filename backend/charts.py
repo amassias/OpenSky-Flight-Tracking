@@ -7,13 +7,22 @@ from urllib.parse import urlsplit
 import requests
 
 
-def approaches(data, airport):
+def _approach_rows(data, airport):
     if not isinstance(data, dict) or data.get("icao_code") != airport:
-        return []
+        return None
     charts = data.get("charts")
-    rows = charts.get("APP") if isinstance(charts, dict) else None
+    rows = charts.get("APP", []) if isinstance(charts, dict) else None
+    return rows if isinstance(rows, list) else None
+
+
+def approaches(data, airport, *, strict=False):
+    rows = _approach_rows(data, airport)
+    if rows is None:
+        if strict:
+            raise ValueError("Invalid SkyLink chart response")
+        return []
     links = {}
-    for row in rows if isinstance(rows, list) else []:
+    for row in rows:
         if not isinstance(row, dict) or row.get("category") != "APP":
             continue
         name, url = row.get("name"), row.get("url")
@@ -37,12 +46,7 @@ def _fetch(airport, hour):
     if response.status_code == 404:
         return []
     response.raise_for_status()
-    data = response.json()
-    if (not isinstance(data, dict) or data.get("icao_code") != airport
-            or not isinstance(data.get("charts"), dict)
-            or not isinstance(data["charts"].get("APP", []), list)):
-        raise ValueError("Invalid SkyLink chart response")
-    return approaches(data, airport)
+    return approaches(response.json(), airport, strict=True)
 
 
 def airport_charts(airport):

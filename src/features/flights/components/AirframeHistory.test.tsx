@@ -6,7 +6,7 @@ import { AirframeHistory } from "./AirframeHistory";
 import { hasAirframeRecord } from "../airframe";
 import type { Flight } from "../../../shared/types";
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 const flight = { icao24: "3986e0", callsign: "AFR23SR", registration: "F-HBXA" } as Flight;
 const history = {
@@ -33,6 +33,8 @@ function renderHistory(handlers: Record<string, () => unknown> = {}) {
 
 describe("AirframeHistory", () => {
   it("shows the airframe facts, the owner today and the timeline with dates", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-07-01T12:00:00Z"));
     renderHistory();
     expect(await screen.findByText("F-HBXA", { selector: ".airframe-registration" })).toBeInTheDocument();
     expect(screen.getByText("Embraer EMB-170 STD")).toBeInTheDocument();
