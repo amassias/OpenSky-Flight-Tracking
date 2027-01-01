@@ -223,6 +223,8 @@ Motion is quiet, eased with `cubic-bezier(0.22, 1, 0.36, 1)`, and always respect
 - **Live figures** (`LiveValue`): only the characters that changed move, upwards when the value rises and downwards when it falls. Never count through intermediate numbers: a value that was not observed is not shown, even for a moment.
 - **Home title:** `BlurText` from React Bits, kept in `src/vendor/react-bits` with its licence. It plays once.
 - **Dock:** icons grow as the mouse comes near. Touch and keyboard keep them still.
+- **Dock panels** grow out of the icon that opened them and go back to it.
+- **Long lists** fade out at the edge where they continue, and only there. The fade follows the scroll position.
 - **Altitude profile:** the line draws itself once when the panel opens; a refresh extends it without replaying.
 
 ## Do's and Don'ts

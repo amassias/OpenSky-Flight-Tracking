@@ -65,3 +65,25 @@
 @keyframes arrive-left { from { opacity: 0; transform: translateX(-36px); } }
 @keyframes arrive-right { from { opacity: 0; transform: translateX(44px); } }
 @keyframes arrive-bottom { from { opacity: 0; transform: translateY(36px); } }
+
+/*
+ * A long list fades out at the edge where it continues, and only there. The fade follows the
+ * scroll position, so nothing moves on its own. Browsers without scroll timelines show no fade.
+ */
+@property --fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@supports (animation-timeline: scroll()) {
+  :is(.flight-list, .dock-content, .dock-popover-body, .airport-shortcuts, .airport-tab.has-airport, .global-alerts) {
+    mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+    animation: scroll-edges linear both;
+    animation-timeline: scroll(self block);
+  }
+  /* Its heading stays at the top, over what scrolls under it. */
+  .dock-content { mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade-end)), transparent); }
+}
+@keyframes scroll-edges {
+  0% { --fade-start: 0px; --fade-end: 28px; }
+  8% { --fade-start: 28px; }
+  92% { --fade-end: 28px; }
+  100% { --fade-start: 28px; --fade-end: 0px; }
+}

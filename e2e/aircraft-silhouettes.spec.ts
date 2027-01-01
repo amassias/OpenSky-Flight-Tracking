@@ -61,7 +61,7 @@ test('renders typed drawings, headings, fallback and map states in both themes',
     // Wait for native theme snapshots and panel transitions before visual QA.
     await page.evaluate(async () => {
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      await Promise.all(document.getAnimations().filter(animation => animation.effect?.getComputedTiming().iterations !== Infinity).map(animation => animation.finished.catch(() => {})));
+      await Promise.all(document.getAnimations().filter(animation => animation.timeline === document.timeline && animation.effect?.getComputedTiming().iterations !== Infinity).map(animation => animation.finished.catch(() => {})));
     });
     await page.screenshot({ path: info.outputPath(`silhouettes-${theme}.png`), animations: 'disabled' });
     const normal = await page.locator('[data-icao24="aa0001"]').evaluate(el => getComputedStyle(el).color);

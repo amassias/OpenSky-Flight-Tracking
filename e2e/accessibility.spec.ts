@@ -42,7 +42,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function audit(page: import("@playwright/test").Page) {
-  await page.waitForFunction(() => document.getAnimations().every((animation) =>
+  // The fades of the long lists follow the scroll position, not the clock: they never finish.
+  await page.waitForFunction(() => document.getAnimations().every((animation) => animation.timeline !== document.timeline ||
     animation.playState !== "running" || animation.effect?.getComputedTiming().iterations === Infinity));
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   return results.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`);

@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useId, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
+import { Suspense, useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
 import { AnimatePresence, motion, useIsPresent, useMotionValue } from "motion/react";
 import { DockIcon } from "./DockIcon";
 import { PanelBoundary } from "../../../shared/components/PanelBoundary";
@@ -21,7 +21,17 @@ interface MapDockProps { items: readonly DockItem[]; menu: MapMenu; onMenuChange
 // AnimatePresence keeps the previous panel mounted during its exit.
 function DockPanel(props: ComponentProps<typeof motion.div>) {
   const present = useIsPresent();
-  return <motion.div {...props} inert={!present} />;
+  const panel = useRef<HTMLDivElement>(null);
+  // It grows out of the icon that opened it, and goes back there.
+  useLayoutEffect(() => {
+    const element = panel.current;
+    const trigger = element?.parentElement?.querySelector('.dock-bar > [aria-expanded="true"]');
+    if (!element?.offsetParent || !trigger) return;
+    const left = element.offsetParent.getBoundingClientRect().left + element.offsetLeft;
+    const { left: triggerLeft, width } = trigger.getBoundingClientRect();
+    element.style.transformOrigin = `${Math.round(triggerLeft + width / 2 - left)}px 100%`;
+  }, []);
+  return <motion.div {...props} ref={panel} inert={!present} />;
 }
 
 /** The bar at the bottom of the map. An item opens its panel above the bar, or acts at once. */
@@ -82,7 +92,7 @@ export function MapDock({ items, menu, onMenuChange }: MapDockProps) {
       <AnimatePresence mode="popLayout" initial={false}>
         {open && "panel" in open && (
           <DockPanel key={open.id} id={panelId} className="dock-popover" role="group" aria-label={open.label}
-            initial={{ opacity: 0, y: 12, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.98, pointerEvents: "none", transition: LEAVE }} transition={POPOVER_SPRING}>
+            initial={{ opacity: 0, y: 14, scale: 0.86 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: 0.94, pointerEvents: "none", transition: LEAVE }} transition={POPOVER_SPRING}>
             <header className="map-menu-header">
               <strong>{open.label}</strong>
               <button ref={closeButton} type="button" className="icon-button" aria-label={t("toolbar.close", { name: open.label })}
