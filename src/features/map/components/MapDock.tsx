@@ -1,5 +1,5 @@
-import { Suspense, useEffect, useId, useRef, type ComponentType, type ReactNode } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { Suspense, useEffect, useId, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
+import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import { PanelBoundary } from "../../../shared/components/PanelBoundary";
 import { X } from "../../../shared/components/icons";
 import type { IconProps } from "../../../shared/components/Icon";
@@ -17,21 +17,46 @@ export type DockItem =
 
 interface MapDockProps { items: readonly DockItem[]; menu: MapMenu; onMenuChange: (menu: MapMenu) => void }
 
+// AnimatePresence keeps the previous panel mounted during its exit.
+function DockPanel(props: ComponentProps<typeof motion.div>) {
+  const present = useIsPresent();
+  return <motion.div {...props} inert={!present} />;
+}
+
 /** The bar at the bottom of the map. An item opens its panel above the bar, or acts at once. */
 export function MapDock({ items, menu, onMenuChange }: MapDockProps) {
   const t = useT();
-  const panelId = useId();
+  const id = useId();
+  const [lastFocused, setLastFocused] = useState<string>();
+  const tabStop = items.find(item => item.id === lastFocused)?.id ?? items[0]?.id;
+
+  function navigate(event: React.KeyboardEvent<HTMLButtonElement>, index: number) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    let next: number;
+    switch (event.key) {
+      case "Home": next = 0; break;
+      case "End": next = items.length - 1; break;
+      case "ArrowLeft": next = (index + items.length - 1) % items.length; break;
+      case "ArrowRight": next = (index + 1) % items.length; break;
+      default: return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.parentElement?.querySelectorAll("button")[next]?.focus();
+  }
+
   const root = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const keyboardOpen = useRef(false);
   const open = items.find((item) => "panel" in item && item.id === menu);
   const openId = open?.id;
+  const panelId = id + "-" + openId;
 
   useEffect(() => {
     if (!openId) return;
     if (keyboardOpen.current) closeButton.current?.focus();
     keyboardOpen.current = false;
-    const focusTrigger = () => root.current?.querySelector<HTMLElement>('[aria-expanded="true"]')?.focus();
+    const focusTrigger = () => root.current?.querySelector<HTMLElement>('.dock-bar > [aria-expanded="true"]')?.focus();
     function dismiss(event: PointerEvent) {
       if (!root.current?.contains(event.target as Node)) onMenuChange(null);
     }
@@ -53,24 +78,28 @@ export function MapDock({ items, menu, onMenuChange }: MapDockProps) {
     <div className="map-dock" ref={root}>
       <AnimatePresence mode="popLayout" initial={false}>
         {open && "panel" in open && (
-          <motion.div key={open.id} id={panelId} className="dock-popover" role="group" aria-label={open.label}
+          <DockPanel key={open.id} id={panelId} className="dock-popover" role="group" aria-label={open.label}
             initial={{ opacity: 0, y: 12, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.98, pointerEvents: "none", transition: LEAVE }} transition={POPOVER_SPRING}>
             <header className="map-menu-header">
               <strong>{open.label}</strong>
               <button ref={closeButton} type="button" className="icon-button" aria-label={t("toolbar.close", { name: open.label })}
-                onClick={() => { root.current?.querySelector<HTMLElement>('[aria-expanded="true"]')?.focus(); onMenuChange(null); }}><X size={15} /></button>
+                onClick={() => { root.current?.querySelector<HTMLElement>('.dock-bar > [aria-expanded="true"]')?.focus(); onMenuChange(null); }}><X size={15} /></button>
             </header>
-            <div className="dock-popover-body"><PanelBoundary label={open.label} resetKey={open.id}><Suspense fallback={null}>{open.panel}</Suspense></PanelBoundary></div>
-          </motion.div>
+            <div className="dock-popover-body"><PanelBoundary label={open.label} resetKey={open.id}><Suspense fallback={<span role="status" className="conditions-note">{t("toolbar.loading", { name: open.label })}</span>}>{open.panel}</Suspense></PanelBoundary></div>
+          </DockPanel>
         )}
       </AnimatePresence>
       <div className="dock-bar" role="toolbar" aria-label={t("toolbar.aria")}>
-        {items.map((item) => {
+        {items.map((item, index) => {
           const active = "panel" in item ? item.id === menu : item.pressed;
           const state = "panel" in item ? { "aria-expanded": active, "aria-controls": active ? panelId : undefined } : { "aria-pressed": active };
           return (
             <button key={item.id} type="button" className={[(active ? "active" : ""), item.id === "Jet" ? "jet-trigger" : ""].join(" ").trim()} {...state}
+              tabIndex={item.id === tabStop ? 0 : -1}
+              onFocus={() => setLastFocused(item.id)}
+              onKeyDown={(event) => navigate(event, index)}
               onClick={(event) => {
+                setLastFocused(item.id);
                 if ("panel" in item) {
                   keyboardOpen.current = !active && event.detail === 0;
                   onMenuChange(active ? null : item.id);

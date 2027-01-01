@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { WATCHLIST_LIMIT, isWatched, toggleWatch, watchEntryFor, watchStatuses, type WatchEntry } from "./watchlist";
+import { restoreWatch, WATCHLIST_LIMIT, isWatched, toggleWatch, watchEntryFor, watchStatuses, type WatchEntry } from "./watchlist";
 import type { LiveAircraft } from "../../shared/types";
 
 const entry = (hex: string): WatchEntry => ({ icao24: hex, label: hex.toUpperCase() });
@@ -31,4 +31,13 @@ describe("watchlist", () => {
     expect(statuses[0].live?.callsign).toBe("X");
     expect(statuses[1].live).toBeNull();
   });
+});
+
+it("restores the saved position without duplicates or exceeding the limit", () => {
+  const saved = { icao24: "abcd00", label: "AFR1" };
+  const existing = { icao24: "abcd01", label: "AFR2" };
+  expect(restoreWatch([existing], saved, 0)).toEqual([saved, existing]);
+  expect(restoreWatch([saved], saved, 0)).toEqual([saved]);
+  const full = Array.from({ length: WATCHLIST_LIMIT }, (_, i) => ({ icao24: String(i), label: String(i) }));
+  expect(restoreWatch(full, saved, 0)).toEqual(full);
 });

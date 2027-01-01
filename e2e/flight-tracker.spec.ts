@@ -508,6 +508,14 @@ test("watches an aircraft, finds it in the alerts tab, and stops watching", asyn
   await expect(watching.getByText("AFR123")).toBeVisible();
   await watching.getByRole("button", { name: "Stop watching AFR123" }).click();
   await expect(watching.getByText(/Tap an aircraft/)).toBeVisible();
+  const undo = watching.getByRole("button", { name: "Undo" });
+  await expect(undo).toBeFocused();
+  await undo.press("Enter");
+  await expect(watching.getByRole("button", { name: /^AFR123/ })).toBeFocused();
+  await page.reload();
+  await openTrafficPanel(page);
+  await page.getByRole("tab", { name: /Alerts/ }).click();
+  await expect(watching.getByText("AFR123")).toBeVisible();
 });
 
 test("the live status lines up with the panels and stays clear of them", async ({ page, isMobile }) => {

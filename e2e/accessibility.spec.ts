@@ -105,3 +105,28 @@ test.describe("dark theme", () => {
     expect(await audit(page)).toEqual([]);
   });
 });
+
+test("map toolbar supports keyboard navigation and returns focus after closing", async ({ page }) => {
+  await page.goto("/");
+  const bar = page.getByRole("toolbar", { name: "Map options" });
+  const first = bar.getByRole("button").first();
+  const settings = bar.getByRole("button", { name: "Settings" });
+  const last = bar.getByRole("button").last();
+  await first.focus();
+  await first.press("ArrowRight");
+  await expect(settings).toBeFocused();
+  await settings.press("Enter");
+  await expect(page.getByRole("button", { name: "Close Settings" })).toBeFocused();
+  expect(await audit(page)).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(settings).toBeFocused();
+  await settings.press("End");
+  await expect(last).toBeFocused();
+  await last.press("ArrowRight");
+  await expect(first).toBeFocused();
+  await first.press("ArrowLeft");
+  await expect(last).toBeFocused();
+  await last.press("Home");
+  await expect(first).toBeFocused();
+  await expect(bar.locator('button[tabindex="0"]')).toHaveCount(1);
+});

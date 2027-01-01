@@ -14,7 +14,7 @@ import type { AirportView } from "../features/airports/components/AirportTab";
 import { FlightList } from "../features/flights/components/FlightList";
 import { useWatchAlerts } from "../features/alerts/useWatchAlerts";
 import { translate } from "../shared/i18n";
-import { WATCHLIST_LIMIT, isWatched, toggleWatch, watchEntryFor, type WatchEntry } from "../features/alerts/watchlist";
+import { WATCHLIST_LIMIT, isWatched, restoreWatch, toggleWatch, watchEntryFor, type WatchEntry } from "../features/alerts/watchlist";
 import { FlightMap } from "../features/map/components/FlightMap";
 import { JetIcon } from "../features/jet/JetIcon";
 import { MapDock, type DockItem, type MapMenu } from "../features/map/components/MapDock";
@@ -840,6 +840,7 @@ export function App() {
                 alerts={(
                   <Suspense fallback={null}>
                     <WatchList entries={watchlist} live={liveStates} onOpen={openWatched} onRemove={entry => setWatchlist(current => current.filter(item => item.icao24 !== entry.icao24))}
+                      onRestore={(entry, index) => setWatchlist(current => restoreWatch(current, entry, index))}
                       notify={typeof Notification === "undefined" ? undefined : { enabled: watchNotify, blocked: notificationsBlocked, onToggle: toggleWatchNotify }} />
                     <GlobalAlerts aircraft={liveStates} onSelect={selectFlight} />
                   </Suspense>

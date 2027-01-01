@@ -43,3 +43,8 @@ export function watchStatuses(list: readonly WatchEntry[], live: readonly LiveAi
     .map(entry => ({ entry, live: byHex.get(entry.icao24) ?? null }))
     .sort((a, b) => Number(Boolean(b.live)) - Number(Boolean(a.live)));
 }
+
+export function restoreWatch(list: WatchEntry[], entry: WatchEntry, index: number): WatchEntry[] {
+  if (list.length >= WATCHLIST_LIMIT || isWatched(list, entry.icao24)) return list;
+  return [...list.slice(0, index), entry, ...list.slice(index)];
+}

@@ -1073,6 +1073,8 @@ html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after { anim
 /* Watchlist ---------------------------------------------------------------- */
 .watch-list { padding: 16px 16px 4px; border-bottom: 1px solid var(--line); }
 .watch-list h2 { margin: 0 0 8px; font-size: var(--type-title); font-weight: 600; }
+.watch-undo { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-inline: 12px 2px; background: var(--fill); border-radius: var(--r-md); font-size: .875rem; overflow-wrap: anywhere; }
+.watch-undo .text-button { flex: none; min-height: 44px; color: var(--accent-text); }
 .watch-row { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--line); }
 .watch-row:last-child { border-bottom: 0; }
 .watch-open { appearance: none; flex: 1; min-width: 0; display: grid; gap: 3px; padding: 12px 4px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }

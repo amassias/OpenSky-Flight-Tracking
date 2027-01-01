@@ -26,6 +26,10 @@
 - Ask Jet, the assistant, for "Paris to New York" or "planes over Japan".
 - Get an alert when an aircraft you follow takes off, lands or sends an emergency code while the page is open.
 
+In Alerts, choose Undo to restore the last aircraft you removed before leaving the tab.
+
+With the keyboard, tab to the map toolbar and use the left and right arrows to move between controls. Enter opens a panel and Escape returns to its button.
+
 It works on phones, in English and French.
 
 <table>
