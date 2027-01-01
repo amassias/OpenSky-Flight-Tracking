@@ -5,6 +5,7 @@ import { MotionConfig } from "motion/react";
 import { Analytics } from "@vercel/analytics/react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./styles.css";
+import "./motion.css";
 import { App } from "./App";
 import { registerServiceWorker } from "./registerServiceWorker";
 import { PanelBoundary } from "../shared/components/PanelBoundary";

@@ -49,6 +49,11 @@ import { buildUrlQuery, readSharedReplay } from "./urlState";
 import { useMapFilterState } from "./useMapFilterState";
 import { deriveAirportBoard, liveSnapshotSummary } from "./liveBoard";
 import { useMapViewState } from "./useMapViewState";
+import { opensOnHome, rememberHome, type HomeState } from "./homeVisit";
+import type { HomeExit } from "./components/Home";
+import { LiveValue } from "../shared/components/LiveValue";
+const [Home, preloadHome] = preloadable(() => import("./components/Home").then(module => module.Home));
+if (typeof window !== "undefined" && opensOnHome(window.location)) preloadHome().catch(() => undefined);
 const Onboarding = lazy(() => import("./components/Onboarding").then(module => ({ default: module.Onboarding })));
 const WatchList = lazy(() => import("../features/alerts/components/WatchList").then(module => ({ default: module.WatchList })));
 const GlobalAlerts = lazy(() => import("../features/alerts/components/GlobalAlerts").then(module => ({ default: module.GlobalAlerts })));
@@ -73,6 +78,8 @@ interface LiveFallbackSnapshot {
 }
 
 const FAVORITE_LIMIT = 8;
+/** The interface has arrived by then: see .home-leaving in motion.css. */
+const HOME_LEAVE_MS = 900;
 /** Above this many aircraft in view the map cannot be explored by keyboard: offer the list directly. */
 const DENSE_MAP_AIRCRAFT = 50;
 const THEME_COLORS: Record<MapTheme, string> = { dark: "#0b0b0c", light: "#f5f5f7" };
@@ -109,6 +116,10 @@ export function App() {
   const [mapMenu, setMapMenu] = useState<MapMenu>(null);
   const [tourOpen, setTourOpen] = useState(false);
   const closeTour = useCallback(() => setTourOpen(false), []);
+  const [home, setHome] = useState<HomeState>(() => opensOnHome(window.location) ? "open" : "closed");
+  const [homeExit, setHomeExit] = useState<HomeExit>("map");
+  /** One page per visit: the logo can be pressed while the previous one is still on its way out. */
+  const [homeVisit, setHomeVisit] = useState(0);
   const { filters, sharedFilters, setFilters } = useMapFilterState(initialParams);
   const deferredFilters = useDeferredValue(filters);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -161,6 +172,30 @@ export function App() {
     setTab("airport");
     requestAnimationFrame(() => document.getElementById("traffic-tab-airport")?.focus());
   };
+
+  /** The logo, once it has opened the home page: hidden meanwhile, it loses the focus and takes it back on the way out. */
+  const homeOpener = useRef<HTMLElement | null>(null);
+  function leaveHome(exit: HomeExit) {
+    rememberHome();
+    setHomeExit(exit);
+    setHome("leaving");
+    if (exit === "search") focusSearch();
+    else if (exit === "airport") browseAirports();
+    else if (exit === "above") { setTab("live"); setTrafficOpen(true); if (!aboveMe) toggleAboveMe(); }
+  }
+  useEffect(() => {
+    // The interface is hidden behind the home page: without the page, show the interface.
+    if (home === "open") preloadHome().catch(() => setHome("closed"));
+    if (home !== "leaving") return;
+    if (homeExit === "map") homeOpener.current?.focus({ preventScroll: true });
+    homeOpener.current = null;
+    const timer = window.setTimeout(() => {
+      setHome("closed");
+      // The tour measures the interface, so it waits until every part is in place.
+      if (homeExit === "tour") setTourOpen(true);
+    }, HOME_LEAVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [home, homeExit]);
 
   const [liveCause, setLiveCause] = useState<LiveCause | null>(null);
   const handleLiveSnapshot = useCallback((data: LiveFlightsResponse, airportIcao: string | null) => {
@@ -384,7 +419,7 @@ export function App() {
   const toggleThemeRef = useRef<() => void>(() => undefined);
   useEffect(() => {
     function handleGlobalKeys(event: KeyboardEvent) {
-      if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target) || tourOpen) return;
+      if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target) || tourOpen || home === "open") return;
       if (event.key === "?") { event.preventDefault(); setShortcutsOpen(true); }
       else if (event.key.toLowerCase() === "t" && !event.shiftKey) toggleThemeRef.current();
       else if (event.key.toLowerCase() === "l" && !event.shiftKey) setLabelsEnabled((current) => !current);
@@ -393,7 +428,7 @@ export function App() {
     }
     window.addEventListener("keydown", handleGlobalKeys);
     return () => window.removeEventListener("keydown", handleGlobalKeys);
-  }, [setLabelsEnabled, setTrailsEnabled, tourOpen]);
+  }, [home, setLabelsEnabled, setTrailsEnabled, tourOpen]);
 
   const liveStates = useMemo(() => liveFallbackSnapshot?.data.states ?? [], [liveFallbackSnapshot]);
   const [watchNotify, setWatchNotify] = usePersistentState<boolean>("skytrace-watch-notify", false);
@@ -648,7 +683,7 @@ export function App() {
   ];
 
   return (
-    <div className={`app theme-${theme} ${mapExpanded ? "map-expanded" : ""}`}>
+    <div className={`app theme-${theme} ${mapExpanded ? "map-expanded" : ""} ${home === "closed" ? "" : `home-${home}`}`}>
       <a
         className="skip-link"
         href="#workspace"
@@ -690,6 +725,11 @@ export function App() {
         livePaused={!liveEnabled}
         theme={theme}
         onToggleTheme={toggleTheme}
+        onShowHome={opener => {
+          homeOpener.current = opener;
+          setHomeVisit(visit => visit + 1);
+          setHome("open");
+        }}
         onShowTour={() => setTourOpen(true)}
         onShowShortcuts={() => setShortcutsOpen(true)}
         search={(
@@ -854,8 +894,8 @@ export function App() {
                 ) : (
                   <>
                     <div className="traffic-summary">
-                      <span>{t("traffic.airborneCount", { count: liveSummary.live_airborne })}</span>
-                      <span>{t("traffic.groundCount", { count: liveSummary.live_on_ground })}</span>
+                      <span><LiveValue text={t("traffic.airborneCount", { count: liveSummary.live_airborne })} value={liveSummary.live_airborne} /></span>
+                      <span><LiveValue text={t("traffic.groundCount", { count: liveSummary.live_on_ground })} value={liveSummary.live_on_ground} /></span>
                       <button type="button" className="above-me" aria-pressed={aboveMe} onClick={toggleAboveMe}>{t("above.toggle")}</button>
                     </div>
                     {aboveMe && <p className="above-me-note" role="status">{t(userPosition ? "above.note" : "above.locating")}</p>}
@@ -947,6 +987,9 @@ export function App() {
         )}
       </main>
 
+      {home !== "closed" && <PanelBoundary label="home"><Suspense fallback={null}>
+        <Home key={homeVisit} aircraft={liveCause ? null : liveSummary.total || null} leaving={home === "leaving"} onLeave={leaveHome} />
+      </Suspense></PanelBoundary>}
       {tourOpen && <Suspense fallback={null}><Onboarding onClose={closeTour} /></Suspense>}
       <Suspense fallback={null}><AnimatePresence>{shortcutsOpen && <ShortcutsDialog onClose={closeShortcuts} />}</AnimatePresence></Suspense>
 

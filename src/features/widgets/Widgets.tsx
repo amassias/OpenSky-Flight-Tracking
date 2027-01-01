@@ -6,6 +6,7 @@ import { currentEmergencies } from "../alerts/emergencySources";
 import { useEmergencyAge } from "../alerts/useEmergencyAge";
 import { useGlobalEmergencies } from "../alerts/useGlobalEmergencies";
 import { watchStatuses, type WatchEntry } from "../alerts/watchlist";
+import { LiveValue } from "../../shared/components/LiveValue";
 import { ChevronDown } from "../../shared/components/icons";
 import { useT, type TranslationKey } from "../../shared/i18n";
 import { LEAVE, PANEL_SPRING } from "../../shared/springs";
@@ -40,7 +41,7 @@ function Row({ title, detail, value, tone, onClick }: { title: string; detail?: 
   return (
     <button type="button" className={`widget-row ${tone ?? ""}`} onClick={onClick}>
       <span><strong>{title}</strong>{detail && <small>{detail}</small>}</span>
-      {value && <b>{value}</b>}
+      {value && <b>{typeof value === "string" ? <LiveValue text={value} /> : value}</b>}
     </button>
   );
 }
@@ -51,8 +52,8 @@ function TrafficWidget({ aircraft, onSelectFlight }: Pick<WidgetsProps, "aircraf
   return (
     <>
       <div className="widget-figures">
-        <div><strong>{airborne}</strong><span>{t("widgets.airborne")}</span></div>
-        <div><strong>{ground}</strong><span>{t("widgets.ground")}</span></div>
+        <div><strong><LiveValue text={String(airborne)} value={airborne} /></strong><span>{t("widgets.airborne")}</span></div>
+        <div><strong><LiveValue text={String(ground)} value={ground} /></strong><span>{t("widgets.ground")}</span></div>
       </div>
       {highest && <Row title={nameOf(highest)} detail={t("widgets.highest")} value={formatAltitude(highest.baro_altitude ?? highest.geo_altitude)} onClick={() => onSelectFlight(liveAircraftToFlight(highest))} />}
       {fastest?.velocity != null && <Row title={nameOf(fastest)} detail={t("widgets.fastest")} value={speedText(fastest.velocity)} onClick={() => onSelectFlight(liveAircraftToFlight(fastest))} />}

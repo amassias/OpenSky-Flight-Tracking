@@ -1,6 +1,8 @@
 import { AirportComparison } from "./AirportComparison";
 import { useT } from "../../../shared/i18n";
 import { useState, type ReactNode } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { THUMB_SPRING } from "../../../shared/springs";
 import { CalendarDays, ChevronDown, Heart, Share2 } from "../../../shared/components/icons";
 import { AirportSearch } from "./AirportSearch";
 import { PanelBoundary } from "../../../shared/components/PanelBoundary";
@@ -48,6 +50,17 @@ function ShortcutList({ airports, onSelect }: { airports: Airport[]; onSelect: (
         </button>
       ))}
     </div>
+  );
+}
+
+/** A text tab of the board; the underline slides to the one that is open. */
+function BoardTab({ open, label, onOpen }: { open: boolean; label: string; onOpen: () => void }) {
+  const reducedMotion = useReducedMotion();
+  return (
+    <button type="button" aria-pressed={open} onClick={onOpen}>
+      {label}
+      {open && <motion.span layoutId={reducedMotion ? undefined : "board-tab-line"} className="board-tab-line" transition={THUMB_SPRING} />}
+    </button>
   );
 }
 
@@ -110,14 +123,14 @@ export function AirportTab({
 
           <div className="board-controls" role="group" aria-label={t("airportBoard.view")}>
             {(["departure", "arrival"] as const).map(option => (
-              <button key={option} type="button" aria-pressed={!showDetails && view === "live" && mode === option} onClick={() => {
+              <BoardTab key={option} open={!showDetails && view === "live" && mode === option} label={t(option === "departure" ? "airportBoard.departure" : "airportBoard.arrival")} onOpen={() => {
                 setDetailsOf(null);
                 onModeChange(option);
                 onViewChange("live");
-              }}>{t(option === "departure" ? "airportBoard.departure" : "airportBoard.arrival")}</button>
+              }} />
             ))}
-            <button type="button" aria-pressed={!showDetails && view === "history"} onClick={() => { setDetailsOf(null); onViewChange("history"); }}>{t("airportBoard.history")}</button>
-            <button type="button" aria-pressed={showDetails} onClick={() => setDetailsOf(selected.icao)}>{t("airportBoard.details")}</button>
+            <BoardTab open={!showDetails && view === "history"} label={t("airportBoard.history")} onOpen={() => { setDetailsOf(null); onViewChange("history"); }} />
+            <BoardTab open={showDetails} label={t("airportBoard.details")} onOpen={() => setDetailsOf(selected.icao)} />
           </div>
 
           {showDetails ? (

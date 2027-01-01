@@ -17,6 +17,8 @@ interface TopbarProps {
   search?: ReactNode;
   onToggleTheme: (origin?: { x: number; y: number }) => void;
   onToggleControls?: () => void;
+  /** Opens the home page again; receives the button, which gets the focus back afterwards. */
+  onShowHome?: (opener: HTMLElement) => void;
   onShowTour?: () => void;
   onShowShortcuts?: () => void;
 }
@@ -40,7 +42,7 @@ function useOnline() {
   return online;
 }
 
-export function Topbar({ health, healthPending, healthFailed, livePaused, liveCause, theme, search, onToggleTheme, onShowTour, onShowShortcuts }: TopbarProps) {
+export function Topbar({ health, healthPending, healthFailed, livePaused, liveCause, theme, search, onToggleTheme, onShowHome, onShowTour, onShowShortcuts }: TopbarProps) {
   const online = useOnline();
   const t = useT();
   const liveAvailable = online && (health?.live_available ?? health?.credentials_configured);
@@ -53,10 +55,10 @@ export function Topbar({ health, healthPending, healthFailed, livePaused, liveCa
     : "live";
   return (
     <header className="topbar">
-      <div className="brand">
+      <button type="button" className="brand" onClick={event => onShowHome?.(event.currentTarget)} aria-label={t("topbar.home")} title={t("topbar.home")}>
         <img src="/favicon.svg" width="26" height="26" alt="" />
         <strong>SkyTrace</strong>
-      </div>
+      </button>
 
       <div className="topbar-search">{search}</div>
 

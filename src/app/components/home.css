@@ -1,0 +1,62 @@
+/* The home page: one tall card on the live map, in the material of the other panels. */
+.home {
+  position: fixed; z-index: 5000; inset: 0; display: block; width: 100%; max-width: none; height: 100dvh; max-height: none;
+  margin: 0; padding: 16px; overflow: hidden; color: var(--text); border: 0; background: transparent; cursor: pointer;
+}
+.home::backdrop { background: transparent; }
+.home-panel {
+  display: flex; flex-direction: column; justify-content: space-between; gap: clamp(28px, 6vh, 64px);
+  width: min(520px, 44vw); height: 100%; padding: 28px 32px 20px; overflow-y: auto; overscroll-behavior: contain;
+  border: 1px solid var(--line); border-radius: var(--r-xl); background: var(--panel-solid); box-shadow: var(--shadow-float); cursor: default;
+}
+.home-brand { display: flex; align-items: center; gap: 10px; }
+.home-brand strong { font: 650 1.0625rem/1 var(--display); letter-spacing: -.02em; }
+.home-intro { display: grid; justify-items: start; }
+.home h1 { margin: 0; font: 650 clamp(2.5rem, 4.1vw, 3.75rem)/1.02 var(--display); letter-spacing: -.04em; text-wrap: balance; }
+.home-intro > p { max-width: 42ch; margin: 20px 0 0; color: var(--muted); font-size: 1.0625rem; line-height: 1.5; text-wrap: pretty; }
+.home-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
+.home-actions button { min-height: 46px; padding: 0 22px; border: 0; border-radius: var(--r-pill); font-size: 1rem; font-weight: 600; cursor: pointer; transition: background .2s var(--ease-out), transform .15s var(--ease-out); }
+.home-actions button:active { transform: scale(.96); }
+.home-enter { color: var(--on-accent); background: var(--accent-fill); }
+.home-enter:hover { background: color-mix(in srgb, var(--accent-fill) 88%, black); }
+.home-tour { color: var(--text); background: var(--fill-strong); }
+.home-tour:hover { background: var(--line-strong); }
+.home-intro > .home-live { margin-top: 18px; font-size: .875rem; font-variant-numeric: tabular-nums; }
+.home-starts { margin: 0 -14px; padding: 0; list-style: none; }
+.home-starts li + li { border-top: 1px solid var(--line); }
+.home-starts button { position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 14px; text-align: left; border: 0; border-radius: var(--r-md); background: transparent; cursor: pointer; }
+.home-starts button > :not(.home-start-light) { position: relative; }
+.home-start-light { position: absolute; inset: 0; border-radius: inherit; background: var(--fill-strong); }
+.home-starts button > span:not(.home-start-light) { display: grid; gap: 2px; }
+.home-starts strong { font-size: .9375rem; font-weight: 600; }
+.home-starts small { color: var(--muted); font-size: .8125rem; line-height: 1.4; }
+.home-starts .icon { color: var(--muted); transition: transform .25s var(--ease-out), color .2s var(--ease-out); }
+.home-start-arrow { transform: rotate(-90deg); }
+.home-starts button:is(:hover, :focus-visible) .icon { color: var(--text); }
+.home-starts button:is(:hover, :focus-visible) .home-start-arrow { transform: translateX(3px) rotate(-90deg); }
+
+@media (max-width: 900px) {
+  .home { display: flex; align-items: flex-end; padding: 0; }
+  .home-panel { width: 100%; height: auto; max-height: 82dvh; gap: 22px; padding: 22px 20px calc(10px + env(safe-area-inset-bottom)); border-width: 1px 0 0; border-radius: var(--r-xl) var(--r-xl) 0 0; }
+  .home h1 { font-size: clamp(2rem, 9.4vw, 3rem); }
+  .home-intro > p { margin-top: 12px; font-size: 1rem; }
+  .home-actions { margin-top: 20px; }
+  .home-intro > .home-live { margin-top: 14px; }
+  .home-starts button { min-height: 58px; }
+}
+@media (max-width: 900px) and (max-height: 700px) { .home-starts small { display: none; } .home-starts button { min-height: 48px; } }
+
+.home.is-leaving { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .home.is-leaving { visibility: hidden; } }
+@media (prefers-reduced-motion: no-preference) {
+  .home-panel { animation: home-in .6s var(--ease-out); }
+  .home.is-leaving .home-panel { animation: home-out .38s cubic-bezier(.5, 0, .8, .4) forwards; }
+  @media (max-width: 900px) {
+    .home-panel { animation-name: home-in-phone; }
+    .home.is-leaving .home-panel { animation-name: home-out-phone; }
+  }
+}
+@keyframes home-in { from { opacity: 0; transform: translateX(-32px); } }
+@keyframes home-in-phone { from { transform: translateY(60px); opacity: 0; } }
+@keyframes home-out { to { opacity: 0; transform: translateX(-56px); } }
+@keyframes home-out-phone { to { opacity: 0; transform: translateY(100%); } }

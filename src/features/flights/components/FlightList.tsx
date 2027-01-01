@@ -9,6 +9,7 @@ import { positionAge, positionAgeLabel } from "../flightTelemetry";
 import { distanceText, useUnits } from "../../../shared/units";
 import { useT } from "../../../shared/i18n";
 import { aircraftModel } from "../../../shared/aircraftIdentity";
+import { useListMotion } from "../../../shared/hooks/useListMotion";
 
 /** The world view is refreshed every few minutes: a row says its age only beyond that. */
 const LATE_AFTER_SECONDS = 180;
@@ -240,6 +241,10 @@ export function FlightList({
       : Math.min(cards.length - 1, Math.max(0, index + (event.key === "ArrowDown" ? 1 : -1)));
     cards[next].focus();
   }
+  const list = useRef<HTMLDivElement>(null);
+  const shownIds = useMemo(() => visibleFlights.slice(0, limit).map(flightId), [limit, visibleFlights]);
+  useListMotion(list, ".flight-card", shownIds);
+
   function clearFilters() {
     setQuery("");
     setStatus("all");
@@ -285,7 +290,7 @@ export function FlightList({
         </div>
       )}
 
-      <div className="flight-list" aria-busy={loading} onKeyDown={moveFocus} tabIndex={visibleFlights.length ? undefined : 0}
+      <div className="flight-list" ref={list} aria-busy={loading} onKeyDown={moveFocus} tabIndex={visibleFlights.length ? undefined : 0}
         onPointerEnter={(event) => { if (event.pointerType === "mouse") freezeOrder(); }}
         onPointerLeave={(event) => { if (event.pointerType === "mouse") releaseOrder(); }}
         onPointerDown={freezeOrder}

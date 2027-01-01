@@ -53,7 +53,8 @@ export function AltitudeChart({ points }: { points: TrackPoint[] }) {
     <svg className="altitude-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={t("chart.aria", { min: formatAltitude(chart.min), max: formatAltitude(chart.max) })}>
       <title>{t("chart.help")}</title>
       {ticks.map(tick => <g key={tick.y} className="chart-grid"><line x1={pad} x2={width-pad} y1={tick.y} y2={tick.y} /><text x={pad-10} y={tick.y+6} textAnchor="end">{tick.label}</text></g>)}
-      {chart.paths.map(path => <path key={path.color} d={path.d} fill="none" stroke="var(--accent)" strokeWidth="3" vectorEffect="non-scaling-stroke" strokeLinecap="round" />)}
+      {/* Drawn once, from take-off to now; a refresh extends the line without replaying it. */}
+      <g className="altitude-line">{chart.paths.map(path => <path key={path.color} d={path.d} fill="none" stroke="var(--accent)" strokeWidth="3" vectorEffect="non-scaling-stroke" strokeLinecap="round" />)}</g>
       {chart.coordinates.length <= 40 && chart.coordinates.map(sample => sample.altitude != null && <circle key={sample.index} className="altitude-sample" cx={sample.x} cy={sample.y} r="3" fill="var(--accent)" pointerEvents="none" />)}
       {inspectedTime != null && <g className="altitude-hover" pointerEvents="none">
         <line className="altitude-hover-line" x1={point.x} x2={point.x} y1={pad} y2={height - pad} />

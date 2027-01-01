@@ -1,3 +1,4 @@
+import { LiveValue } from "../../../shared/components/LiveValue";
 import { useNowSeconds } from "../../map/aircraftMotion";
 import { useMediaQuery } from "../../../shared/hooks/useMediaQuery";
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
@@ -457,7 +458,7 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
         {(flight.on_ground || flight.baro_altitude != null || flight.geo_altitude != null) && <div>
           <span>{t("panel.altitude")}</span>
           {/* Barometric altitude on the ground reads a few hundred feet off with QNH; say "Ground" instead. */}
-          <strong className="mono">{flight.on_ground ? t("panel.ground") : formatAltitude(flight.baro_altitude ?? flight.geo_altitude)}</strong>
+          <strong className="mono"><LiveValue text={flight.on_ground ? t("panel.ground") : formatAltitude(flight.baro_altitude ?? flight.geo_altitude)} value={flight.baro_altitude ?? flight.geo_altitude} /></strong>
           <small className="mono">
             {trend === "climbing" && <TrendUp size={11} className="trend trend-up" aria-hidden="true" />}
             {trend === "descending" && <TrendDown size={11} className="trend trend-down" aria-hidden="true" />}
@@ -468,11 +469,11 @@ export function FlightDetails({ flight: liveFlight, track, trackLoading, trackEr
         </div>}
         {flight.velocity != null && <div>
           <span>{t("panel.speed")}</span>
-          <strong className="mono">{formatSpeed(flight.velocity)}</strong>
+          <strong className="mono"><LiveValue text={formatSpeed(flight.velocity)} value={flight.velocity} /></strong>
         </div>}
         {heading != null && <div>
           <span>{t("panel.track")}</span>
-          <strong className="mono">{heading != null ? `${Math.round(heading)}°` : "—"}</strong>
+          <strong className="mono"><LiveValue text={`${Math.round(heading)}°`} value={heading} /></strong>
           <small className="mono">{heading != null ? compassPoint(heading) : "—"}</small>
         </div>}
         {flight.squawk && <div>

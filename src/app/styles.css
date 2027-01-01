@@ -21,6 +21,8 @@
   --quiet: #98989d;
   --accent: #2997ff;
   --accent-press: #0a84ff;
+  /* A large filled button: white text on it reads at 4.5:1 or more in both themes. */
+  --accent-fill: #0071e3;
   --accent-soft: rgba(41, 151, 255, 0.16);
   --on-accent: #ffffff;
   /* Accent-coloured text on --accent-soft, and text on the bright weather
@@ -80,6 +82,7 @@
   --quiet: #68686d;
   --accent: #0066cc;
   --accent-press: #0058b0;
+  --accent-fill: #0066cc;
   --accent-soft: rgba(0, 102, 204, 0.1);
   --ok: #1f7a36;
   --accent-text: var(--accent);
@@ -301,7 +304,8 @@ input { caret-color: var(--accent); }
 .topbar .brand, .topbar-actions { height: 34px; padding: 0 8px; border-radius: var(--r-md); background: var(--panel); box-shadow: var(--shadow-float); }
 .topbar .omni-input { background: var(--panel); box-shadow: var(--shadow-float); }
 .workspace .flight-map { top: -48px; height: calc(100% + 48px); }
-.brand { display: inline-flex; align-items: center; gap: 9px; width: max-content; }
+.brand { display: inline-flex; align-items: center; gap: 9px; width: max-content; color: var(--text); border: 0; cursor: pointer; transition: background .15s var(--ease-out); }
+.topbar .brand:hover { background: var(--panel-raised); }
 .brand-mark { display: grid; place-items: center; width: 26px; height: 26px; color: var(--bg); border-radius: var(--r-sm); background: var(--text); }
 .brand strong { font: 650 15px/1 var(--display); letter-spacing: -0.02em; }
 .topbar-search { min-width: 0; }
@@ -323,7 +327,7 @@ input { caret-color: var(--accent); }
 .omni-results { position: absolute; top: calc(100% + 6px); left: 0; right: 0; max-height: min(460px, 70dvh); overscroll-behavior: contain; padding: 6px; overflow: auto; border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--panel-solid); box-shadow: var(--shadow-float); animation: pop-in .14s var(--ease-out); }
 .omni-group { padding: 8px 8px 4px; color: var(--quiet); font-size: .8125rem; font-weight: 500; }
 .omni-option { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; padding: 6px 8px; text-align: left; color: var(--text); border: 0; border-radius: var(--r-md); background: transparent; cursor: pointer; }
-.omni-option.active { background: var(--fill-strong); box-shadow: inset 3px 0 var(--accent); }
+.omni-option.active { background: var(--fill-strong); }
 .omni-icon { display: grid; place-items: center; height: 28px; color: var(--muted); border-radius: var(--r-sm); background: var(--fill); }
 .omni-code { font-size: .8125rem; font-weight: 600; color: var(--text); }
 .omni-copy { display: grid; min-width: 0; gap: 1px; }

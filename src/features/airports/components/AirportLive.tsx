@@ -1,3 +1,5 @@
+import { LiveValue } from "../../../shared/components/LiveValue";
+import { useListMotion } from "../../../shared/hooks/useListMotion";
 import { memo, useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, PlaneLanding, PlaneTakeoff, TriangleAlert } from "../../../shared/components/icons";
@@ -198,7 +200,7 @@ function RowView({ timeOld, timeLabel, time, timeTone, timeNote, code, place, id
       onClick={onActivate} onMouseEnter={() => onPreview(true)} onMouseLeave={() => onPreview(false)}>
       <td><div className="board-time" title={timeLabel}>
         {timeOld && <small className="board-time-old mono">{timeOld}<span className="sr-only"> {t("airportBoard.schedule")}</span></small>}
-        <strong className={`mono ${timeTone ? `tone-${timeTone}` : ""} ${cancelled ? "is-cancelled" : ""}`}>{time}</strong>
+        <strong className={`mono ${timeTone ? `tone-${timeTone}` : ""} ${cancelled ? "is-cancelled" : ""}`}><LiveValue text={time} /></strong>
         {timeLabel && <small className="board-time-kind">{timeLabel}</small>}
         {timeNote && <small className="mono">{timeNote}</small>}
       </div></td>
@@ -217,7 +219,7 @@ function RowView({ timeOld, timeLabel, time, timeTone, timeNote, code, place, id
         )}
       </button></td>
       <td><div className="board-aside">
-        <span className={`board-status tone-${tone}`}>{status}</span>
+        <span className={`board-status tone-${tone}`}><LiveValue text={status} /></span>
         {aside ? <small className="mono">{aside}</small> : null}
       </div></td>
     </tr>
@@ -380,6 +382,11 @@ export function LiveBoard({ airport, mode, selectedIcao24, liveAircraft = NO_AIR
   }, [airport, board.data, liveAircraft, mode, now, schedule.data]);
   const rows = merged ? observed.filter((row) => !merged.matchedIcao24.has(row.icao24)) : observed;
   const scheduledCount = merged?.entries.length ?? 0;
+  const boardRows = useRef<HTMLDivElement>(null);
+  useListMotion(boardRows, "tr.board-row", [
+    ...(merged?.entries.map(entry => `${mode}:${entry.flight.fa_flight_id ?? entry.flight.ident ?? ""}`) ?? []),
+    ...rows.map(row => `${mode}:${row.icao24}`),
+  ]);
   const age = board.data ? relativeAge(board.data.time, now, language) : null;
   // A failed refresh keeps the last board on screen and says it is delayed.
   const delayed = Boolean(board.data && (board.isError || board.data.degraded));
@@ -400,7 +407,7 @@ export function LiveBoard({ airport, mode, selectedIcao24, liveAircraft = NO_AIR
         {board.isFetching && !board.isPending && <span className="list-spinner" aria-hidden="true" />}
       </div>
 
-      <div className="live-board-rows" aria-busy={board.isFetching}>
+      <div className="live-board-rows" ref={boardRows} aria-busy={board.isFetching}>
         {resolveNotice && <p className="board-resolve-notice" role="status">{resolveNotice}</p>}
         {/* Placeholders only while there is nothing real to show: scheduled
             flights that arrive first must not sit below five empty rows. */}

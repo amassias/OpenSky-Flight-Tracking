@@ -86,4 +86,4 @@ Before you send a change, run `npm run verify`.
 
 ## License
 
-The code is under the [MIT license](LICENSE). The aircraft drawings are by RexKramer1 and contributors, under the [GPL-3.0](data/aircraft-silhouettes/README.md). Icons are from [Font Awesome Free](https://fontawesome.com), under CC BY 4.0.
+The code is under the [MIT license](LICENSE). The aircraft drawings are by RexKramer1 and contributors, under the [GPL-3.0](data/aircraft-silhouettes/README.md). Icons are from [Font Awesome Free](https://fontawesome.com), under CC BY 4.0. The title animation of the home page is from [React Bits](https://reactbits.dev), under [MIT with the Commons Clause](src/vendor/react-bits/LICENSE.md).

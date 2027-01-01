@@ -15,6 +15,7 @@ colors:
   quiet: "#98989d"
   accent: "#2997ff"
   accent-press: "#0a84ff"
+  accent-fill: "#0071e3"
   accent-soft: "rgba(41, 151, 255, 0.16)"
   ok: "#30d158"
   warn: "#ffd60a"
@@ -217,7 +218,12 @@ Motion is quiet, eased with `cubic-bezier(0.22, 1, 0.36, 1)`, and always respect
 - **Motion (motion.dev)** springs panels, popovers, widgets and the toast in and out (`AnimatePresence`) and slides the thumb of the dock and segmented controls (`layoutId`). The springs live in `src/shared/springs.ts`; use one of them and do not write a new one.
 - On a phone the flight sheet follows a flick on its handle: up expands it, down collapses then closes it.
 - **View Transitions API:** switching theme reveals the new theme as a circle expanding from the toggle button.
-- CSS handles the small things: a subtle list cascade on first render, button press `scale(0.95)`, and marker heading rotation.
+- CSS handles the small things: button press `scale(0.95)`, marker heading rotation, and the one-shot movements of `src/app/motion.css`.
+- **Lists** (`useListMotion`): when the order changes, the visible rows slide to their new place. Another list arrives as a short cascade. Rows do not flash when only their figures change.
+- **Live figures** (`LiveValue`): only the characters that changed move, upwards when the value rises and downwards when it falls. Never count through intermediate numbers: a value that was not observed is not shown, even for a moment.
+- **Home title:** `BlurText` from React Bits, kept in `src/vendor/react-bits` with its licence. It plays once.
+- **Dock:** icons grow as the mouse comes near. Touch and keyboard keep them still.
+- **Altitude profile:** the line draws itself once when the panel opens; a refresh extends it without replaying.
 
 ## Do's and Don'ts
 
@@ -227,6 +233,10 @@ Motion is quiet, eased with `cubic-bezier(0.22, 1, 0.36, 1)`, and always respect
 - Don't use orange for normal states; `warn` is for degraded feeds only.
 - Don't animate on a loop, apart from an emergency ring, a helicopter rotor and Jet (docs/adr/0017-jet-scenes.md).
 - Don't add a status dot beside a word that already gives the status.
+
+## Home page
+
+The first visit to the bare address opens on one tall card (a sheet on a phone) over the live map, with the rest of the interface hidden. It holds one sentence, two buttons and three ways to start, each of which leads into the real interface. On the way in, the card leaves and every panel arrives from its own edge. Links to a place, a flight, an airport or an embed skip it, and the logo brings it back. Its title is the only text above the type ladder (40 to 60 px). `accent-fill` is the background of its main button, because white text on `accent` is too faint in the dark theme.
 
 ## Layout (desktop)
 

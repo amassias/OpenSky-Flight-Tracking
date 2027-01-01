@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useId, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
-import { AnimatePresence, motion, useIsPresent } from "motion/react";
+import { AnimatePresence, motion, useIsPresent, useMotionValue } from "motion/react";
+import { DockIcon } from "./DockIcon";
 import { PanelBoundary } from "../../../shared/components/PanelBoundary";
 import { X } from "../../../shared/components/icons";
 import type { IconProps } from "../../../shared/components/Icon";
@@ -45,6 +46,8 @@ export function MapDock({ items, menu, onMenuChange }: MapDockProps) {
     event.currentTarget.parentElement?.querySelectorAll("button")[next]?.focus();
   }
 
+  /** Where the mouse is over the bar; far away when it is not there. */
+  const pointerX = useMotionValue(Number.POSITIVE_INFINITY);
   const root = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const keyboardOpen = useRef(false);
@@ -89,7 +92,9 @@ export function MapDock({ items, menu, onMenuChange }: MapDockProps) {
           </DockPanel>
         )}
       </AnimatePresence>
-      <div className="dock-bar" role="toolbar" aria-label={t("toolbar.aria")}>
+      <div className="dock-bar" role="toolbar" aria-label={t("toolbar.aria")}
+        onPointerMove={event => { if (event.pointerType === "mouse") pointerX.set(event.clientX); }}
+        onPointerLeave={() => pointerX.set(Number.POSITIVE_INFINITY)}>
         {items.map((item, index) => {
           const active = "panel" in item ? item.id === menu : item.pressed;
           const state = "panel" in item ? { "aria-expanded": active, "aria-controls": active ? panelId : undefined } : { "aria-pressed": active };
@@ -108,9 +113,9 @@ export function MapDock({ items, menu, onMenuChange }: MapDockProps) {
                 }
               }}>
               {active && <motion.span layoutId="dock-thumb" className="dock-thumb" transition={THUMB_SPRING} />}
-              <item.icon size={17} />
+              <DockIcon pointerX={pointerX}><item.icon size={17} /></DockIcon>
               <span>{item.label}</span>
-              {Boolean(item.count) && <b className="dock-count">{item.count}</b>}
+              {Boolean(item.count) && <b key={item.count} className="dock-count">{item.count}</b>}
             </button>
           );
         })}
